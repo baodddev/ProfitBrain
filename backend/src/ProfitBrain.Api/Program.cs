@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using ProfitBrain.Api.Authorization;
 using ProfitBrain.Api.Endpoints;
 using ProfitBrain.Api.Middleware;
+using ProfitBrain.Api.OpenApi;
 using ProfitBrain.Api.Services;
 using ProfitBrain.Application;
 using ProfitBrain.Application.Abstractions;
@@ -49,7 +50,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
     .AllowAnyMethod()
     .WithExposedHeaders(RequestContextLoggingMiddleware.HeaderName)));
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
 
@@ -63,6 +64,18 @@ app.UseSerilogRequestLogging(o => o.EnrichDiagnosticContext = (diagnostics, http
     if (http.User.FindFirstValue("sub") is { } userId)
         diagnostics.Set("UserId", userId);
 });
+
+if (app.Environment.IsDevelopment())
+{
+    // Swagger UI là middleware file tĩnh, không phải endpoint: phải đứng trước UseAuthorization để không dính FallbackPolicy.
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "ProfitBrain API v1");
+        o.RoutePrefix = "swagger";
+        o.DocumentTitle = "ProfitBrain API";
+        o.EnablePersistAuthorization();
+    });
+}
 
 app.UseCors();
 app.UseAuthentication();

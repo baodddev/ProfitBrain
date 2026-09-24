@@ -20,8 +20,11 @@ cp .env.example .env                           # rồi điền secret (xem mục
 docker compose up -d postgres redis seq       # hạ tầng
 
 dotnet run --project src/ProfitBrain.Identity  # https://localhost:5001  (tự migrate DB + seed khi chạy Development)
-dotnet run --project src/ProfitBrain.Api       # https://localhost:5002  (Scalar UI: /scalar)
+dotnet run --project src/ProfitBrain.Api       # https://localhost:5002  (Swagger UI: /swagger, Scalar: /scalar)
 ```
+
+Hoặc chạy một lệnh (Windows PowerShell): `.\run-dev.ps1` build một lần rồi mở Identity và Api, mỗi host một cửa sổ riêng.
+Thêm `-Worker` để chạy cả Worker, `-Stop` để tắt hết.
 
 Khi chạy ở môi trường Development, Authorization Server tự tạo:
 
