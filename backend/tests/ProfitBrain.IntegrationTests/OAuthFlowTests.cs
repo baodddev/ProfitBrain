@@ -105,7 +105,7 @@ public partial class OAuthFlowTests(IdentityFactory factory) : IClassFixture<Ide
         }));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("Email hoặc mật khẩu không đúng");
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()).Should().Contain("Email hoặc mật khẩu không đúng.");
     }
 
     private async Task<JsonElement> LoginAsync(HttpClient browser)

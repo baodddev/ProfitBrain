@@ -81,7 +81,8 @@ builder.Services.AddOpenIddict()
         o.SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
             .SetIdentityTokenLifetime(TimeSpan.FromMinutes(15))
             .SetAuthorizationCodeLifetime(TimeSpan.FromSeconds(60))
-            .SetRefreshTokenLifetime(TimeSpan.FromDays(14));
+            .SetRefreshTokenLifetime(TimeSpan.FromDays(14))
+            .SetRefreshTokenReuseLeeway(TimeSpan.Zero);
         o.UseReferenceRefreshTokens();
 
         // API là Resource Server riêng, verify JWT bằng JWKS → access token ký nhưng không mã hóa.
