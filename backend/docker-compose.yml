@@ -1,0 +1,57 @@
+# Hạ tầng cho môi trường dev. Chạy: docker compose up -d
+# Credential đọc từ file .env cùng thư mục (tạo từ .env.example); thiếu biến nào compose sẽ báo lỗi.
+name: profitbrain
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?cần khai báo trong .env}
+      POSTGRES_USER: ${POSTGRES_USER:?cần khai báo trong .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?cần khai báo trong .env}
+    ports: ["5432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  # Dùng từ Sprint 2 (import dataset qua Worker).
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?cần khai báo trong .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?cần khai báo trong .env}
+    ports: ["5672:5672", "15672:15672"]
+
+  # Blob storage tương thích S3 cho file upload / báo cáo (Sprint 2+).
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?cần khai báo trong .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?cần khai báo trong .env}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/data]
+
+  # Xem log tập trung tại http://localhost:5380
+  seq:
+    image: datalust/seq:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports: ["5341:5341", "5380:80"]
+    volumes: [seq-data:/data]
+
+volumes:
+  postgres-data:
+  minio-data:
+  seq-data:

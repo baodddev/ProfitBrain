@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ngoại lệ có chủ đích: chỉ dùng base class IdentityUser/IdentityRole (thư viện thuần, không phụ thuộc ASP.NET Core hay EF Core). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" />
+  </ItemGroup>
+</Project>

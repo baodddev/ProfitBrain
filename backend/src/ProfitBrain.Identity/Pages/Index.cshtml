@@ -1,0 +1,8 @@
+@page
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    ViewData["Title"] = "Tài khoản";
+}
+<h1>Máy chủ xác thực ProfitBrain</h1>
+<p class="muted">Bạn đã đăng xuất hoặc truy cập trực tiếp máy chủ xác thực.</p>
+<p><a href="@Configuration["Frontend:BaseUrl"]">Về ứng dụng ProfitBrain</a></p>

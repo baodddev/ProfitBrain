@@ -1,0 +1,105 @@
+# ProfitBrain Backend
+
+Backend .NET cho ProfitBrain, triển khai theo [`backend-web-design.md`](backend-web-design.md).
+
+> Tiến độ các sprint, quyết định đã chốt và việc còn dở: xem [`PROGRESS.md`](PROGRESS.md).
+
+**Trạng thái: Sprint 1.** Đã có khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Authorization Code + PKCE, tenant, user/role/permission, CI và logging.
+
+## Yêu cầu
+
+- .NET SDK 9 (đã pin trong `global.json`; nâng lên .NET 10 chỉ cần đổi `TargetFramework` và bản package)
+- Docker Desktop (cho `docker-compose.yml` và integration test)
+- Chứng chỉ HTTPS dev: `dotnet dev-certs https --trust`
+
+## Chạy trên máy dev
+
+```bash
+cd backend
+cp .env.example .env                           # rồi điền secret (xem mục "Secret" bên dưới)
+docker compose up -d postgres redis seq       # hạ tầng
+
+dotnet run --project src/ProfitBrain.Identity  # https://localhost:5001  (tự migrate DB + seed khi chạy Development)
+dotnet run --project src/ProfitBrain.Api       # https://localhost:5002  (Scalar UI: /scalar)
+```
+
+Khi chạy ở môi trường Development, Authorization Server tự tạo:
+
+| Mục | Giá trị |
+|---|---|
+| Tenant mẫu | `Demo Company` (plan Pro) |
+| Admin | `admin@profitbrain.local` / mật khẩu = `Seed__AdminPassword` trong `.env` |
+| Client SPA | `profitbrain-spa`: public, PKCE S256, redirect `http://localhost:5173/callback` |
+| Client máy | `profitbrain-worker`, `profitbrain-ai-agent`: secret = `Clients__*__Secret` trong `.env` |
+
+Log xem tại Seq: http://localhost:5380
+
+### Secret
+
+Không có secret nào trong `appsettings*.json`. Mọi secret nằm trong **`backend/.env`**, file này đã được git ignore. Danh sách biến xem ở `.env.example`.
+
+- `docker compose` tự đọc `.env` để lấy credential cho Postgres, RabbitMQ, MinIO. Thiếu biến nào thì compose báo lỗi ngay.
+- Các host .NET nạp `.env` qua DotNetEnv, **chỉ khi** `ASPNETCORE_ENVIRONMENT`/`DOTNET_ENVIRONMENT=Development`. Biến môi trường đã có sẵn không bị ghi đè.
+- Tên biến theo quy ước .NET: `ConnectionStrings__Postgres` tương ứng với `ConnectionStrings:Postgres`.
+- Production và staging không dùng `.env`: truyền biến môi trường cùng tên qua Key Vault/Vault/Docker secrets. `.dockerignore` đã loại `.env` khỏi image.
+
+### Cấu hình phía React (`oidc-client-ts`)
+
+```ts
+{
+  authority: "https://localhost:5001/",
+  client_id: "profitbrain-spa",
+  redirect_uri: "http://localhost:5173/callback",
+  post_logout_redirect_uri: "http://localhost:5173/",
+  response_type: "code",
+  scope: "openid profile email offline_access api analysis",
+}
+```
+
+Gọi API với `Authorization: Bearer <access_token>`. Gọi `GET /api/v1/me` để lấy danh sách permission, dùng để ẩn/hiện UI.
+
+## Cấu trúc
+
+```
+src/
+  ProfitBrain.Domain          Entity: Tenant, User, Role, Invitation, Permission (+ danh mục permission/role hệ thống)
+  ProfitBrain.Application     Use case CQRS (MediatR) + FluentValidation: Me, Users, Roles, Invitations
+  ProfitBrain.Infrastructure  EF Core/Npgsql (snake_case), tenant query filter, OpenIddict stores, cache permission, phiên đăng nhập
+  ProfitBrain.Identity        Authorization Server: /connect/*, trang Login + Register (qua lời mời), seed client/scope
+  ProfitBrain.Api             Resource Server: /api/v1/*, xác thực JWT, phân quyền permission + scope, ProblemDetails
+  ProfitBrain.Worker          Khung xử lý nền (consumer bổ sung từ Sprint 2)
+  ProfitBrain.Contracts       Message dùng chung (Sprint 2+)
+tests/
+  ProfitBrain.UnitTests          Handler phân quyền, cache permission, use case, cách ly tenant (EF InMemory)
+  ProfitBrain.IntegrationTests   API + Postgres thật; luồng OAuth PKCE end-to-end (Testcontainers)
+  ProfitBrain.ArchitectureTests  Quy tắc phụ thuộc giữa các layer (NetArchTest)
+```
+
+## Phân quyền
+
+Có ba lớp, theo mục 10.6 của thiết kế:
+
+1. **Scope OAuth**: nhóm `/api/v1` yêu cầu scope `api`.
+2. **RBAC + permission**: `.RequirePermission(Permissions.UserManage)` sinh ra policy `perm:user.manage`. Permission không nằm trong token. API tra theo role (claim `role`) rồi cache 5 phút; khi sửa role thì cache bị xóa.
+3. **Resource / tenant**: EF Global Query Filter lọc theo claim `tenant_id`. Truy cập tài nguyên của tenant khác sẽ nhận `404`.
+
+Khi khóa user hoặc đổi role, hệ thống đổi `security_stamp` và thu hồi mọi phiên (authorization và refresh token của OpenIddict). Access token đang dùng vẫn còn hiệu lực tối đa 15 phút.
+
+## Lệnh thường dùng
+
+```bash
+dotnet test                                    # integration test tự skip nếu không có Docker
+dotnet tool restore
+dotnet ef migrations add <Tên> -p src/ProfitBrain.Infrastructure -s src/ProfitBrain.Infrastructure -o Persistence/Migrations
+dotnet ef migrations bundle -p src/ProfitBrain.Infrastructure -s src/ProfitBrain.Infrastructure   # production: chạy bundle trước khi deploy
+```
+
+## Để lại cho các sprint sau
+
+| Hạng mục | Sprint |
+|---|---|
+| Dataset upload, Worker import, RabbitMQ/MassTransit, MinIO | 2 |
+| KPI, metrics, cache Redis cho số liệu, dashboard | 3 |
+| AI Agent: session/message, SignalR, Internal Data API, **Token Exchange** (OpenIddict 7 đã hỗ trợ sẵn), `SessionOwnerHandler` | 4 |
+| Report, alert, notification | 5 |
+| MFA TOTP (bắt buộc cho Admin), Google/Microsoft, rate limit `/connect/token` + login, quota, audit log, OpenTelemetry, forgot/reset password, gửi email qua SMTP, Data Protection key ring dùng chung (khi chạy Identity nhiều pod), PostgreSQL RLS cho bảng dữ liệu kinh doanh | 6 |

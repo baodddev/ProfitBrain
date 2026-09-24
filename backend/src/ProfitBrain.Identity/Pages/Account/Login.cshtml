@@ -1,0 +1,23 @@
+@page
+@model ProfitBrain.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+<h1>Đăng nhập</h1>
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="alert" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    <label asp-for="Input.Email">Email</label>
+    <input asp-for="Input.Email" type="email" autocomplete="username" autofocus />
+    <span asp-validation-for="Input.Email" class="error"></span>
+
+    <label asp-for="Input.Password">Mật khẩu</label>
+    <input asp-for="Input.Password" type="password" autocomplete="current-password" />
+    <span asp-validation-for="Input.Password" class="error"></span>
+
+    <label class="check"><input asp-for="Input.RememberMe" /> Ghi nhớ đăng nhập</label>
+
+    <button type="submit">Đăng nhập</button>
+</form>

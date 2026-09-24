@@ -1,0 +1,44 @@
+@page
+@model ProfitBrain.Identity.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Tạo tài khoản";
+}
+<h1>Tạo tài khoản</h1>
+
+@if (Model.Completed)
+{
+    <div class="alert success" role="status">Tạo tài khoản thành công.</div>
+    <p><a href="@Model.FrontendUrl">Đăng nhập vào ProfitBrain</a></p>
+}
+else if (Model.Invitation is null)
+{
+    <div class="alert" role="alert">Lời mời không hợp lệ hoặc đã hết hạn. Hãy liên hệ quản trị viên tổ chức để được mời lại.</div>
+}
+else
+{
+    <p class="muted">
+        Bạn được mời tham gia <b>@Model.Invitation.TenantName</b> với vai trò <b>@Model.Invitation.RoleName</b>.
+    </p>
+
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="alert" role="alert"></div>
+        <input type="hidden" asp-for="Token" />
+
+        <label>Email</label>
+        <input type="email" value="@Model.Invitation.Email" disabled />
+
+        <label asp-for="Input.FullName">Họ tên</label>
+        <input asp-for="Input.FullName" type="text" autocomplete="name" autofocus />
+        <span asp-validation-for="Input.FullName" class="error"></span>
+
+        <label asp-for="Input.Password">Mật khẩu (tối thiểu 10 ký tự)</label>
+        <input asp-for="Input.Password" type="password" autocomplete="new-password" />
+        <span asp-validation-for="Input.Password" class="error"></span>
+
+        <label asp-for="Input.ConfirmPassword">Nhập lại mật khẩu</label>
+        <input asp-for="Input.ConfirmPassword" type="password" autocomplete="new-password" />
+        <span asp-validation-for="Input.ConfirmPassword" class="error"></span>
+
+        <button type="submit">Tạo tài khoản</button>
+    </form>
+}

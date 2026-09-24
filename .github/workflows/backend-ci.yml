@@ -1,0 +1,57 @@
+name: backend-ci
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+
+      - name: Restore
+        run: dotnet restore && dotnet tool restore
+
+      - name: Build
+        run: dotnet build -c Release --no-restore
+
+      - name: Quét package có lỗ hổng
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
+          ! grep -q "has the following vulnerable packages" vulnerable.txt
+
+      - name: Kiểm tra migration khớp model
+        run: dotnet ef migrations has-pending-model-changes -p src/ProfitBrain.Infrastructure -s src/ProfitBrain.Infrastructure --no-build --configuration Release
+
+      # Integration test dùng Testcontainers (Docker có sẵn trên runner ubuntu).
+      - name: Test
+        run: dotnet test -c Release --no-build --logger trx --results-directory TestResults
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: backend/TestResults
+
+  docker:
+    needs: build-test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [Api, Identity, Worker]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image ProfitBrain.${{ matrix.project }}
+        run: docker build -f src/ProfitBrain.${{ matrix.project }}/Dockerfile -t profitbrain-${{ matrix.project }}:ci .
