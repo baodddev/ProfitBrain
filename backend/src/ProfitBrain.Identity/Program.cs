@@ -81,7 +81,10 @@ builder.Services.AddOpenIddict()
         o.SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
             .SetIdentityTokenLifetime(TimeSpan.FromMinutes(15))
             .SetAuthorizationCodeLifetime(TimeSpan.FromSeconds(60))
-            .SetRefreshTokenLifetime(TimeSpan.FromDays(14));
+            .SetRefreshTokenLifetime(TimeSpan.FromDays(14))
+            // Mặc định OpenIddict cho dùng lại refresh token cũ trong 30 giây. Tắt đi để token cũ bị dùng lại
+            // là bị từ chối ngay và OpenIddict thu hồi cả chuỗi token của authorization đó (mục 10.4).
+            .SetRefreshTokenReuseLeeway(TimeSpan.Zero);
         o.UseReferenceRefreshTokens();
 
         // API là Resource Server riêng, verify JWT bằng JWKS → access token ký nhưng không mã hóa.

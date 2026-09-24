@@ -56,12 +56,17 @@ public partial class OAuthFlowTests(IdentityFactory factory) : IClassFixture<Ide
 
         var rotated = await RefreshAsync(browser, first);
         rotated.StatusCode.Should().Be(HttpStatusCode.OK);
-        var second = (await ReadJsonAsync(rotated)).GetProperty("refresh_token").GetString();
+        var second = (await ReadJsonAsync(rotated)).GetProperty("refresh_token").GetString()!;
         second.Should().NotBe(first);
 
         var reused = await RefreshAsync(browser, first);
         reused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ReadJsonAsync(reused)).GetProperty("error").GetString().Should().Be("invalid_grant");
+
+        // Phát hiện dùng lại → cả chuỗi bị thu hồi, token mới nhất cũng không dùng được nữa.
+        var afterReuse = await RefreshAsync(browser, second);
+        afterReuse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ReadJsonAsync(afterReuse)).GetProperty("error").GetString().Should().Be("invalid_grant");
     }
 
     [DockerFact]
@@ -105,7 +110,8 @@ public partial class OAuthFlowTests(IdentityFactory factory) : IClassFixture<Ide
         }));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("Email hoặc mật khẩu không đúng");
+        // Razor mã hóa ký tự tiếng Việt thành entity HTML, nên decode trước khi so sánh.
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()).Should().Contain("Email hoặc mật khẩu không đúng");
     }
 
     private async Task<JsonElement> LoginAsync(HttpClient browser)

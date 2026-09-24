@@ -17,7 +17,7 @@ Backend .NET cho ProfitBrain, triển khai theo [`backend-web-design.md`](backen
 ```bash
 cd backend
 cp .env.example .env                           # rồi điền secret (xem mục "Secret" bên dưới)
-docker compose up -d postgres redis seq       # hạ tầng
+docker compose up -d postgres redis seq       # hạ tầng (Postgres ở cổng POSTGRES_PORT=5433 để tránh Postgres cài sẵn)
 
 dotnet run --project src/ProfitBrain.Identity  # https://localhost:5001  (tự migrate DB + seed khi chạy Development)
 dotnet run --project src/ProfitBrain.Api       # https://localhost:5002  (Swagger UI: /swagger, Scalar: /scalar)

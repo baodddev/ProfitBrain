@@ -54,4 +54,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image ProfitBrain.${{ matrix.project }}
-        run: docker build -f src/ProfitBrain.${{ matrix.project }}/Dockerfile -t profitbrain-${{ matrix.project }}:ci .
+        # Tên image Docker phải viết thường.
+        run: docker build -f src/ProfitBrain.${{ matrix.project }}/Dockerfile -t "profitbrain-$(echo '${{ matrix.project }}' | tr '[:upper:]' '[:lower:]'):ci" .

@@ -46,6 +46,7 @@ internal static class AuthorizationSetup
                 o.AddAudiences(auth.Audience);
                 o.UseSystemNetHttp(); // tải JWKS qua discovery document
                 o.UseAspNetCore();
+                o.AddEventHandler(AuthServerUnavailableHandler.Descriptor);
             });
 
         services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);

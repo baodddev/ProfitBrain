@@ -8,7 +8,7 @@
 
 | Sprint | Nội dung (theo mục 15 của thiết kế)                                                                                                               | Trạng thái                                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **1**  | Khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Auth Code + PKCE, tenant, user/role/permission, CI, logging | ✅ Code xong, **chờ review**; integration test chưa chạy (xem "Chưa kiểm chứng") |
+| **1**  | Khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Auth Code + PKCE, tenant, user/role/permission, CI, logging | ✅ Xong, đã kiểm chứng trên Docker (51/51 test pass, OAuth chạy thật); **chờ review** |
 | 2      | Upload dataset, Worker import, mapping schema                                                                                                     | ⏳ Chưa bắt đầu                                                                  |
 | 3      | KPI, metrics API, cache, dashboard                                                                                                                | ⏳ Chưa bắt đầu                                                                  |
 | 4      | AI Agent: session, message, SignalR stream, Internal Data API, Client Credentials + Token Exchange                                                | ⏳ Chưa bắt đầu                                                                  |
@@ -36,6 +36,9 @@
 | 11  | Chỉ Admin cấp được role Admin; tenant luôn phải còn ít nhất 1 Admin hoạt động; không tự khóa được chính mình                     | Chặn leo thang đặc quyền và tránh tự khóa mất quyền quản trị (thiết kế không ghi)                                                                                                             |
 | 12  | Secret chỉ nằm trong **`backend/.env`** (git ignore, mẫu ở `.env.example`)                                                       | Không hardcode trong appsettings. `DotEnv.LoadForDevelopment()` chỉ nạp khi môi trường là Development và không ghi đè biến có sẵn. docker-compose đọc cùng file này                           |
 | 13  | SPA dùng **PKCE thuần** (chưa làm BFF)                                                                                           | Theo gợi ý "bắt đầu bằng PKCE, chuyển BFF sau" ở mục 10.3                                                                                                                                     |
+| 14  | Refresh token **không có reuse leeway** (`SetRefreshTokenReuseLeeway(TimeSpan.Zero)`)                                           | OpenIddict mặc định cho dùng lại token cũ trong 30 giây; thiết kế 10.4 yêu cầu dùng lại là thu hồi cả chuỗi. Nếu SPA nhiều tab bị lỗi refresh đồng thời thì xử lý ở phía client (khóa refresh) |
+| 15  | Postgres của docker-compose map ra cổng host **`POSTGRES_PORT` (5433)**                                                         | Máy dev có service `postgresql-x64-18` chiếm 5432. Connection string trong `.env` dùng `${POSTGRES_PORT}`                                                                                      |
+| 16  | API trả **503 + `Retry-After: 30`** khi không tải được discovery/JWKS của Identity (`AuthServerUnavailableHandler`)               | Mặc định OpenIddict trả 500; đây là lỗi tạm thời của dịch vụ phụ thuộc                                                                                                                         |
 
 **Câu hỏi còn mở** (mục 16 của thiết kế): giao thức với AI Agent (REST+SSE hay gRPC), ngôn ngữ viết Agent, nguồn dữ liệu (chỉ upload file hay có ERP/CRM), hạ tầng (cloud hay on-prem). Cần chốt trước Sprint 2/4.
 
@@ -71,15 +74,19 @@
 
 **DevOps:** `docker-compose.yml` (postgres 17, redis, rabbitmq, minio, seq; credential lấy từ `.env`), `Dockerfile` cho từng host (ảnh chiseled), `.github/workflows/backend-ci.yml` (build, quét package có lỗ hổng, kiểm tra migration khớp model, test, build image).
 
-### Chưa kiểm chứng / vấn đề đã biết
+### Đã kiểm chứng (2026-09-24, có Docker)
 
-- ⚠️ **15 integration test chưa từng chạy**, do máy chưa có Docker. Luồng OAuth end-to-end cũng chưa chạy thật lần nào. Việc cần làm đầu tiên ở phiên sau: chạy `dotnet test` khi đã có Docker, hoặc xem kết quả CI.
-- ⚠️ Máy đang có service Windows **`postgresql-x64-18`** chạy ở cổng 5432:
-  - Postgres trong docker-compose sẽ không chiếm được cổng này.
-  - Server đó chưa có user `profitbrain`: API đã thử kết nối và nhận lỗi `28P01 password authentication failed`.
-  - Người dùng cần chọn: dùng Postgres 18 có sẵn (tạo user và DB `profitbrain` với mật khẩu bằng `POSTGRES_PASSWORD` trong `.env`), hoặc dừng service để dùng docker-compose.
-- Khi Identity server không chạy, API nhận token bất kỳ sẽ trả **500** thay vì 401, vì không tải được JWKS. Có thể map sang 503 sau.
-- Đã chạy thử API: khởi động được, `/health/live` 200, ẩn danh bị 401, có header correlation id, OpenAPI liệt kê đủ endpoint. Identity server chưa chạy thử được vì cần DB.
+- `dotnet test`: **51/51 pass** (Unit 31, Architecture 5, Integration 15). Hai lỗi phát hiện khi chạy lần đầu đã sửa xong:
+  - Refresh token cũ vẫn dùng lại được trong 30 giây (reuse leeway mặc định của OpenIddict) → đã tắt (quyết định #14). Test bổ sung kiểm tra token mới nhất của chuỗi cũng bị thu hồi.
+  - Test "sai mật khẩu" so chuỗi tiếng Việt với HTML đã encode → decode trước khi so.
+- Các bước CI chạy local: build Release, quét lỗ hổng (0 package), `has-pending-model-changes` (khớp), build image Docker cho Api/Identity/Worker. Job `docker` của CI đã sửa: tag image trước đây có chữ hoa (`profitbrain-Api`) nên Docker từ chối.
+- Chạy thật với `docker compose up -d postgres redis seq`: Identity tự migrate + seed; luồng PKCE bằng curl (authorize → login → code → token) → `GET /me`, `/users`, `/roles`, `/me/sessions` đều 200. Client credentials `profitbrain-worker` lấy được token; token đó gọi `/me` bị 403 (không có tenant), token rác bị 401.
+- Identity tắt → API trả 503 (quyết định #16).
+
+### Vấn đề đã biết
+
+- Khi Identity tắt, request đầu tiên mất ~35 giây mới trả 503, do HttpClient của OpenIddict retry nhiều lần. Có thể giảm bằng cách cấu hình resilience pipeline của `UseSystemNetHttp` (Sprint 6, observability/hardening).
+- Service Windows `postgresql-x64-18` vẫn chạy ở 5432 nhưng không dùng tới.
 
 ### Để lại cho sprint sau (có chủ đích)
 
@@ -98,9 +105,8 @@
 1. Đọc file này và mục 15–16 của `backend-web-design.md`.
 2. Hỏi người dùng:
    - Đã review Sprint 1 chưa?
-   - Chọn Postgres native hay Docker?
    - Có muốn commit Sprint 1 không (nên tạo nhánh trước)?
-3. Chạy `dotnet build` và `dotnet test` trong `backend/`. Nếu đã có Docker, sửa các integration test bị fail (nếu có) trước khi làm tiếp.
+3. `docker compose up -d postgres redis seq`, sau đó chạy `dotnet build` và `dotnet test` trong `backend/`.
 4. Bắt đầu Sprint 2 và cập nhật file này khi xong mỗi sprint: bảng tổng quan, quyết định mới, danh sách chưa kiểm chứng.
 
 ## Lệnh hay dùng
