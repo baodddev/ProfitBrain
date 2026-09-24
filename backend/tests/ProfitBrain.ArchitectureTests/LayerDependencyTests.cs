@@ -31,7 +31,19 @@ public class LayerDependencyTests
     {
         var result = Types.InAssembly(Application).ShouldNot().HaveDependencyOnAny(
                 "ProfitBrain.Infrastructure", "ProfitBrain.Api", "ProfitBrain.Identity", "ProfitBrain.Worker",
-                "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Mvc", "OpenIddict", "Npgsql", "StackExchange.Redis")
+                "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Mvc", "OpenIddict", "Npgsql", "StackExchange.Redis",
+                "MassTransit", "Amazon", "CsvHelper", "ExcelDataReader")
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue(Describe(result));
+    }
+
+    [Fact]
+    public void Contracts_depend_only_on_the_base_library()
+    {
+        var result = Types.InAssembly(typeof(ProfitBrain.Contracts.ITenantMessage).Assembly).ShouldNot().HaveDependencyOnAny(
+                "ProfitBrain.Domain", "ProfitBrain.Application", "ProfitBrain.Infrastructure", "MassTransit",
+                "Microsoft.EntityFrameworkCore")
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue(Describe(result));

@@ -6,12 +6,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
 using ProfitBrain.Infrastructure.Persistence;
 using ProfitBrain.Infrastructure.Tenancy;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Testcontainers.PostgreSql;
+using Testcontainers.RabbitMq;
 
 namespace ProfitBrain.IntegrationTests.Support;
 
@@ -24,13 +28,60 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public static readonly Guid ViewerA = Guid.NewGuid();
     public static readonly Guid AnalystB = Guid.NewGuid();
 
+    public const string AppRole = "profitbrain_app";
+    public const string AppRolePassword = "app-role-password";
+
+    /// <summary>Worker thật chạy cạnh API (consumer MassTransit).</summary>
+    public WorkerHost? Worker { get; private set; }
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder("rabbitmq:4-alpine").Build();
+    private const string StorageAccessKey = "profitbrain-test";
+    private const string StorageSecretKey = "profitbrain-test-secret";
+
+    // Blob storage S3-compatible giống docker-compose (RustFS); ẩn danh bị 403 nghĩa là server đã sẵn sàng.
+    private readonly IContainer _storage = new ContainerBuilder("rustfs/rustfs:latest")
+        .WithPortBinding(9000, true)
+        .WithEnvironment("RUSTFS_ACCESS_KEY", StorageAccessKey)
+        .WithEnvironment("RUSTFS_SECRET_KEY", StorageSecretKey)
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r
+            .ForPort(9000)
+            .ForStatusCode(System.Net.HttpStatusCode.Forbidden)))
+        .Build();
+
+    /// <summary>Role owner (superuser của container): chỉ dùng để migrate/seed và kiểm tra dữ liệu thô.</summary>
+    public string AdminConnectionString => _postgres.GetConnectionString();
+
+    /// <summary>Role ứng dụng (không phải superuser) — API dùng role này nên RLS có hiệu lực như production.</summary>
+    public string AppConnectionString => new NpgsqlConnectionStringBuilder(AdminConnectionString)
+    {
+        Username = AppRole,
+        Password = AppRolePassword
+    }.ConnectionString;
+
+    /// <summary>Cấu hình dùng chung cho API và Worker host của test.</summary>
+    public IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?>
+    {
+        ["ConnectionStrings:Postgres"] = AppConnectionString,
+        ["ConnectionStrings:Redis"] = "",
+        ["RabbitMq:Host"] = _rabbit.Hostname,
+        ["RabbitMq:Port"] = _rabbit.GetMappedPublicPort(5672).ToString(),
+        ["RabbitMq:Username"] = "rabbitmq",
+        ["RabbitMq:Password"] = "rabbitmq",
+        ["Messaging:RetryIntervalsMs:0"] = "100",
+        ["Messaging:RetryIntervalsMs:1"] = "100",
+        ["Storage:ServiceUrl"] = $"http://{_storage.Hostname}:{_storage.GetMappedPublicPort(9000)}",
+        ["Storage:AccessKey"] = StorageAccessKey,
+        ["Storage:SecretKey"] = StorageSecretKey,
+        ["Storage:Bucket"] = "profitbrain-test",
+        ["Storage:EnsureBucket"] = "true"
+    };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
-        builder.UseSetting("ConnectionStrings:Redis", "");
+        foreach (var (key, value) in Settings)
+            builder.UseSetting(key, value);
         builder.UseSetting("Auth:Issuer", "https://auth.test/");
         builder.UseSetting("Invitations:RegisterUrl", "https://auth.test/Account/Register");
 
@@ -64,14 +115,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         if (!Docker.IsAvailable)
             return;
 
-        await _postgres.StartAsync();
+        await Task.WhenAll(_postgres.StartAsync(), _rabbit.StartAsync(), _storage.StartAsync());
+
+        await DatabaseMigrator.MigrateAsync(AdminConnectionString, AppConnectionString);
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseNpgsql(AdminConnectionString)
             .UseSnakeCaseNamingConvention()
             .Options;
         await using var db = new AppDbContext(options, new SystemTenantContext());
-        await db.Database.MigrateAsync();
 
         db.Tenants.AddRange(
             new Tenant(TenantA, "Tenant A", TenantPlan.Pro, DateTimeOffset.UtcNow),
@@ -80,12 +132,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         AddUser(db, ViewerA, TenantA, "viewer@a.test", SystemRoles.ViewerId);
         AddUser(db, AnalystB, TenantB, "analyst@b.test", SystemRoles.AnalystId);
         await db.SaveChangesAsync();
+
+        // Worker tạo bucket (EnsureBucket) trước khi API được khởi động lazy ở request đầu tiên.
+        Worker = await WorkerHost.StartAsync(Settings);
     }
 
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
+        if (Worker is not null)
+            await Worker.DisposeAsync();
         await _postgres.DisposeAsync();
+        await _rabbit.DisposeAsync();
+        await _storage.DisposeAsync();
     }
 
     private static void AddUser(AppDbContext db, Guid id, Guid tenantId, string email, Guid roleId)

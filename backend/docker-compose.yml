@@ -32,15 +32,16 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?cần khai báo trong .env}
     ports: ["5672:5672", "15672:15672"]
 
-  # Blob storage tương thích S3 cho file upload / báo cáo (Sprint 2+).
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+  # Blob storage tương thích S3 cho file upload / báo cáo (Sprint 2+). Console: http://localhost:9001
+  # Dùng RustFS (Apache 2.0) vì MinIO đã ngừng phát hành image trên Docker Hub/quay.io.
+  rustfs:
+    image: rustfs/rustfs:latest
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?cần khai báo trong .env}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?cần khai báo trong .env}
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?cần khai báo trong .env}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:?cần khai báo trong .env}
+      RUSTFS_CONSOLE_ENABLE: "true"
     ports: ["9000:9000", "9001:9001"]
-    volumes: [minio-data:/data]
+    volumes: [rustfs-data:/data]
 
   # Xem log tập trung tại http://localhost:5380
   seq:
@@ -53,5 +54,5 @@ services:
 
 volumes:
   postgres-data:
-  minio-data:
+  rustfs-data:
   seq-data:

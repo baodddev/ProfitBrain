@@ -14,6 +14,11 @@
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
     <PackageReference Include="AspNetCore.HealthChecks.Redis" />
     <PackageReference Include="DotNetEnv" />
+    <PackageReference Include="MassTransit.RabbitMQ" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" />
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="CsvHelper" />
+    <PackageReference Include="ExcelDataReader" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ProfitBrain.Application\ProfitBrain.Application.csproj" />

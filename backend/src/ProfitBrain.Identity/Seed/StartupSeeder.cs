@@ -19,6 +19,7 @@ internal sealed class StartupSeeder(
     IHostEnvironment environment,
     IOptions<ClientOptions> clients,
     IOptions<DevSeedOptions> devSeed,
+    IConfiguration configuration,
     ILogger<StartupSeeder> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -27,7 +28,11 @@ internal sealed class StartupSeeder(
         var sp = scope.ServiceProvider;
 
         if (environment.IsDevelopment())
-            await sp.GetRequiredService<AppDbContext>().Database.MigrateAsync(cancellationToken);
+        {
+            // Migrate bằng role owner; ứng dụng chạy bằng role thường để RLS có hiệu lực.
+            var app = configuration.GetConnectionString("Postgres")!;
+            await DatabaseMigrator.MigrateAsync(configuration.GetConnectionString("PostgresAdmin") ?? app, app, cancellationToken);
+        }
 
         await SeedScopesAsync(sp.GetRequiredService<IOpenIddictScopeManager>(), cancellationToken);
         await SeedApplicationsAsync(sp.GetRequiredService<IOpenIddictApplicationManager>(), cancellationToken);

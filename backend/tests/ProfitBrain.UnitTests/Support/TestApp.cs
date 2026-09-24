@@ -29,6 +29,8 @@ public sealed class TestApp : IAsyncDisposable
     public TestCurrentUser CurrentUser { get; } = new();
     public ISessionService Sessions { get; } = Substitute.For<ISessionService>();
     public IEmailSender Email { get; } = Substitute.For<IEmailSender>();
+    public IBlobStorage Blob { get; } = Substitute.For<IBlobStorage>();
+    public IEventPublisher Events { get; } = Substitute.For<IEventPublisher>();
 
     public TestApp()
     {
@@ -47,6 +49,8 @@ public sealed class TestApp : IAsyncDisposable
         services.AddSingleton<ITenantContext>(CurrentUser);
         services.AddSingleton(Sessions);
         services.AddSingleton(Email);
+        services.AddSingleton(Blob);
+        services.AddSingleton(Events);
         services.Configure<InvitationOptions>(o => o.RegisterUrl = "https://auth.test/Account/Register");
         _root = services.BuildServiceProvider(validateScopes: true);
 

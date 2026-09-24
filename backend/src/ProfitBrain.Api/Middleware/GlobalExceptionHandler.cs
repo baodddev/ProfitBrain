@@ -2,6 +2,8 @@ using System.Text.Json;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using ProfitBrain.Application.Common.Exceptions;
 
 namespace ProfitBrain.Api.Middleware;
@@ -11,6 +13,7 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
     : IExceptionHandler
 {
     private const string TypeBase = "https://profitbrain/errors/";
+    private const string ConcurrentWriteMessage = "Dữ liệu vừa được thay đổi bởi một thao tác khác, vui lòng tải lại và thử lại.";
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
         CancellationToken cancellationToken)
@@ -22,6 +25,10 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
             NotFoundException => (StatusCodes.Status404NotFound, "not-found", exception.Message),
             ForbiddenAccessException => (StatusCodes.Status403Forbidden, "forbidden", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "conflict", exception.Message),
+            PayloadTooLargeException => (StatusCodes.Status413PayloadTooLarge, "payload-too-large", exception.Message),
+            // Hai request ghi cùng lúc: vi phạm unique (vd. upload đồng thời) hoặc xmin đã đổi (vd. xác nhận mapping trùng).
+            DbUpdateConcurrencyException or DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
+                (StatusCodes.Status409Conflict, "conflict", ConcurrentWriteMessage),
             _ => (StatusCodes.Status500InternalServerError, "internal", "Lỗi hệ thống")
         };
 

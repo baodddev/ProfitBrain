@@ -11,6 +11,8 @@ using ProfitBrain.Application;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Infrastructure;
 using ProfitBrain.Infrastructure.Configuration;
+using ProfitBrain.Infrastructure.Messaging;
+using ProfitBrain.Infrastructure.Storage;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -26,6 +28,8 @@ builder.Host.UseSerilog((context, services, logger) => logger
 builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
+    .AddBlobStorage(builder.Configuration)
+    .AddMessaging(builder.Configuration) // Api chỉ publish qua outbox; consumer chạy ở Worker
     .AddIdentityStores();
 
 builder.Services.AddHttpContextAccessor();

@@ -69,3 +69,7 @@ pnpm-debug.log*
 .vite/
 # Test output
 TestResults/
+
+docs/
+# Scratch của agent (ledger khi thực thi plan)
+.superpowers/

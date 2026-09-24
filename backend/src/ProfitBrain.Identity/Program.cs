@@ -32,6 +32,8 @@ builder.Services
 // Đăng nhập tìm user theo email trước khi biết tenant → không lọc tenant ở Authorization Server.
 builder.Services.AddSingleton<ITenantContext, SystemTenantContext>();
 builder.Services.AddSingleton<ICurrentUser, UnavailableCurrentUser>();
+builder.Services.AddSingleton<IEventPublisher, UnavailableEventPublisher>();
+builder.Services.AddSingleton<IBlobStorage, UnavailableBlobStorage>();
 builder.Services.AddScoped<TokenPrincipalFactory>();
 
 builder.Services.AddIdentity<User, Role>(IdentitySetup.ConfigureOptions)

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Infrastructure.Authorization;
+using ProfitBrain.Infrastructure.Configuration;
 using ProfitBrain.Infrastructure.Email;
 using ProfitBrain.Infrastructure.Identity;
 using ProfitBrain.Infrastructure.Persistence;
@@ -17,11 +18,18 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        GlobalizationGuard.EnsureCulturesAvailable();
+
         var postgres = configuration.GetConnectionString("Postgres")
             ?? throw new InvalidOperationException("Thiếu ConnectionStrings:Postgres.");
         var redis = configuration.GetConnectionString("Redis");
 
-        services.AddDbContext<AppDbContext>(options => ConfigureDbContext(options, postgres));
+        services.AddScoped<TenantConnectionInterceptor>();
+        services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            ConfigureDbContext(options, postgres);
+            options.AddInterceptors(sp.GetRequiredService<TenantConnectionInterceptor>());
+        });
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         if (string.IsNullOrWhiteSpace(redis))
@@ -56,7 +64,7 @@ public static class DependencyInjection
         return services;
     }
 
-    internal static void ConfigureDbContext(DbContextOptionsBuilder options, string connectionString) =>
+    public static void ConfigureDbContext(DbContextOptionsBuilder options, string connectionString) =>
         options
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history"))
             .UseSnakeCaseNamingConvention();

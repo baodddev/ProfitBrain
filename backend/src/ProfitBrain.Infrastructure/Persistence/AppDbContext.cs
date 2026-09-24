@@ -1,9 +1,11 @@
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Domain.Authorization;
+using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
 
@@ -16,6 +18,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
+    public DbSet<Dataset> Datasets => Set<Dataset>();
+    public DbSet<DatasetVersion> DatasetVersions => Set<DatasetVersion>();
+    public DbSet<FactSale> FactSales => Set<FactSale>();
 
     // EF Core tham số hóa các thành viên của DbContext trong query filter theo từng instance.
     private bool TenantFilterEnabled => tenantContext.IsFilterEnabled;
@@ -27,10 +32,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
         builder.UseOpenIddict<Guid>();
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
+        // Bảng inbox/outbox của MassTransit (EF Outbox: lưu DB và publish message nhất quán).
+        builder.AddInboxStateEntity();
+        builder.AddOutboxMessageEntity();
+        builder.AddOutboxStateEntity();
+
         builder.Entity<User>().HasQueryFilter(u => !TenantFilterEnabled || u.TenantId == CurrentTenantId);
         builder.Entity<Invitation>().HasQueryFilter(i => !TenantFilterEnabled || i.TenantId == CurrentTenantId);
         builder.Entity<Role>().HasQueryFilter(r =>
             !TenantFilterEnabled || r.TenantId == null || r.TenantId == CurrentTenantId);
+        builder.Entity<Dataset>().HasQueryFilter(d =>
+            d.DeletedAt == null && (!TenantFilterEnabled || d.TenantId == CurrentTenantId));
+        builder.Entity<DatasetVersion>().HasQueryFilter(v => !TenantFilterEnabled || v.TenantId == CurrentTenantId);
+        builder.Entity<FactSale>().HasQueryFilter(f => !TenantFilterEnabled || f.TenantId == CurrentTenantId);
 
         // Identity/OpenIddict tự đặt tên bảng tường minh nên naming convention không đổi được — đặt lại theo snake_case.
         builder.Entity<IdentityUserRole<Guid>>().ToTable("asp_net_user_roles");

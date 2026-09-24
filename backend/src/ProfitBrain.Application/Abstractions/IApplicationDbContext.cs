@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ProfitBrain.Domain.Authorization;
+using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
 
@@ -15,6 +16,9 @@ public interface IApplicationDbContext
     DbSet<Permission> Permissions { get; }
     DbSet<RolePermission> RolePermissions { get; }
     DbSet<Invitation> Invitations { get; }
+    DbSet<Dataset> Datasets { get; }
+    DbSet<DatasetVersion> DatasetVersions { get; }
+    DbSet<FactSale> FactSales { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

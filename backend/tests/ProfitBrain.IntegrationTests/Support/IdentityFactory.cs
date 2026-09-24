@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Npgsql;
 using ProfitBrain.Identity.Claims;
 using Testcontainers.PostgreSql;
 
@@ -20,7 +21,14 @@ public sealed class IdentityFactory : WebApplicationFactory<TokenPrincipalFactor
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        builder.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
+        // Seeder migrate bằng role owner rồi tạo role app; Authorization Server chạy bằng role app.
+        var admin = _postgres.GetConnectionString();
+        builder.UseSetting("ConnectionStrings:PostgresAdmin", admin);
+        builder.UseSetting("ConnectionStrings:Postgres", new NpgsqlConnectionStringBuilder(admin)
+        {
+            Username = ApiFactory.AppRole,
+            Password = ApiFactory.AppRolePassword
+        }.ConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", "");
         builder.UseSetting("Identity:Issuer", "https://localhost/");
         builder.UseSetting("Clients:Spa:RedirectUris:0", RedirectUri);

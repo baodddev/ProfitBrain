@@ -14,7 +14,9 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<A
 
         // "migrations add" / "has-pending-model-changes" không kết nối DB nên fallback không cần mật khẩu;
         // "database update" cần ConnectionStrings__Postgres trong .env hoặc biến môi trường.
-        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Postgres")
+        // Migration chạy bằng role owner; role ứng dụng không có quyền DDL.
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgresAdmin")
+            ?? Environment.GetEnvironmentVariable("ConnectionStrings__Postgres")
             ?? "Host=localhost;Port=5432;Database=profitbrain";
 
         var options = new DbContextOptionsBuilder<AppDbContext>();
