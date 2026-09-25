@@ -10,6 +10,8 @@ function describeSigninError(e: unknown): string {
   if (code === 'access_denied') return 'Tài khoản không được phép đăng nhập hoặc bạn đã hủy đăng nhập.';
   if (message.includes('No matching state'))
     return 'Phiên đăng nhập đã hết hạn hoặc được mở ở tab khác. Vui lòng đăng nhập lại.';
+  if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('timeout'))
+    return 'Không kết nối được máy chủ xác thực. Kiểm tra mạng và thử lại.';
   return `Đăng nhập không thành công: ${message}`;
 }
 

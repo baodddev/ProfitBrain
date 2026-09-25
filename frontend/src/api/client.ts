@@ -32,7 +32,9 @@ function signalUnauthenticated() {
 }
 
 /** Thử với token hiện tại; 401 → renew một lần rồi thử lại; vẫn 401 → đăng nhập lại. */
-async function withAuthRetry<R extends { status: number }>(attempt: (token: string | null) => Promise<R>): Promise<R> {
+async function withAuthRetry<R extends { status: number }>(
+  attempt: (token: string | null) => Promise<R>,
+): Promise<R> {
   let res = await attempt(await hooks.getAccessToken());
   if (res.status === 401) {
     const fresh = await hooks.renewAccessToken();
@@ -90,7 +92,11 @@ export async function apiUpload<T>(
         if (e.lengthComputable) opts.onProgress?.(e.loaded / e.total);
       };
       xhr.onload = () =>
-        resolve({ status: xhr.status, text: xhr.responseText, retryAfter: xhr.getResponseHeader('Retry-After') });
+        resolve({
+          status: xhr.status,
+          text: xhr.responseText,
+          retryAfter: xhr.getResponseHeader('Retry-After'),
+        });
       // Kestrel có thể cắt kết nối khi body quá lớn → trình duyệt chỉ thấy lỗi mạng.
       xhr.onerror = () => reject(new ApiError(0, { title: 'Không kết nối được máy chủ' }));
       xhr.onabort = () => reject(new DOMException('Đã hủy upload', 'AbortError'));

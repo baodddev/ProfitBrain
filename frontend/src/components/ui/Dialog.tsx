@@ -13,7 +13,15 @@ interface DialogProps {
   footer?: ReactNode;
 }
 
-export function Dialog({ open, onOpenChange, title, description, size = 'md', children, footer }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  size = 'md',
+  children,
+  footer,
+}: DialogProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -29,7 +37,9 @@ export function Dialog({ open, onOpenChange, title, description, size = 'md', ch
             <div>
               <RadixDialog.Title className="text-lg font-semibold">{title}</RadixDialog.Title>
               {description && (
-                <RadixDialog.Description className="mt-1 text-sm text-slate-500">{description}</RadixDialog.Description>
+                <RadixDialog.Description className="mt-1 text-sm text-slate-500">
+                  {description}
+                </RadixDialog.Description>
               )}
             </div>
             <RadixDialog.Close className="rounded-md p-1 text-slate-400 hover:bg-slate-100" aria-label="Đóng">

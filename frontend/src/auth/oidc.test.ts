@@ -15,7 +15,9 @@ describe('createUserManager', () => {
 
   it('token chỉ nằm trong bộ nhớ, không ghi vào localStorage/sessionStorage', async () => {
     const um = createUserManager();
-    await um.storeUser(new User({ access_token: 'secret', token_type: 'Bearer', profile: { sub: 'u' } as never }));
+    await um.storeUser(
+      new User({ access_token: 'secret', token_type: 'Bearer', profile: { sub: 'u' } as never }),
+    );
 
     expect((await um.getUser())?.access_token).toBe('secret');
     const keys = [...Object.keys(localStorage), ...Object.keys(sessionStorage)];

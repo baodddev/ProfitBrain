@@ -36,7 +36,7 @@ export function AppShell() {
           menuOpen ? 'block border-b' : 'hidden',
         )}
       >
-        <div className="hidden h-14 items-center px-5 font-semibold text-brand-700 md:flex">ProfitBrain</div>
+        <div className="text-brand-700 hidden h-14 items-center px-5 font-semibold md:flex">ProfitBrain</div>
         <nav aria-label="Điều hướng chính" className="flex flex-col gap-1 p-3">
           {nav.map((item) => (
             <NavLink
@@ -71,10 +71,13 @@ export function AppShell() {
             <span className="text-sm text-slate-500">{me.data.tenant.name}</span>
           </div>
           <div className="flex items-center gap-2">
-            <NavLink to="/me/sessions" className="hidden text-sm text-slate-500 hover:text-brand-700 sm:inline">
+            <NavLink
+              to="/me/sessions"
+              className="hover:text-brand-700 hidden text-sm text-slate-500 sm:inline"
+            >
               Phiên đăng nhập
             </NavLink>
-            <NavLink to="/me/profile" className="text-sm font-medium text-slate-700 hover:text-brand-700">
+            <NavLink to="/me/profile" className="hover:text-brand-700 text-sm font-medium text-slate-700">
               {me.data.fullName}
             </NavLink>
             <Button variant="ghost" size="sm" onClick={() => void handleSignOut()}>

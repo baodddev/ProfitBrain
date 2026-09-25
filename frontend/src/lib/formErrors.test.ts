@@ -12,7 +12,9 @@ describe('applyServerErrors', () => {
   it('không phải 400 hoặc không khớp field nào → false', () => {
     const setError = vi.fn();
     expect(applyServerErrors(new ApiError(409, { title: 'x' }), setError, ['fullName'])).toBe(false);
-    expect(applyServerErrors(new ApiError(400, { errors: { other: ['x'] } }), setError, ['fullName'])).toBe(false);
+    expect(applyServerErrors(new ApiError(400, { errors: { other: ['x'] } }), setError, ['fullName'])).toBe(
+      false,
+    );
     expect(setError).not.toHaveBeenCalled();
   });
 });

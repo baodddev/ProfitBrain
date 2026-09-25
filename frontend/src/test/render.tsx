@@ -25,11 +25,22 @@ interface RenderOptions {
   routes?: RouteObject[];
 }
 
-export function renderApp(ui: ReactElement | null, { route = '/', path = '/', auth = fakeAuth(), routes }: RenderOptions = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  const router = createMemoryRouter(routes ?? [{ path, element: ui }, { path: '*', element: <LocationProbe /> }], {
-    initialEntries: [route],
+export function renderApp(
+  ui: ReactElement | null,
+  { route = '/', path = '/', auth = fakeAuth(), routes }: RenderOptions = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  const router = createMemoryRouter(
+    routes ?? [
+      { path, element: ui },
+      { path: '*', element: <LocationProbe /> },
+    ],
+    {
+      initialEntries: [route],
+    },
+  );
   const result = render(
     <AuthContext.Provider value={auth}>
       <QueryClientProvider client={queryClient}>

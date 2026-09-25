@@ -8,7 +8,7 @@ export function NotFoundPage() {
       icon={SearchX}
       title="Không tìm thấy trang"
       action={
-        <Link to="/" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link to="/" className="text-brand-700 text-sm font-medium hover:underline">
           Về trang chủ
         </Link>
       }

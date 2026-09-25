@@ -6,7 +6,8 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         // Lỗi 4xx (quyền, không tìm thấy, dữ liệu sai) thử lại cũng vô ích.
-        retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
+        retry: (count, err) =>
+          !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
         refetchOnWindowFocus: false,
       },
     },

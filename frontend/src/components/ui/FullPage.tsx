@@ -10,7 +10,15 @@ export function FullPageSpinner({ label }: { label: string }) {
   );
 }
 
-export function FullPageMessage({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+export function FullPageMessage({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-md rounded-xl bg-white p-8 text-center shadow-sm">

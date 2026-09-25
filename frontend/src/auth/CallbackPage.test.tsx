@@ -32,4 +32,16 @@ describe('CallbackPage', () => {
     renderApp(<CallbackPage />, { route: '/callback?code=c&state=old', path: '/callback', auth });
     expect(await screen.findByText(/Phiên đăng nhập đã hết hạn hoặc được mở ở tab khác/)).toBeInTheDocument();
   });
+
+  it('lỗi mạng khi đổi code → báo không kết nối được máy chủ xác thực', async () => {
+    const auth = fakeAuth({
+      completeSignin: vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    });
+    renderApp(<CallbackPage />, { route: '/callback?code=c&state=s', path: '/callback', auth });
+    expect(
+      await screen.findByText('Không kết nối được máy chủ xác thực. Kiểm tra mạng và thử lại.'),
+    ).toBeInTheDocument();
+  });
 });

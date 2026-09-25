@@ -11,6 +11,8 @@ export interface NavItem {
 /** Thứ tự = thứ tự hiển thị; mục đầu tiên được phép là trang chủ của người dùng. Task 9, 11, 12 thêm mục. */
 export const NAV_ITEMS: NavItem[] = [];
 
-export const visibleNav = (permissions: readonly string[]) => NAV_ITEMS.filter((i) => permissions.includes(i.permission));
+export const visibleNav = (permissions: readonly string[]) =>
+  NAV_ITEMS.filter((i) => permissions.includes(i.permission));
 
-export const firstAllowedPath = (permissions: readonly string[]) => visibleNav(permissions)[0]?.to ?? '/me/profile';
+export const firstAllowedPath = (permissions: readonly string[]) =>
+  visibleNav(permissions)[0]?.to ?? '/me/profile';

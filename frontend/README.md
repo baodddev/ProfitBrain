@@ -11,10 +11,10 @@ SPA React + Tailwind cho ProfitBrain. Kế hoạch và quyết định: [`fronte
 
 ## Lệnh
 
-| Lệnh | Việc |
-|---|---|
-| `npm run dev` | Dev server |
-| `npm run test` / `npm run test:watch` | Vitest (MSW giả lập API) |
+| Lệnh                                                   | Việc                                  |
+| ------------------------------------------------------ | ------------------------------------- |
+| `npm run dev`                                          | Dev server                            |
+| `npm run test` / `npm run test:watch`                  | Vitest (MSW giả lập API)              |
 | `npm run typecheck` · `npm run lint` · `npm run build` | Kiểm tra kiểu, lint, build production |
 
 Biến môi trường nằm trong `.env.development` (chỉ là URL, không có secret).

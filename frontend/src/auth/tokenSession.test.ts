@@ -3,14 +3,20 @@ import { createTokenSession } from './tokenSession';
 
 type FakeUser = { access_token: string; expired: boolean; expires_in: number };
 
-function manager(user: FakeUser | null, silent: () => Promise<unknown> = async () => ({ access_token: 'new' })) {
+function manager(
+  user: FakeUser | null,
+  silent: () => Promise<unknown> = async () => ({ access_token: 'new' }),
+) {
   return { getUser: vi.fn(async () => user), signinSilent: vi.fn(silent) };
 }
 
 describe('createTokenSession', () => {
   it('nhiều lời gọi đồng thời chỉ refresh một lần', async () => {
     let resolve!: (u: unknown) => void;
-    const um = manager({ access_token: 'old', expired: true, expires_in: 0 }, () => new Promise((r) => (resolve = r)));
+    const um = manager(
+      { access_token: 'old', expired: true, expires_in: 0 },
+      () => new Promise((r) => (resolve = r)),
+    );
     const session = createTokenSession(um as never);
 
     const calls = [session.renew(), session.renew(), session.getAccessToken()];
@@ -50,5 +56,16 @@ describe('createTokenSession', () => {
       throw new Error('invalid_grant');
     });
     await expect(createTokenSession(um as never).renew()).resolves.toBeNull();
+  });
+
+  it('refresh lỗi một lần thì chốt: renew/getAccessToken sau đó trả null, không gọi lại signinSilent', async () => {
+    const um = manager({ access_token: 'old', expired: true, expires_in: 0 }, async () => {
+      throw new Error('invalid_grant');
+    });
+    const session = createTokenSession(um as never);
+    await expect(session.renew()).resolves.toBeNull();
+    await expect(session.renew()).resolves.toBeNull();
+    await expect(session.getAccessToken()).resolves.toBeNull();
+    expect(um.signinSilent).toHaveBeenCalledTimes(1);
   });
 });

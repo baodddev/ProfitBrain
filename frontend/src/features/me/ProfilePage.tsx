@@ -31,7 +31,10 @@ export function ProfilePage() {
 
 function ProfileForm({ me }: { me: Me }) {
   const queryClient = useQueryClient();
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { fullName: me.fullName } });
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { fullName: me.fullName },
+  });
   const save = useMutation({
     mutationFn: (values: FormValues) => updateProfile(values.fullName),
     onSuccess: async () => {
@@ -67,7 +70,11 @@ function ProfileForm({ me }: { me: Me }) {
       </dl>
       <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-4" noValidate>
         <Field label="Họ tên" htmlFor="fullName" error={form.formState.errors.fullName?.message} required>
-          <Input id="fullName" aria-invalid={!!form.formState.errors.fullName} {...form.register('fullName')} />
+          <Input
+            id="fullName"
+            aria-invalid={!!form.formState.errors.fullName}
+            {...form.register('fullName')}
+          />
         </Field>
         <Button type="submit" loading={save.isPending}>
           Lưu thay đổi

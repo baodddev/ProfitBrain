@@ -1,7 +1,8 @@
 import type { User } from 'oidc-client-ts';
 import { createContext, useContext } from 'react';
 
-export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
+/** `signingOut`: đang rời trang sang endsession; không được tự đăng nhập lại. */
+export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'signingOut';
 
 export interface AuthContextValue {
   status: AuthStatus;

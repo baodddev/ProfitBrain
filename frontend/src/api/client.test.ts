@@ -91,7 +91,9 @@ describe('apiFetch', () => {
 
   it('503 đọc header Retry-After', async () => {
     setup();
-    server.use(http.get(`${API}/me`, () => new HttpResponse(null, { status: 503, headers: { 'Retry-After': '30' } })));
+    server.use(
+      http.get(`${API}/me`, () => new HttpResponse(null, { status: 503, headers: { 'Retry-After': '30' } })),
+    );
     await expect(apiFetch('/me')).rejects.toMatchObject({ status: 503, retryAfterSeconds: 30 });
   });
 });
@@ -115,7 +117,9 @@ describe('apiUpload', () => {
   it('413 → ApiError 413', async () => {
     setup();
     server.use(
-      http.post(`${API}/datasets/d1/uploads`, () => HttpResponse.json({ title: 'Payload Too Large' }, { status: 413 })),
+      http.post(`${API}/datasets/d1/uploads`, () =>
+        HttpResponse.json({ title: 'Payload Too Large' }, { status: 413 }),
+      ),
     );
     await expect(apiUpload('/datasets/d1/uploads', new FormData())).rejects.toMatchObject({ status: 413 });
   });

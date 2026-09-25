@@ -37,6 +37,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         }
       />
     );
+  if (status === 'signingOut') return <FullPageSpinner label="Đang đăng xuất…" />;
   if (status !== 'authenticated') return <FullPageSpinner label="Đang chuyển tới trang đăng nhập…" />;
   return children;
 }

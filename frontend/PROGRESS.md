@@ -1,0 +1,99 @@
+# ProfitBrain Frontend: Tiến độ triển khai
+
+> File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`frontend-plan.md`](frontend-plan.md) (kế hoạch chi tiết) và [`README.md`](README.md) (cách chạy).
+>
+> Cập nhật lần cuối: 2026-09-25
+
+## Tổng quan
+
+| Sprint   | Nội dung                                                                | Backend cần có | Trạng thái                                         |
+| -------- | ----------------------------------------------------------------------- | -------------- | -------------------------------------------------- |
+| **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập | Sprint 1 ✅    | ✅ Code xong, **chờ kiểm chứng thủ công + review** |
+| FE-2     | Quản trị thành viên và vai trò                                          | Sprint 1 ✅    | ⏳ Chưa bắt đầu                                    |
+| FE-3     | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa         | Sprint 2 ✅    | ⏳ Chưa bắt đầu                                    |
+| FE-4     | KPI, metrics, dashboard                                                 | Sprint 3       | ⏳ Chưa bắt đầu                                    |
+| FE-5     | Phân tích AI: phiên chat, stream SignalR, insight                       | Sprint 4       | ⏳ Chưa bắt đầu                                    |
+| FE-6     | Báo cáo PDF/Excel, cảnh báo, thông báo realtime                         | Sprint 5       | ⏳ Chưa bắt đầu                                    |
+| FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF         | Sprint 6       | ⏳ Chưa bắt đầu                                    |
+
+**Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
+
+---
+
+## Các quyết định đã chốt
+
+### Theo kế hoạch (mục A.1 của `frontend-plan.md`)
+
+| #   | Quyết định                                                                                                                | Lý do                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| F1  | **Vite SPA**, không dùng Next.js/SSR                                                                                      | Backend là API riêng; React build đặt trên CDN; không cần SEO                |
+| F2  | Tự viết `AuthProvider` mỏng bọc `oidc-client-ts`, không dùng `react-oidc-context`                                         | Kiểm soát renew single-flight, callback chống StrictMode, dễ test bằng fake  |
+| F3  | Token trong bộ nhớ; reload thì redirect lại Identity (cookie Identity còn hạn nên quay về ngay)                           | Thiết kế 10.3. Cái giá: mỗi lần reload thêm một "phiên" trong `/me/sessions` |
+| F4  | `automaticSilentRenew: false`; renew khi `accessTokenExpiring` bắn và khi API trả 401, qua `createTokenSession().renew()` | Quyết định #14 backend: refresh token dùng lại bị thu hồi cả chuỗi           |
+| F5  | Server state dùng **TanStack Query**; không có Redux/Zustand                                                              | Hầu hết state là dữ liệu server; state UI để trong component hoặc URL        |
+| F6  | Tailwind v4 CSS-first (`@theme` trong `index.css`); UI kit tự viết; chỉ lấy Radix cho Dialog                              | Ít phụ thuộc, dialog vẫn đạt a11y                                            |
+| F7  | Không dùng thư viện i18n; chuỗi tiếng Việt viết thẳng trong code                                                          | Sản phẩm chỉ có tiếng Việt                                                   |
+| F8  | Login, Register, MFA, quên mật khẩu **nằm ở Identity (Razor)**                                                            | Luồng Authorization Code                                                     |
+| F9  | Trạng thái import theo dõi bằng **poll 2 giây**; sau này chuyển SignalR                                                   | Backend Sprint 2 chưa có realtime                                            |
+| F10 | Upload dùng `XMLHttpRequest` (qua `apiUpload`)                                                                            | `fetch` không báo tiến độ upload; file tới 50 MB                             |
+
+### Phát sinh khi triển khai FE-1
+
+| #   | Quyết định                                                                                                                               | Lý do                                                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F11 | Cài **react-router 8.x** (plan ghi v7); `RouterProvider` import từ `react-router/dom`                                                    | Bản mới nhất lúc cài; API dùng trong plan không đổi                                                                                                       |
+| F12 | Tạo dự án bằng create-vite với `--eslint`                                                                                                | Template mặc định giờ dùng oxlint; plan dùng ESLint (react-hooks, react-refresh)                                                                          |
+| F13 | **Vite 8 / TypeScript 6**                                                                                                                | Bản template hiện tại                                                                                                                                     |
+| F14 | Test upload dùng `File` của `node:buffer` thay cho `File` của jsdom                                                                      | `File` jsdom + MSW interceptor XHR bị treo (msw#2415)                                                                                                     |
+| F15 | Dấu `*` bắt buộc của `Field` render ngoài `<label>`                                                                                      | Để accessible name của input đúng bằng nhãn (test `getByLabelText` khớp chính xác)                                                                        |
+| F16 | `LocationProbe` nằm ở file riêng `src/test/LocationProbe.tsx`                                                                            | Rule `react-refresh/only-export-components`                                                                                                               |
+| F17 | `tokenSession` **chốt khi lỗi**: renew thất bại một lần thì các lần `renew()`/`getAccessToken()` sau trả `null` ngay                     | Refresh token đã chết; gọi lại chỉ tốn request. App đi `onUnauthenticated` → đăng nhập lại toàn trang                                                     |
+| F18 | Trạng thái auth **`signingOut`**: `userUnloaded` trong lúc đăng xuất không chuyển sang `anonymous`; `RequireAuth` hiện "Đang đăng xuất…" | `signoutRedirect` bắn `userUnloaded` trước khi chuyển trang; nếu về `anonymous` thì `RequireAuth` gọi `signinRedirect`, hủy endsession → tự đăng nhập lại |
+
+---
+
+## Sprint FE-1: chi tiết
+
+### Đã làm
+
+- Identity bật CORS cho origin SPA (quyết định #29 backend).
+- Dự án Vite + React 19 + TS + Tailwind v4 + Vitest + MSW + Prettier.
+- Tiện ích định dạng số/ngày/dung lượng theo `vi-VN`, giờ Việt Nam.
+- API client (`apiFetch`, `apiUpload`), ProblemDetails → thông báo tiếng Việt, renew token single-flight khi 401.
+- UI kit cơ bản (Button, Field, Dialog, Table, Pagination, Badge, FullPage…).
+- Đăng nhập OIDC Authorization Code + PKCE, token trong bộ nhớ, `returnTo` an toàn, callback chống StrictMode, đăng xuất có thu hồi refresh token.
+- `/me`, phân quyền trên UI, khung ứng dụng, router; trang hồ sơ và phiên đăng nhập.
+
+### Đã kiểm chứng (2026-09-25, tự động)
+
+- `npm run test`: 20 file, **79/79 test pass** (test chạy ở `TZ=America/New_York` để lộ lỗi lệch ngày).
+- `npm run typecheck` (`tsc -b`): sạch.
+- `npm run lint` (ESLint): exit 0.
+- `npm run build`: thành công (cảnh báo chunk > 500 kB, xử lý ở FE-7).
+- `npx prettier --check .`: sạch.
+
+### Chưa kiểm chứng (thủ công, Checkpoint FE-1)
+
+1. Mở http://localhost:5173 → tự chuyển tới trang login của Identity.
+2. Đăng nhập `admin@profitbrain.local` → về `/me/profile`, thấy "Demo Company".
+3. DevTools: không có token trong localStorage/sessionStorage (chỉ state PKCE `oidc.`).
+4. F5 ở `/me/sessions` → tự đăng nhập lại, quay về đúng trang.
+5. Để tab ~15 phút: mỗi lần renew chỉ **một** request `grant_type=refresh_token`, không có `invalid_grant`.
+6. Đăng xuất → `/connect/revoke` rồi `/connect/endsession` → về `/`, lại bị đưa tới login (không tự đăng nhập lại).
+7. Tắt Identity rồi tải lại → màn hình "Không thể đăng nhập" có nút Thử lại.
+
+### Vấn đề đã biết
+
+- Kiểu Node lọt vào code app qua `/// <reference types="node" />` trong `src/api/client.test.ts`.
+- A11y: thông báo lỗi của field chưa nối `aria-describedby`, chưa có vùng `aria-live` (FE-7).
+- `pendingCallbacks` (chống StrictMode) giữ đối tượng `User` trong bộ nhớ sau khi callback xong.
+- Kiểm tra `/callback` trong `safeReturnTo` phân biệt hoa thường (`/Callback` lọt qua).
+
+---
+
+## Bắt đầu lại ở phiên sau
+
+1. Đọc file này và `frontend-plan.md` (Phần A, rồi sprint kế tiếp ở Phần B).
+2. Hỏi người dùng đã kiểm chứng thủ công, review và commit FE-1 chưa.
+3. Chạy backend (xem `backend/PROGRESS.md`: Identity trước, rồi Api), rồi `npm install` và `npm run dev` trong `frontend/`.
+4. `npm run test && npm run typecheck && npm run lint && npm run build`, rồi bắt đầu FE-2 và cập nhật file này.

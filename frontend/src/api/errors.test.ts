@@ -8,14 +8,23 @@ describe('errorMessage', () => {
   it('403 không có body dùng câu mặc định; 403 có title từ handler thì dùng title', () => {
     expect(errorMessage(new ApiError(403))).toBe('Bạn không có quyền thực hiện thao tác này.');
     expect(
-      errorMessage(new ApiError(403, { type: 'https://profitbrain/errors/forbidden', title: 'Không thể sửa vai trò hệ thống.' })),
+      errorMessage(
+        new ApiError(403, {
+          type: 'https://profitbrain/errors/forbidden',
+          title: 'Không thể sửa vai trò hệ thống.',
+        }),
+      ),
     ).toBe('Không thể sửa vai trò hệ thống.');
   });
   it('413 từ Kestrel (body tiếng Anh) vẫn ra tiếng Việt', () => {
-    expect(errorMessage(new ApiError(413, { title: 'Payload Too Large' }))).toBe('File vượt quá giới hạn 50 MB.');
+    expect(errorMessage(new ApiError(413, { title: 'Payload Too Large' }))).toBe(
+      'File vượt quá giới hạn 50 MB.',
+    );
   });
   it('503 dùng Retry-After', () => {
-    expect(errorMessage(new ApiError(503, {}, 30))).toBe('Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau 30 giây.');
+    expect(errorMessage(new ApiError(503, {}, 30))).toBe(
+      'Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau 30 giây.',
+    );
   });
   it('500 kèm traceId để tra log', () => {
     expect(errorMessage(new ApiError(500, { title: 'Lỗi hệ thống', traceId: '00-ab' }))).toBe(
@@ -23,7 +32,9 @@ describe('errorMessage', () => {
     );
   });
   it('409/404/400 dùng title của server', () => {
-    expect(errorMessage(new ApiError(409, { title: 'Đã có dataset tên này.' }))).toBe('Đã có dataset tên này.');
+    expect(errorMessage(new ApiError(409, { title: 'Đã có dataset tên này.' }))).toBe(
+      'Đã có dataset tên này.',
+    );
   });
   it('lỗi không phải ApiError', () => {
     expect(errorMessage(new Error('x'))).toBe('Đã có lỗi không mong muốn. Vui lòng thử lại.');

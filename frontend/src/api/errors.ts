@@ -37,7 +37,11 @@ export async function toApiError(res: Response): Promise<ApiError> {
     }
   }
   const retryAfter = Number(res.headers.get('Retry-After'));
-  return new ApiError(res.status, problem, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
+  return new ApiError(
+    res.status,
+    problem,
+    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+  );
 }
 
 export function errorMessage(err: unknown): string {
@@ -50,8 +54,11 @@ export function errorMessage(err: unknown): string {
       ? problem.title
       : 'Bạn không có quyền thực hiện thao tác này.';
   if (status === 413) return 'File vượt quá giới hạn 50 MB.';
-  if (status === 503) return `Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau ${err.retryAfterSeconds ?? 30} giây.`;
+  if (status === 503)
+    return `Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau ${err.retryAfterSeconds ?? 30} giây.`;
   if (status >= 500)
-    return problem.traceId ? `Lỗi hệ thống (mã tra cứu: ${problem.traceId}).` : 'Lỗi hệ thống. Vui lòng thử lại sau.';
+    return problem.traceId
+      ? `Lỗi hệ thống (mã tra cứu: ${problem.traceId}).`
+      : 'Lỗi hệ thống. Vui lòng thử lại sau.';
   return problem.title ?? `Yêu cầu thất bại (HTTP ${status}).`;
 }

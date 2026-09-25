@@ -16,7 +16,16 @@ export const analystMe: Me = {
   email: 'analyst@demo.vn',
   fullName: 'Phân Tích',
   roles: ['Analyst'],
-  permissions: ['dataset.read', 'dataset.write', 'kpi.read', 'kpi.manage', 'analysis.use', 'report.read', 'report.export', 'dashboard.manage'],
+  permissions: [
+    'dataset.read',
+    'dataset.write',
+    'kpi.read',
+    'kpi.manage',
+    'analysis.use',
+    'report.read',
+    'report.export',
+    'dashboard.manage',
+  ],
 };
 
 export const viewerMe: Me = {

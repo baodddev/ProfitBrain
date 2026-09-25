@@ -4,7 +4,8 @@ const FALLBACK = '/';
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== 'string' || !value.startsWith('/')) return FALLBACK;
   if (value.startsWith('//') || value.startsWith('/\\')) return FALLBACK;
-  if (value === '/callback' || value.startsWith('/callback?') || value.startsWith('/callback#')) return FALLBACK;
+  if (value === '/callback' || value.startsWith('/callback?') || value.startsWith('/callback#'))
+    return FALLBACK;
   return value;
 }
 

@@ -1,5 +1,5 @@
 import type { User, UserManager } from 'oidc-client-ts';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext';
 import { currentPath, safeReturnTo } from './returnTo';
 
@@ -20,6 +20,9 @@ interface AuthProviderProps {
 export function AuthProvider({ userManager, onAccessTokenExpiring, children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
+  // signoutRedirect gọi removeUser() (bắn userUnloaded) trước khi chuyển trang; nếu lúc đó về 'anonymous'
+  // thì RequireAuth sẽ signinRedirect, hủy điều hướng endsession → cookie Identity còn → tự đăng nhập lại.
+  const signingOutRef = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -35,7 +38,7 @@ export function AuthProvider({ userManager, onAccessTokenExpiring, children }: A
     };
     const onUnloaded = () => {
       setUser(null);
-      setStatus('anonymous');
+      if (!signingOutRef.current) setStatus('anonymous');
     };
     const onExpiring = () => onAccessTokenExpiring?.();
     userManager.events.addUserLoaded(onLoaded);
@@ -55,10 +58,22 @@ export function AuthProvider({ userManager, onAccessTokenExpiring, children }: A
       user,
       signIn: (returnTo = currentPath()) => userManager.signinRedirect({ state: { returnTo } }),
       signOut: async () => {
-        const idToken = (await userManager.getUser())?.id_token;
-        // Thu hồi refresh token trước để phiên biến mất khỏi /me/sessions kể cả khi endsession lỗi.
-        await userManager.revokeTokens(['refresh_token']).catch(() => undefined);
-        await userManager.signoutRedirect({ id_token_hint: idToken });
+        signingOutRef.current = true;
+        setStatus('signingOut');
+        try {
+          const idToken = (await userManager.getUser())?.id_token;
+          // Thu hồi refresh token trước để phiên biến mất khỏi /me/sessions kể cả khi endsession lỗi.
+          await userManager.revokeTokens(['refresh_token']).catch(() => undefined);
+          await userManager.signoutRedirect({ id_token_hint: idToken });
+        } catch (e) {
+          // Không rời được trang: trả trạng thái theo user còn trong bộ nhớ rồi ném lỗi cho nơi gọi (AppShell báo toast).
+          signingOutRef.current = false;
+          const u = await userManager.getUser().catch(() => null);
+          const valid = u && !u.expired ? u : null;
+          setUser(valid);
+          setStatus(valid ? 'authenticated' : 'anonymous');
+          throw e;
+        }
       },
       completeSignin: async (url) => {
         let pending = pendingCallbacks.get(url);
