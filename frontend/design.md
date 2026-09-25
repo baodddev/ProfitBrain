@@ -13,7 +13,10 @@ modern-minimal — theme **Cobalt** (bảng đồng hồ tài chính: nền tr�
 
 - **Trang app** (toàn bộ SPA hiện tại): **Workbench** — sidebar cố định 16rem (wordmark → tổ chức + gói →
   nhóm "Không gian làm việc" → nhóm "Tài khoản" + email + Đăng xuất ở đáy); vùng nội dung căn trái, tối đa `max-w-5xl`.
-  Mỗi trang: `PageHeader` (tiêu đề Space Grotesk + mô tả + hành động, kẻ một đường phía dưới) rồi các `Panel`/`Table`.
+  Sidebar (và thanh trên mobile) là **dải than** (`.theme-graphite`) — nhịp tối/sáng duy nhất của app.
+  Mỗi trang: `PageHeader` (breadcrumb mono → tiêu đề Space Grotesk + hành động → mô tả → dải chỉ số, kẻ một đường
+  phía dưới) rồi các `Panel`/`Table`. Trang chi tiết mở đầu bằng thẻ định danh (ô chữ viết tắt + tên lớn + chip), như
+  `ProfilePage`.
 - **Trang hệ thống** (loading, lỗi toàn trang, callback): `FullPageMessage` — wordmark phía trên, một panel căn trái.
 - Không có trang marketing/nội dung trong SPA (đăng nhập, đăng ký nằm ở Identity).
 
@@ -31,6 +34,9 @@ modern-minimal — theme **Cobalt** (bảng đồng hồ tài chính: nền tr�
 - `--color-focus` = accent
 - Trạng thái: `danger` (27°), `success` (155°), `warning` (70°), mỗi màu có bản `-wash`. Chỉ dùng cho thông báo,
   badge, hành động nguy hiểm — không dùng để trang trí.
+- `.theme-graphite` — gắn lên một vùng để vùng đó dùng bộ token tối (sidebar). Trên giao diện sáng là than
+  oklch(21% 0.016 260); trên giao diện tối chìm hơn nội dung (14.5%). Vùng này phải tự đặt `text-ink-2` vì màu chữ
+  kế thừa từ `body` đã được tính sẵn. Không gắn cho vùng nào khác ngoài sidebar.
 - `--color-scrim` — lớp phủ sau dialog, luôn tối ở cả hai giao diện (không dùng `bg-ink/…` cho lớp phủ).
 
 ### Chế độ tối ("graphite")
@@ -50,8 +56,12 @@ modern-minimal — theme **Cobalt** (bảng đồng hồ tài chính: nền tr�
 - Display: **Space Grotesk** 500/600, `font-style: normal`, tracking `-0.02em` → `font-display`
 - Body: **Inter** 400/500 → `font-sans` (mặc định của `body`)
 - Mono: **JetBrains Mono** 400/500 → `font-mono` (tự bật `tabular-nums`)
-- Tiêu đề trang: `text-title` (1.75rem / 1.15). Tiêu đề panel/dialog: `font-display text-base|text-lg font-semibold`.
+- Tiêu đề trang: `text-title` (clamp 1.75 → 2.25rem / 1.1). Tiêu đề panel/dialog: `font-display text-base|text-lg font-semibold`.
 - Nhãn máy: `text-label font-mono uppercase` (11px, tracking 0.06em) — tiêu đề cột bảng, nhãn trong `dl`, nhóm nav, badge.
+- Chỉ số lớn: `text-readout font-mono` (1.5rem) trong dải chỉ số của `PageHeader` (`stats`), nhãn `text-label` bên
+  dưới; chỉ số đầu mang vạch cobalt, các chỉ số sau vạch `rule-2`. **Chỉ đưa số liệu thật**; chưa tải xong thì `—`.
+- Token cỡ chữ / bo góc / bóng mới phải khai báo thêm trong `src/lib/cn.ts` (tailwind-merge), nếu không `cn()` sẽ
+  xóa nhầm class.
 - **Số liệu** (tiền, số dòng, thời điểm, mã, email, client id): `font-mono`. Số tiền canh phải trong bảng.
 - Cả ba font nạp từ Google Fonts ở `index.html`, có subset tiếng Việt. Không bao giờ in nghiêng tiêu đề.
 

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -12,8 +12,10 @@ import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Panel } from '@/components/ui/Panel';
 import { Spinner } from '@/components/ui/Spinner';
+import { cn } from '@/lib/cn';
 import { applyServerErrors } from '@/lib/formErrors';
 import { meKeys, updateProfile, useMe } from './api';
+import { initialsOf, PERMISSION_GROUPS } from './permissionGroups';
 import type { Me } from './types';
 
 const schema = z.object({
@@ -23,11 +25,113 @@ type FormValues = z.infer<typeof schema>;
 
 export function ProfilePage() {
   const { data: me } = useMe();
+  const granted = me
+    ? PERMISSION_GROUPS.flatMap((g) => g.items).filter((p) => me.permissions.includes(p.code))
+    : [];
+  const total = PERMISSION_GROUPS.reduce((n, g) => n + g.items.length, 0);
   return (
-    <div className="max-w-3xl">
-      <PageHeader title="Hồ sơ" />
-      {me ? <ProfileForm me={me} /> : <Spinner />}
+    <div className="max-w-4xl">
+      <PageHeader
+        breadcrumb={['Tài khoản', 'Hồ sơ']}
+        title="Hồ sơ"
+        stats={
+          me
+            ? [
+                { label: 'Quyền được cấp', value: `${granted.length}/${total}` },
+                { label: 'Vai trò', value: me.roles.length },
+              ]
+            : undefined
+        }
+      />
+      {me ? <ProfileContent me={me} /> : <Spinner />}
     </div>
+  );
+}
+
+function ProfileContent({ me }: { me: Me }) {
+  return (
+    <div className="space-y-6">
+      <IdentityCard me={me} />
+      <Panel
+        title="Quyền truy cập"
+        description="Tổng hợp từ các vai trò của bạn. Chỉ Admin của tổ chức thay đổi được."
+      >
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          {PERMISSION_GROUPS.map((group) => (
+            <div key={group.title}>
+              <h3 className="text-label text-muted mb-2 font-mono uppercase">{group.title}</h3>
+              <ul className="divide-rule divide-y">
+                {group.items.map((item) => (
+                  <PermissionRow
+                    key={item.code}
+                    label={item.label}
+                    code={item.code}
+                    granted={me.permissions.includes(item.code)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Panel>
+      <ProfileForm me={me} />
+    </div>
+  );
+}
+
+function IdentityCard({ me }: { me: Me }) {
+  return (
+    <section
+      aria-label="Thông tin tài khoản"
+      className="rounded-panel border-rule bg-paper-2 grid gap-5 border p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
+    >
+      <span
+        aria-hidden
+        className="rounded-panel border-accent/25 bg-accent-wash text-accent-strong font-display grid size-16 place-items-center border text-2xl font-semibold"
+      >
+        {initialsOf(me.fullName)}
+      </span>
+      <div className="min-w-0">
+        <p className="font-display text-ink text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+          {me.fullName}
+        </p>
+        <p className="text-muted mt-0.5 font-mono text-[13px] [overflow-wrap:anywhere]">{me.email}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <span className="text-ink-2 flex items-center gap-2">
+            {me.tenant.name} <Badge tone="info">{me.tenant.plan}</Badge>
+          </span>
+          <span aria-hidden className="bg-rule-2 hidden h-4 w-px sm:block" />
+          <span className="flex flex-wrap gap-1.5">
+            {me.roles.map((r) => (
+              <Badge key={r}>{r}</Badge>
+            ))}
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PermissionRow({ label, code, granted }: { label: string; code: string; granted: boolean }) {
+  return (
+    <li className="flex items-start gap-3 py-2">
+      <span
+        aria-hidden
+        className={cn(
+          'rounded-tag mt-0.5 grid size-4 shrink-0 place-items-center border',
+          granted ? 'border-accent bg-accent text-accent-ink' : 'border-rule-2',
+        )}
+      >
+        {granted && <Check className="size-3" strokeWidth={3} />}
+      </span>
+      <div className="min-w-0">
+        <p className={cn('text-sm', granted ? 'text-ink' : 'text-muted')}>
+          {label}
+          <span className="sr-only">{granted ? ' — được cấp' : ' — không được cấp'}</span>
+        </p>
+        <p className="text-muted font-mono text-[11px]">{code}</p>
+      </div>
+    </li>
   );
 }
 
@@ -49,55 +153,25 @@ function ProfileForm({ me }: { me: Me }) {
   });
 
   return (
-    <div className="space-y-6">
-      <Panel title="Tài khoản" description="Vai trò do Admin của tổ chức cấp.">
-        <dl className="divide-rule -my-3 divide-y text-sm">
-          <InfoRow label="Email">
-            <span className="font-mono text-[13px] [overflow-wrap:anywhere]">{me.email}</span>
-          </InfoRow>
-          <InfoRow label="Tổ chức">
-            <span className="flex flex-wrap items-center gap-2">
-              {me.tenant.name} <Badge tone="info">{me.tenant.plan}</Badge>
-            </span>
-          </InfoRow>
-          <InfoRow label="Vai trò">
-            <span className="flex flex-wrap gap-1.5">
-              {me.roles.map((r) => (
-                <Badge key={r}>{r}</Badge>
-              ))}
-            </span>
-          </InfoRow>
-        </dl>
-      </Panel>
-      <Panel title="Tên hiển thị">
-        <form
-          onSubmit={form.handleSubmit((v) => save.mutate(v))}
-          className="flex flex-col gap-4 sm:flex-row sm:items-start"
-          noValidate
-        >
-          <div className="min-w-0 flex-1">
-            <Field label="Họ tên" htmlFor="fullName" error={form.formState.errors.fullName?.message} required>
-              <Input
-                id="fullName"
-                aria-invalid={!!form.formState.errors.fullName}
-                {...form.register('fullName')}
-              />
-            </Field>
-          </div>
-          <Button type="submit" loading={save.isPending} className="sm:mt-[1.625rem]">
-            Lưu thay đổi
-          </Button>
-        </form>
-      </Panel>
-    </div>
-  );
-}
-
-function InfoRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-      <dt className="text-label text-muted pt-0.5 font-mono uppercase">{label}</dt>
-      <dd className="text-ink">{children}</dd>
-    </div>
+    <Panel title="Tên hiển thị">
+      <form
+        onSubmit={form.handleSubmit((v) => save.mutate(v))}
+        className="flex flex-col gap-4 sm:flex-row sm:items-start"
+        noValidate
+      >
+        <div className="min-w-0 flex-1">
+          <Field label="Họ tên" htmlFor="fullName" error={form.formState.errors.fullName?.message} required>
+            <Input
+              id="fullName"
+              aria-invalid={!!form.formState.errors.fullName}
+              {...form.register('fullName')}
+            />
+          </Field>
+        </div>
+        <Button type="submit" loading={save.isPending} className="sm:mt-[1.625rem]">
+          Lưu thay đổi
+        </Button>
+      </form>
+    </Panel>
   );
 }

@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Spinner } from '@/components/ui/Spinner';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { listSessions, meKeys, revokeSession } from './api';
 import type { Session } from './types';
 
@@ -29,7 +29,12 @@ export function SessionsPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader
+        breadcrumb={['Tài khoản', 'Phiên đăng nhập']}
         title="Phiên đăng nhập"
+        stats={[
+          { label: 'Phiên đang hoạt động', value: sessions.data ? formatNumber(sessions.data.length) : '—' },
+          { label: 'Phút hiệu lực token sau thu hồi', value: '≤ 15' },
+        ]}
         description="Mỗi lần đăng nhập (kể cả tải lại trang) tạo một phiên. Thu hồi phiên sẽ chặn làm mới token của phiên đó; token đang dùng còn hiệu lực tối đa 15 phút."
       />
       {sessions.isPending ? (

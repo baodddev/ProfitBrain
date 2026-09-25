@@ -47,7 +47,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
       {/* Thanh trên cùng chỉ có ở mobile */}
-      <div className="border-rule bg-paper-2 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 md:hidden">
+      <div className="theme-graphite border-rule bg-paper-2 text-ink-2 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 md:hidden">
         <Wordmark />
         <div className="-mr-2 flex items-center gap-1">
           <ThemeToggle />
@@ -65,7 +65,7 @@ export function AppShell() {
 
       <aside
         className={cn(
-          'border-rule bg-paper-2 flex-col border-b md:sticky md:top-0 md:flex md:h-screen md:border-r md:border-b-0',
+          'theme-graphite border-rule bg-paper-2 text-ink-2 flex-col border-b md:sticky md:top-0 md:flex md:h-screen md:border-r md:border-b-0',
           menuOpen ? 'flex' : 'hidden',
         )}
       >
