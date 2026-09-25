@@ -1,0 +1,27 @@
+import type { RouteObject } from 'react-router';
+import { CallbackPage } from '@/auth/CallbackPage';
+import { RequireAuth } from '@/auth/RequireAuth';
+import { AppShell } from '@/components/layout/AppShell';
+import { HomeRedirect } from '@/components/layout/HomeRedirect';
+import { NotFoundPage } from '@/components/layout/NotFoundPage';
+import { ProfilePage } from '@/features/me/ProfilePage';
+import { SessionsPage } from '@/features/me/SessionsPage';
+
+/** Task 8, 9, 11, 12, 14, 16 thêm route con vào `children`. */
+export const appRoutes: RouteObject[] = [
+  { path: '/callback', element: <CallbackPage /> },
+  {
+    path: '/',
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
+    children: [
+      { index: true, element: <HomeRedirect /> },
+      { path: 'me/profile', element: <ProfilePage /> },
+      { path: 'me/sessions', element: <SessionsPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+];

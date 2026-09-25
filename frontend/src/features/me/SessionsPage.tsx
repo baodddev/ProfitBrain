@@ -1,0 +1,77 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { errorMessage } from '@/api/errors';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Spinner } from '@/components/ui/Spinner';
+import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
+import { formatDateTime } from '@/lib/format';
+import { listSessions, meKeys, revokeSession } from './api';
+import type { Session } from './types';
+
+export function SessionsPage() {
+  const queryClient = useQueryClient();
+  const sessions = useQuery({ queryKey: meKeys.sessions, queryFn: ({ signal }) => listSessions(signal) });
+  const [target, setTarget] = useState<Session | null>(null);
+  const revoke = useMutation({
+    mutationFn: (id: string) => revokeSession(id),
+    onSuccess: async () => {
+      toast.success('Đã thu hồi phiên đăng nhập');
+      setTarget(null);
+      await queryClient.invalidateQueries({ queryKey: meKeys.sessions });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader
+        title="Phiên đăng nhập"
+        description="Mỗi lần đăng nhập (kể cả tải lại trang) tạo một phiên. Thu hồi phiên sẽ chặn làm mới token của phiên đó; token đang dùng còn hiệu lực tối đa 15 phút."
+      />
+      {sessions.isPending ? (
+        <Spinner />
+      ) : sessions.isError ? (
+        <p className="text-sm text-red-600">{errorMessage(sessions.error)}</p>
+      ) : sessions.data.length === 0 ? (
+        <EmptyState title="Không có phiên nào đang hoạt động" />
+      ) : (
+        <Table>
+          <THead>
+            <Tr>
+              <Th>Bắt đầu</Th>
+              <Th>Ứng dụng</Th>
+              <Th className="text-right">Thao tác</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {sessions.data.map((s) => (
+              <Tr key={s.id}>
+                <Td>{formatDateTime(s.createdAt)}</Td>
+                <Td>{s.client ?? '—'}</Td>
+                <Td className="text-right">
+                  <Button variant="secondary" size="sm" onClick={() => setTarget(s)}>
+                    Thu hồi
+                  </Button>
+                </Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      )}
+      <ConfirmDialog
+        open={target !== null}
+        onOpenChange={(open) => !open && setTarget(null)}
+        title="Thu hồi phiên đăng nhập?"
+        description="Nếu đây là phiên của chính trình duyệt này, bạn sẽ phải đăng nhập lại khi token hết hạn."
+        confirmLabel="Thu hồi"
+        tone="danger"
+        loading={revoke.isPending}
+        onConfirm={() => target && revoke.mutate(target.id)}
+      />
+    </div>
+  );
+}
