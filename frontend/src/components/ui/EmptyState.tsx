@@ -10,11 +10,15 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      {Icon && <Icon aria-hidden className="mb-3 size-8 text-slate-400" />}
-      <p className="font-medium text-slate-800">{title}</p>
-      {description && <div className="mt-1 max-w-md text-sm text-slate-500">{description}</div>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="rounded-panel border-rule-2 bg-paper-2 flex flex-col items-start border border-dashed px-6 py-10 sm:px-8">
+      {Icon && (
+        <span className="rounded-control border-rule bg-paper mb-4 grid size-9 place-items-center border">
+          <Icon aria-hidden className="text-muted size-4" />
+        </span>
+      )}
+      <p className="font-display text-ink text-base font-semibold">{title}</p>
+      {description && <div className="text-muted mt-1 max-w-md text-sm leading-relaxed">{description}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

@@ -1,0 +1,8 @@
+{
+  "date": "2026-09-25",
+  "framework": "React 19 + Vite 8 (SPA)",
+  "styling": "Tailwind v4 CSS-first, tokens in src/styles/tokens.css",
+  "fonts": "Space Grotesk + Inter + JetBrains Mono (Google Fonts, index.html)",
+  "motion": "none (no motion library)",
+  "designSystem": "design.md"
+}

@@ -13,22 +13,22 @@ export function Field({ label, htmlFor, error, hint, required, children }: Field
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline gap-0.5">
-        <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700">
+        <label htmlFor={htmlFor} className="text-ink block text-sm font-medium">
           {label}
         </label>
         {required && (
-          <span aria-hidden className="text-red-600">
+          <span aria-hidden className="text-danger">
             *
           </span>
         )}
       </div>
       {children}
       {error ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-danger text-[13px]">
           {error}
         </p>
       ) : (
-        hint && <p className="text-xs text-slate-500">{hint}</p>
+        hint && <p className="text-muted text-xs">{hint}</p>
       )}
     </div>
   );

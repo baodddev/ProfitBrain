@@ -39,7 +39,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="text-sm text-slate-600">{description}</div>
+      <div className="text-ink-2 text-sm leading-relaxed">{description}</div>
     </Dialog>
   );
 }

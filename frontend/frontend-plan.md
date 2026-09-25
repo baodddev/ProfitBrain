@@ -27,6 +27,7 @@
 - Định dạng số và ngày theo `vi-VN`, múi giờ hiển thị `Asia/Ho_Chi_Minh`.
 - **Không `git commit`**: người dùng tự commit. Cuối mỗi sprint có sẵn một commit message gợi ý.
 - Mọi code nằm trong `frontend/`, trừ Task 1 là sửa nhỏ ở backend (bật CORS cho Identity).
+- **Giao diện theo [`design.md`](design.md)** (Hallmark · Cobalt). Code mẫu trong plan còn dùng `slate-*`/`red-*`/`rounded-xl`: khi chép phải đổi theo bảng "Quy đổi" trong `design.md` và dùng `Panel` thay cho card tự viết.
 
 ## Review Focus
 

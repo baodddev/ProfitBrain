@@ -1,0 +1,78 @@
+/* Hallmark · genre: modern-minimal · macrostructure: Workbench · theme: Cobalt · design-system: design.md · designed-as-app
+ * Token hệ thiết kế ProfitBrain. Mọi màu, font, bo góc, bóng, easing trong app phải tham chiếu token ở đây
+ * (qua utility Tailwind như `bg-paper`, `text-ink`, `border-rule`, `rounded-control`), không viết giá trị thô.
+ */
+@theme {
+  /* Nền và chữ — trắng lạnh, xám than lạnh; không dùng #fff / #000 */
+  --color-paper: oklch(98.5% 0.004 250);
+  --color-paper-2: oklch(99.6% 0.002 250);
+  --color-paper-3: oklch(96.4% 0.006 252);
+  --color-ink: oklch(24% 0.02 258);
+  --color-ink-2: oklch(34% 0.018 257);
+  --color-muted: oklch(50% 0.016 257);
+  --color-rule: oklch(91.5% 0.008 255);
+  --color-rule-2: oklch(84% 0.012 255);
+
+  /* Màu nhấn duy nhất — cobalt; dùng dưới 5% mỗi màn hình */
+  --color-accent: oklch(58% 0.2 256);
+  --color-accent-strong: oklch(50% 0.19 257);
+  --color-accent-wash: oklch(95.5% 0.025 256);
+  --color-accent-ink: oklch(99% 0.004 250);
+  --color-focus: oklch(58% 0.2 256);
+
+  /* Màu trạng thái — chỉ cho thông báo, badge, hành động nguy hiểm */
+  --color-danger: oklch(54% 0.19 27);
+  --color-danger-strong: oklch(47% 0.18 27);
+  --color-danger-wash: oklch(96.5% 0.018 27);
+  --color-success: oklch(50% 0.12 155);
+  --color-success-wash: oklch(96.5% 0.03 155);
+  --color-warning: oklch(52% 0.11 70);
+  --color-warning-wash: oklch(96.8% 0.04 85);
+
+  /* Bảng màu `brand-*` cũ ánh xạ về cobalt để code cũ không lệch hệ */
+  --color-brand-50: var(--color-accent-wash);
+  --color-brand-100: oklch(91% 0.05 256);
+  --color-brand-500: var(--color-accent);
+  --color-brand-600: var(--color-accent);
+  --color-brand-700: var(--color-accent-strong);
+
+  /* Chữ: Space Grotesk (tiêu đề) · Inter (nội dung) · JetBrains Mono (nhãn, số liệu, mã) */
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.06em;
+
+  /* Bo góc "kẻ bằng thước" */
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  /* Chiều sâu đến từ viền; bóng chỉ cho lớp nổi (dialog, toast) */
+  --shadow-lift: 0 1px 2px oklch(24% 0.02 258 / 0.05);
+  --shadow-overlay: 0 16px 40px -16px oklch(24% 0.02 258 / 0.28), 0 1px 2px oklch(24% 0.02 258 / 0.06);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-fade-in: fade-in 160ms var(--ease-out);
+  --animate-dialog-in: dialog-in 200ms var(--ease-out);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+}

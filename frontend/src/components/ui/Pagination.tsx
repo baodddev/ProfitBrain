@@ -11,8 +11,8 @@ interface PaginationProps {
 export function Pagination({ page, pageSize, totalCount, onPageChange }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   return (
-    <nav aria-label="Phân trang" className="flex items-center justify-between gap-4 text-sm text-slate-600">
-      <span>
+    <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-3">
+      <span className="text-muted font-mono text-xs">
         Trang {page}/{totalPages} · {formatNumber(totalCount)} mục
       </span>
       <div className="flex gap-2">

@@ -2,19 +2,23 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 const tones = {
-  neutral: 'bg-slate-100 text-slate-700',
-  success: 'bg-emerald-50 text-emerald-700',
-  warning: 'bg-amber-50 text-amber-800',
-  danger: 'bg-red-50 text-red-700',
-  info: 'bg-brand-50 text-brand-700',
+  neutral: 'border-rule-2 bg-paper-3 text-ink-2',
+  success: 'border-success/25 bg-success-wash text-success',
+  warning: 'border-warning/30 bg-warning-wash text-warning',
+  danger: 'border-danger/25 bg-danger-wash text-danger',
+  info: 'border-accent/25 bg-accent-wash text-accent-strong',
 } as const;
 
 export type BadgeTone = keyof typeof tones;
 
+/** Nhãn trạng thái kiểu bảng đồng hồ: chữ mono in hoa, bo góc nhỏ. */
 export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; children: ReactNode }) {
   return (
     <span
-      className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', tones[tone])}
+      className={cn(
+        'rounded-tag text-label inline-flex h-5 items-center border px-1.5 font-mono font-medium whitespace-nowrap uppercase',
+        tones[tone],
+      )}
     >
       {children}
     </span>

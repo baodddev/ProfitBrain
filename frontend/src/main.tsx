@@ -31,7 +31,17 @@ createRoot(document.getElementById('root')!).render(
     <AuthProvider userManager={userManager} onAccessTokenExpiring={session.renew}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster richColors position="top-right" />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            classNames: {
+              toast: 'rounded-panel! border-rule! bg-paper-2! text-ink! font-sans! shadow-overlay!',
+              description: 'text-muted!',
+              success: '[&_[data-icon]]:text-success!',
+              error: 'border-danger/30! [&_[data-icon]]:text-danger!',
+            },
+          }}
+        />
       </QueryClientProvider>
     </AuthProvider>
   </StrictMode>,

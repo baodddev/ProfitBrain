@@ -35,7 +35,12 @@ export function SessionsPage() {
       {sessions.isPending ? (
         <Spinner />
       ) : sessions.isError ? (
-        <p className="text-sm text-red-600">{errorMessage(sessions.error)}</p>
+        <p
+          role="alert"
+          className="rounded-panel border-danger/25 bg-danger-wash text-danger border px-4 py-3 text-sm"
+        >
+          {errorMessage(sessions.error)}
+        </p>
       ) : sessions.data.length === 0 ? (
         <EmptyState title="Không có phiên nào đang hoạt động" />
       ) : (
@@ -50,9 +55,11 @@ export function SessionsPage() {
           <TBody>
             {sessions.data.map((s) => (
               <Tr key={s.id}>
-                <Td>{formatDateTime(s.createdAt)}</Td>
-                <Td>{s.client ?? '—'}</Td>
-                <Td className="text-right">
+                <Td className="text-ink font-mono text-[13px] whitespace-nowrap">
+                  {formatDateTime(s.createdAt)}
+                </Td>
+                <Td className="font-mono text-[13px]">{s.client ?? '—'}</Td>
+                <Td className="py-2 text-right">
                   <Button variant="secondary" size="sm" onClick={() => setTarget(s)}>
                     Thu hồi
                   </Button>
