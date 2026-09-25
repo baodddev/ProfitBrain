@@ -111,6 +111,13 @@ builder.Services.AddOpenIddict()
     });
 
 builder.Services.AddRazorPages();
+
+// SPA gọi /connect/token, /connect/revoke, discovery từ origin khác (PKCE thuần, quyết định #13).
+builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .AllowAnyHeader()
+    .WithMethods("GET", "POST")));
+
 builder.Services.AddHostedService<StartupSeeder>();
 
 var app = builder.Build();
@@ -121,6 +128,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
 app.UseRouting();
+app.UseCors();          // phải trước UseAuthentication: OpenIddict xử lý /connect/token ở bước authentication
 app.UseAuthentication();
 app.UseAuthorization();
 

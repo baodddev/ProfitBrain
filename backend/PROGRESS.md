@@ -51,6 +51,7 @@
 | 26  | Image runtime dùng **`aspnet:9.0-noble-chiseled-extra`** (có ICU); host dừng ngay khi khởi động nếu thiếu culture `vi-VN` (`GlobalizationGuard`) | Bản chiseled thường chạy globalization-invariant → `CultureInfo("vi-VN")` ném lỗi, mọi import thất bại. Có test chặn Dockerfile quay lại bản thường |
 | 27  | Chặn ghi đồng thời: unique index `ux_dataset_versions_dataset_id_busy` (1 version Pending/Analyzing/Importing mỗi dataset) + `xmin` làm concurrency token của `dataset_versions`; API trả **409** cho unique violation / `DbUpdateConcurrencyException` | Double-click upload hoặc xác nhận mapping trùng từng tạo nhiều version/nhiều lần import |
 | 28  | Giá trị vượt cột (`revenue/cost/discount` ≥ 1e16, `quantity` ≥ 1e14) và ký tự NUL là **lỗi dòng**                              | Trước đó Postgres từ chối lúc INSERT → retry → "Lỗi hệ thống" thay vì báo đúng dòng/cột                                                                                                       |
+| 29  | Identity bật **CORS** theo `Cors:AllowedOrigins` (dev: `http://localhost:5173`), chỉ GET/POST | SPA PKCE gọi `/connect/token`, `/connect/revoke`, discovery từ trình duyệt; trước đó chỉ API có CORS |
 
 **Câu hỏi còn mở** (mục 16 của thiết kế): giao thức với AI Agent (REST+SSE hay gRPC), ngôn ngữ viết Agent, hạ tầng (cloud hay on-prem). Cần chốt trước Sprint 4. Đã chốt: nguồn dữ liệu Sprint 2 **chỉ upload file**.
 
