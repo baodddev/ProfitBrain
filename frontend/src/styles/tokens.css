@@ -53,6 +53,9 @@
   --radius-control: 6px;
   --radius-panel: 10px;
 
+  /* Lớp phủ sau dialog — luôn tối, ở cả hai giao diện */
+  --color-scrim: oklch(24% 0.02 258 / 0.35);
+
   /* Chiều sâu đến từ viền; bóng chỉ cho lớp nổi (dialog, toast) */
   --shadow-lift: 0 1px 2px oklch(24% 0.02 258 / 0.05);
   --shadow-overlay: 0 16px 40px -16px oklch(24% 0.02 258 / 0.28), 0 1px 2px oklch(24% 0.02 258 / 0.06);
@@ -74,5 +77,49 @@
       opacity: 0;
       scale: 0.98;
     }
+  }
+}
+
+/* Biến thể `dark:` bám theo data-theme (thay vì media query) — chỉ dùng khi token không đủ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Chế độ tối — "graphite": cùng hệ Cobalt, nền than lạnh, cobalt sáng hơn để giữ tương phản.
+ * `data-theme` trên <html> do script trong index.html và src/lib/theme.ts đặt; chỉ ghi đè giá trị token,
+ * utility giữ nguyên tên nên component không cần biến thể `dark:`.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-paper: oklch(17.5% 0.012 260);
+    --color-paper-2: oklch(20.5% 0.014 260);
+    --color-paper-3: oklch(25% 0.016 260);
+    --color-ink: oklch(94.5% 0.006 255);
+    --color-ink-2: oklch(84% 0.012 255);
+    --color-muted: oklch(67% 0.016 257);
+    --color-rule: oklch(29% 0.016 260);
+    --color-rule-2: oklch(38% 0.018 258);
+
+    --color-accent: oklch(69% 0.16 256);
+    --color-accent-strong: oklch(77% 0.13 256);
+    --color-accent-wash: oklch(27% 0.055 257);
+    --color-accent-ink: oklch(17% 0.02 260);
+    --color-focus: oklch(72% 0.15 256);
+    --color-brand-100: oklch(32% 0.07 256);
+
+    --color-danger: oklch(69% 0.16 25);
+    --color-danger-strong: oklch(76% 0.13 25);
+    --color-danger-wash: oklch(26% 0.05 25);
+    --color-success: oklch(73% 0.13 155);
+    --color-success-wash: oklch(26% 0.04 155);
+    --color-warning: oklch(80% 0.12 80);
+    --color-warning-wash: oklch(27% 0.045 80);
+
+    --color-scrim: oklch(8% 0.01 260 / 0.6);
+    --shadow-lift: 0 1px 2px oklch(5% 0.01 260 / 0.4);
+    --shadow-overlay: 0 16px 40px -16px oklch(5% 0.01 260 / 0.7), 0 1px 2px oklch(5% 0.01 260 / 0.4);
   }
 }

@@ -3,8 +3,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { toast, Toaster } from 'sonner';
+import { toast } from 'sonner';
 import { configureApiClient } from '@/api/client';
+import { AppToaster } from '@/app/AppToaster';
 import { createQueryClient } from '@/app/queryClient';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/auth/AuthProvider';
@@ -31,17 +32,7 @@ createRoot(document.getElementById('root')!).render(
     <AuthProvider userManager={userManager} onAccessTokenExpiring={session.renew}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            classNames: {
-              toast: 'rounded-panel! border-rule! bg-paper-2! text-ink! font-sans! shadow-overlay!',
-              description: 'text-muted!',
-              success: '[&_[data-icon]]:text-success!',
-              error: 'border-danger/30! [&_[data-icon]]:text-danger!',
-            },
-          }}
-        />
+        <AppToaster />
       </QueryClientProvider>
     </AuthProvider>
   </StrictMode>,

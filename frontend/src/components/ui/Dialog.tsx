@@ -25,7 +25,7 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="bg-ink/35 data-[state=open]:animate-fade-in fixed inset-0 z-40" />
+        <RadixDialog.Overlay className="bg-scrim data-[state=open]:animate-fade-in fixed inset-0 z-40" />
         <RadixDialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(

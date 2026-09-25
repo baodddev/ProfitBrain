@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/authContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FullPageMessage, FullPageSpinner } from '@/components/ui/FullPage';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { useMe } from '@/features/me/api';
 import { cn } from '@/lib/cn';
@@ -48,15 +49,18 @@ export function AppShell() {
       {/* Thanh trên cùng chỉ có ở mobile */}
       <div className="border-rule bg-paper-2 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 md:hidden">
         <Wordmark />
-        <button
-          type="button"
-          className="rounded-control text-ink-2 hover:bg-paper-3 focus-visible:outline-focus -mr-2 p-2 focus-visible:outline-2"
-          aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
-        >
-          {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
+        <div className="-mr-2 flex items-center gap-1">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="rounded-control text-ink-2 hover:bg-paper-3 focus-visible:outline-focus p-2 focus-visible:outline-2"
+            aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
 
       <aside
@@ -65,8 +69,9 @@ export function AppShell() {
           menuOpen ? 'flex' : 'hidden',
         )}
       >
-        <div className="hidden h-14 items-center px-5 md:flex">
+        <div className="hidden h-14 items-center justify-between pr-3 pl-5 md:flex">
           <Wordmark />
+          <ThemeToggle />
         </div>
 
         <div className="border-rule mx-3 mt-3 border-b px-3 pb-4 md:mt-1">

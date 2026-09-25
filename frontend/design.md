@@ -31,6 +31,19 @@ modern-minimal — theme **Cobalt** (bảng đồng hồ tài chính: nền tr�
 - `--color-focus` = accent
 - Trạng thái: `danger` (27°), `success` (155°), `warning` (70°), mỗi màu có bản `-wash`. Chỉ dùng cho thông báo,
   badge, hành động nguy hiểm — không dùng để trang trí.
+- `--color-scrim` — lớp phủ sau dialog, luôn tối ở cả hai giao diện (không dùng `bg-ink/…` cho lớp phủ).
+
+### Chế độ tối ("graphite")
+
+- Bật bằng `data-theme="dark"` trên `<html>`. Khối ghi đè nằm cuối `src/styles/tokens.css`; chỉ đổi **giá trị** token,
+  tên utility giữ nguyên, nên component **không viết `dark:`**. Biến thể `dark:` có sẵn (bám `data-theme`) cho trường hợp
+  token không đủ — cân nhắc thêm token trước.
+- Nền than lạnh `paper` oklch(17.5% 0.012 260), panel sáng hơn một bậc (`paper-2` 20.5%); chữ `ink` 94.5%.
+- Cobalt sáng lên oklch(69% 0.16 256); `accent-ink` đảo thành than tối để chữ trên nút primary vẫn đủ tương phản.
+  `accent-strong` (hover) sáng hơn accent, ngược với giao diện sáng.
+- Lựa chọn: script trong `index.html` đặt `data-theme` trước khi vẽ (localStorage `pb-theme`, nếu chưa có thì theo hệ
+  điều hành); `src/lib/theme.ts` (`useTheme`) đổi và lưu. Chưa chọn thủ công thì đi theo hệ điều hành khi nó đổi.
+- Nút `ThemeToggle` nằm cạnh wordmark (sidebar desktop và thanh trên mobile). Toast đổi theo qua `AppToaster`.
 
 ## Typography
 
