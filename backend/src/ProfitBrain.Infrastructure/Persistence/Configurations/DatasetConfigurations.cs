@@ -66,3 +66,17 @@ internal sealed class FactSaleConfiguration : IEntityTypeConfiguration<FactSale>
         b.HasOne<DatasetVersion>().WithMany().HasForeignKey(f => f.DatasetVersionId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+/// <summary>View chỉ đọc do migration AddCurrentSalesView tạo; EF không quản lý cấu trúc của nó.</summary>
+internal sealed class CurrentSaleConfiguration : IEntityTypeConfiguration<CurrentSale>
+{
+    public void Configure(EntityTypeBuilder<CurrentSale> b)
+    {
+        b.HasNoKey();
+        b.ToView("current_sales");
+        b.Property(c => c.Quantity).HasPrecision(18, 4);
+        b.Property(c => c.Revenue).HasPrecision(18, 2);
+        b.Property(c => c.Cost).HasPrecision(18, 2);
+        b.Property(c => c.Discount).HasPrecision(18, 2);
+    }
+}

@@ -19,6 +19,7 @@ public interface IApplicationDbContext
     DbSet<Dataset> Datasets { get; }
     DbSet<DatasetVersion> DatasetVersions { get; }
     DbSet<FactSale> FactSales { get; }
+    DbSet<CurrentSale> CurrentSales { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

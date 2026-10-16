@@ -21,6 +21,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Dataset> Datasets => Set<Dataset>();
     public DbSet<DatasetVersion> DatasetVersions => Set<DatasetVersion>();
     public DbSet<FactSale> FactSales => Set<FactSale>();
+    public DbSet<CurrentSale> CurrentSales => Set<CurrentSale>();
 
     // EF Core tham số hóa các thành viên của DbContext trong query filter theo từng instance.
     private bool TenantFilterEnabled => tenantContext.IsFilterEnabled;
@@ -45,6 +46,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             d.DeletedAt == null && (!TenantFilterEnabled || d.TenantId == CurrentTenantId));
         builder.Entity<DatasetVersion>().HasQueryFilter(v => !TenantFilterEnabled || v.TenantId == CurrentTenantId);
         builder.Entity<FactSale>().HasQueryFilter(f => !TenantFilterEnabled || f.TenantId == CurrentTenantId);
+        builder.Entity<CurrentSale>().HasQueryFilter(c => !TenantFilterEnabled || c.TenantId == CurrentTenantId);
 
         // Identity/OpenIddict tự đặt tên bảng tường minh nên naming convention không đổi được — đặt lại theo snake_case.
         builder.Entity<IdentityUserRole<Guid>>().ToTable("asp_net_user_roles");

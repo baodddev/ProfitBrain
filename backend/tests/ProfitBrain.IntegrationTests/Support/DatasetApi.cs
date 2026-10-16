@@ -28,6 +28,23 @@ internal static class DatasetApi
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("versionId").GetGuid();
     }
 
+    /// <summary>Upload rồi chờ Ready; tạo dataset nếu chưa có, xác nhận mapping nếu Worker hỏi.</summary>
+    public static async Task<(Guid DatasetId, Guid VersionId)> ImportReadyAsync(HttpClient client, byte[] csv,
+        object mapping, Guid? datasetId = null)
+    {
+        var id = datasetId ?? await CreateAsync(client);
+        var versionId = await UploadOkAsync(client, id, csv);
+        var version = await WaitForVersionAsync(client, id, versionId, "AwaitingMapping", "Ready", "Failed");
+        if (version.GetProperty("status").GetString() == "AwaitingMapping")
+        {
+            (await client.PostAsJsonAsync($"/api/v1/datasets/{id}/versions/{versionId}/mapping", mapping))
+                .StatusCode.Should().Be(HttpStatusCode.Accepted);
+            version = await WaitForVersionAsync(client, id, versionId, "Ready", "Failed");
+        }
+        version.GetProperty("status").GetString().Should().Be("Ready", version.ToString());
+        return (id, versionId);
+    }
+
     /// <summary>Chờ Worker đưa version tới một trong các trạng thái (tối đa 30 giây).</summary>
     public static async Task<JsonElement> WaitForVersionAsync(HttpClient client, Guid datasetId, Guid versionId,
         params string[] statuses)

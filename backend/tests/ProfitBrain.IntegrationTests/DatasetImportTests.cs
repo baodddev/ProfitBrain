@@ -84,17 +84,8 @@ public class DatasetImportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         extraColumns = new[] { "Ghi chú" }
     };
 
-    private async Task<(Guid DatasetId, Guid VersionId)> ImportSalesAsync()
-    {
-        var datasetId = await DatasetApi.CreateAsync(Admin);
-        var versionId = await DatasetApi.UploadOkAsync(Admin, datasetId, DatasetTestFiles.SalesCsv());
-        await DatasetApi.WaitForVersionAsync(Admin, datasetId, versionId, "AwaitingMapping");
-        (await Admin.PostAsJsonAsync($"/api/v1/datasets/{datasetId}/versions/{versionId}/mapping", Mapping()))
-            .StatusCode.Should().Be(HttpStatusCode.Accepted);
-        var ready = await DatasetApi.WaitForVersionAsync(Admin, datasetId, versionId, "Ready", "Failed");
-        ready.GetProperty("status").GetString().Should().Be("Ready", ready.ToString());
-        return (datasetId, versionId);
-    }
+    private Task<(Guid DatasetId, Guid VersionId)> ImportSalesAsync() =>
+        DatasetApi.ImportReadyAsync(Admin, DatasetTestFiles.SalesCsv(), Mapping());
 
     [DockerFact]
     public async Task Confirmed_mapping_imports_normalized_rows()
