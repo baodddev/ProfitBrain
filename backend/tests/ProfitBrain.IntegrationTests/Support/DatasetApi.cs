@@ -30,27 +30,33 @@ internal static class DatasetApi
 
     /// <summary>Upload rồi chờ Ready; tạo dataset nếu chưa có, xác nhận mapping nếu Worker hỏi.</summary>
     public static async Task<(Guid DatasetId, Guid VersionId)> ImportReadyAsync(HttpClient client, byte[] csv,
-        object mapping, Guid? datasetId = null)
+        object mapping, Guid? datasetId = null, TimeSpan? timeout = null)
     {
         var id = datasetId ?? await CreateAsync(client);
         var versionId = await UploadOkAsync(client, id, csv);
-        var version = await WaitForVersionAsync(client, id, versionId, "AwaitingMapping", "Ready", "Failed");
+        var wait = timeout ?? DefaultWait;
+        var version = await WaitForVersionAsync(client, id, versionId, wait, "AwaitingMapping", "Ready", "Failed");
         if (version.GetProperty("status").GetString() == "AwaitingMapping")
         {
             (await client.PostAsJsonAsync($"/api/v1/datasets/{id}/versions/{versionId}/mapping", mapping))
                 .StatusCode.Should().Be(HttpStatusCode.Accepted);
-            version = await WaitForVersionAsync(client, id, versionId, "Ready", "Failed");
+            version = await WaitForVersionAsync(client, id, versionId, wait, "Ready", "Failed");
         }
         version.GetProperty("status").GetString().Should().Be("Ready", version.ToString());
         return (id, versionId);
     }
 
+    private static readonly TimeSpan DefaultWait = TimeSpan.FromSeconds(30);
+
     /// <summary>Chờ Worker đưa version tới một trong các trạng thái (tối đa 30 giây).</summary>
+    public static Task<JsonElement> WaitForVersionAsync(HttpClient client, Guid datasetId, Guid versionId,
+        params string[] statuses) => WaitForVersionAsync(client, datasetId, versionId, DefaultWait, statuses);
+
     public static async Task<JsonElement> WaitForVersionAsync(HttpClient client, Guid datasetId, Guid versionId,
-        params string[] statuses)
+        TimeSpan timeout, params string[] statuses)
     {
         JsonElement version = default;
-        for (var i = 0; i < 150; i++)
+        for (var deadline = DateTime.UtcNow + timeout; DateTime.UtcNow < deadline;)
         {
             version = await client.GetFromJsonAsync<JsonElement>($"/api/v1/datasets/{datasetId}/versions/{versionId}");
             if (statuses.Contains(version.GetProperty("status").GetString()))
