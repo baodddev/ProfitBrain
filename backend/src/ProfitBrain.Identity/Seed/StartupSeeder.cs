@@ -31,7 +31,8 @@ internal sealed class StartupSeeder(
         {
             // Migrate bằng role owner; ứng dụng chạy bằng role thường để RLS có hiệu lực.
             var app = configuration.GetConnectionString("Postgres")!;
-            await DatabaseMigrator.MigrateAsync(configuration.GetConnectionString("PostgresAdmin") ?? app, app, cancellationToken);
+            await DatabaseMigrator.MigrateAsync(configuration.GetConnectionString("PostgresAdmin") ?? app, app,
+                configuration.GetConnectionString("PostgresAgent"), cancellationToken);
         }
 
         await SeedScopesAsync(sp.GetRequiredService<IOpenIddictScopeManager>(), cancellationToken);

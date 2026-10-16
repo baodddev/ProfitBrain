@@ -24,6 +24,9 @@
     <ProjectReference Include="..\ProfitBrain.Application\ProfitBrain.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Persistence\Sql\agent-role.sql" LogicalName="agent-role.sql" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="ProfitBrain.UnitTests" />
     <InternalsVisibleTo Include="ProfitBrain.IntegrationTests" />
   </ItemGroup>

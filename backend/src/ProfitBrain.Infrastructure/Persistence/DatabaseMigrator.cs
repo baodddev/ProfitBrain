@@ -11,7 +11,7 @@ namespace ProfitBrain.Infrastructure.Persistence;
 public static class DatabaseMigrator
 {
     public static async Task MigrateAsync(string adminConnectionString, string appConnectionString,
-        CancellationToken cancellationToken = default)
+        string? agentConnectionString = null, CancellationToken cancellationToken = default)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>();
         DependencyInjection.ConfigureDbContext(options, adminConnectionString);
@@ -19,7 +19,38 @@ public static class DatabaseMigrator
             await db.Database.MigrateAsync(cancellationToken);
 
         await EnsureAppRoleAsync(adminConnectionString, appConnectionString, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(agentConnectionString))
+            await EnsureAgentRoleAsync(adminConnectionString, appConnectionString, agentConnectionString, cancellationToken);
     }
+
+    /// <summary>Chạy Persistence/Sql/agent-role.sql (cùng file DBA chạy bằng psql ở production).</summary>
+    private static async Task EnsureAgentRoleAsync(string adminConnectionString, string appConnectionString,
+        string agentConnectionString, CancellationToken ct)
+    {
+        var admin = new NpgsqlConnectionStringBuilder(adminConnectionString);
+        var app = new NpgsqlConnectionStringBuilder(appConnectionString);
+        var agent = new NpgsqlConnectionStringBuilder(agentConnectionString);
+        if (string.IsNullOrEmpty(agent.Username) || string.IsNullOrEmpty(agent.Password))
+            throw new InvalidOperationException("ConnectionStrings:PostgresAgent phải có Username và Password của role agent.");
+        // Không được biến role đang dùng (owner/app) thành role chỉ đọc.
+        if (agent.Username == admin.Username || agent.Username == app.Username)
+            throw new InvalidOperationException("Role agent phải khác role owner và role ứng dụng.");
+
+        await using var stream = typeof(DatabaseMigrator).Assembly.GetManifestResourceStream("agent-role.sql")
+            ?? throw new InvalidOperationException("Thiếu embedded resource agent-role.sql.");
+        using var reader = new StreamReader(stream);
+        var sql = (await reader.ReadToEndAsync(ct))
+            .Replace(":'agent_user'", Literal(agent.Username))
+            .Replace(":'agent_password'", Literal(agent.Password))
+            .Replace(":'app_user'", Literal(app.Username!));
+
+        await using var connection = new NpgsqlConnection(adminConnectionString);
+        await connection.OpenAsync(ct);
+        await ExecuteAsync(connection, sql, ct);
+    }
+
+    // standard_conforming_strings = on (mặc định từ Postgres 9.1) nên chỉ cần nhân đôi dấu nháy.
+    private static string Literal(string value) => $"'{value.Replace("'", "''")}'";
 
     private static async Task EnsureAppRoleAsync(string adminConnectionString, string appConnectionString,
         CancellationToken ct)

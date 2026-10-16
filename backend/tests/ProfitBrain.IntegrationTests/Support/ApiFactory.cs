@@ -59,6 +59,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Password = AppRolePassword
     }.ConnectionString;
 
+    public const string AgentRole = "profitbrain_agent";
+    public const string AgentRolePassword = "agent-role-password";
+
+    /// <summary>Role chỉ đọc của AI Agent (spec agent-integration mục 4.1).</summary>
+    public string AgentConnectionString => new NpgsqlConnectionStringBuilder(AdminConnectionString)
+    {
+        Username = AgentRole,
+        Password = AgentRolePassword
+    }.ConnectionString;
+
     /// <summary>Cấu hình dùng chung cho API và Worker host của test.</summary>
     public IReadOnlyDictionary<string, string?> Settings => new Dictionary<string, string?>
     {
@@ -117,7 +127,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         await Task.WhenAll(_postgres.StartAsync(), _rabbit.StartAsync(), _storage.StartAsync());
 
-        await DatabaseMigrator.MigrateAsync(AdminConnectionString, AppConnectionString);
+        await DatabaseMigrator.MigrateAsync(AdminConnectionString, AppConnectionString, AgentConnectionString);
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(AdminConnectionString)
