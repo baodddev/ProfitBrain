@@ -13,5 +13,6 @@ internal static class ApiEndpoints
         api.MapMeEndpoints();
         api.MapUserEndpoints();
         api.MapDatasetEndpoints();
+        api.MapAnalyticsEndpoints();
     }
 }
