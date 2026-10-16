@@ -1,4 +1,6 @@
+using MassTransit;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ProfitBrain.Infrastructure;
 using ProfitBrain.Infrastructure.Datasets;
@@ -19,6 +21,12 @@ public sealed class WorkerHost(IHost host) : IAsyncDisposable
             .AddInfrastructure(builder.Configuration)
             .AddBlobStorage(builder.Configuration)
             .AddDatasetWorker(builder.Configuration);
+        // Chờ bus bind xong queue: API publish trước lúc đó thì message rơi mất và version kẹt ở Pending.
+        builder.Services.Configure<MassTransitHostOptions>(o =>
+        {
+            o.WaitUntilStarted = true;
+            o.StartTimeout = TimeSpan.FromMinutes(1);
+        });
         var host = builder.Build();
         await host.StartAsync();
         return new WorkerHost(host);
