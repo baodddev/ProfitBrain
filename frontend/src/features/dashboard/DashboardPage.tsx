@@ -68,6 +68,16 @@ export function DashboardPage() {
       </>
     );
 
+  if (datasets.isError)
+    return (
+      <>
+        {header}
+        <p role="alert" className="text-danger text-sm">
+          Không tải được danh sách dữ liệu. Thử tải lại trang.
+        </p>
+      </>
+    );
+
   const notReady = summary.error instanceof ApiError && summary.error.status === 409;
   if (!filter || notReady)
     return (
@@ -140,12 +150,16 @@ export function DashboardPage() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="lg:col-span-2">
-          <RevenueTrendChart rows={trend.data ?? []} />
+          <RevenueTrendChart rows={trend.data ?? []} status={trend.status} />
         </div>
-        <RevenueBarChart title="Doanh thu theo danh mục" rows={categories.data ?? []} />
-        <RevenueBarChart title="Doanh thu theo khu vực" rows={regions.data ?? []} />
-        <ChannelPieChart rows={channels.data ?? []} />
-        <RevenueBarChart title="Top 10 sản phẩm" rows={top.data ?? []} horizontal />
+        <RevenueBarChart
+          title="Doanh thu theo danh mục"
+          rows={categories.data ?? []}
+          status={categories.status}
+        />
+        <RevenueBarChart title="Doanh thu theo khu vực" rows={regions.data ?? []} status={regions.status} />
+        <ChannelPieChart rows={channels.data ?? []} status={channels.status} />
+        <RevenueBarChart title="Top 10 sản phẩm" rows={top.data ?? []} status={top.status} horizontal />
       </div>
     </>
   );

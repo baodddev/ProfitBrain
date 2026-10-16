@@ -13,7 +13,11 @@ describe('kpiChange', () => {
   });
 
   it('biên lợi nhuận so bằng điểm phần trăm', () => {
-    expect(kpiChange('gross_margin_pct', 50, 25)).toEqual({ text: '+25 điểm', direction: 'up' });
-    expect(kpiChange('gross_margin_pct', 20, 22.5)).toEqual({ text: '-2,5 điểm', direction: 'down' });
+    expect(kpiChange('gross_margin_pct', 50, 25, 400)).toEqual({ text: '+25 điểm', direction: 'up' });
+    expect(kpiChange('gross_margin_pct', 20, 22.5, 400)).toEqual({ text: '-2,5 điểm', direction: 'down' });
+  });
+
+  it('kỳ trước không có doanh thu → biên lợi nhuận không so sánh được', () => {
+    expect(kpiChange('gross_margin_pct', 50, 0, 0)).toBeNull();
   });
 });

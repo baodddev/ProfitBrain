@@ -87,6 +87,24 @@ describe('DashboardPage', () => {
     expect(requested?.searchParams.get('to')).toBe('2025-02-28');
   });
 
+  it('biểu đồ lỗi → báo lỗi, không nói "không có dữ liệu"', async () => {
+    server.use(http.get(`${API}/datasets`, () => HttpResponse.json(paged([dataset()]))));
+    mockAnalytics();
+    server.use(http.get(`${API}/metrics/breakdown`, () => new HttpResponse(null, { status: 500 })));
+    renderApp(<DashboardPage />, { route: '/dashboard', path: '/dashboard' });
+
+    expect((await screen.findAllByText('Không tải được biểu đồ.')).length).toBe(3);
+    expect(screen.queryByText('Không có dữ liệu trong kỳ này.')).not.toBeInTheDocument();
+  });
+
+  it('danh sách dataset lỗi → báo lỗi, không nói chưa có dữ liệu', async () => {
+    server.use(http.get(`${API}/datasets`, () => new HttpResponse(null, { status: 500 })));
+    renderApp(<DashboardPage />, { route: '/dashboard', path: '/dashboard' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được danh sách dữ liệu');
+    expect(screen.queryByText('Chưa có dữ liệu để phân tích')).not.toBeInTheDocument();
+  });
+
   it('không dataset nào có dữ liệu → trạng thái trống, không gọi KPI', async () => {
     let called = false;
     server.use(

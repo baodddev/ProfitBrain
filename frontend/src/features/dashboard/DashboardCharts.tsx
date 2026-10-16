@@ -1,4 +1,6 @@
+import type { QueryStatus } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Spinner } from '@/components/ui/Spinner';
 import {
   Bar,
   BarChart,
@@ -41,10 +43,26 @@ const tooltipStyle = {
 const label = (r: MetricRow) => r.key ?? NO_VALUE;
 
 /** Khung chung: tiêu đề nêu tên chuỗi (một chuỗi → không cần legend) và bảng số liệu cho người không đọc được màu. */
-function ChartPanel({ title, rows, children }: { title: string; rows: MetricRow[]; children: ReactNode }) {
+function ChartPanel({
+  title,
+  rows,
+  status,
+  children,
+}: {
+  title: string;
+  rows: MetricRow[];
+  status: QueryStatus;
+  children: ReactNode;
+}) {
   return (
     <Panel title={title}>
-      {rows.length === 0 ? (
+      {status === 'pending' ? (
+        <Spinner />
+      ) : status === 'error' ? (
+        <p role="alert" className="text-danger text-sm">
+          Không tải được biểu đồ.
+        </p>
+      ) : rows.length === 0 ? (
         <p className="text-muted text-sm">Không có dữ liệu trong kỳ này.</p>
       ) : (
         <>
@@ -80,9 +98,9 @@ function ChartPanel({ title, rows, children }: { title: string; rows: MetricRow[
   );
 }
 
-export function RevenueTrendChart({ rows }: { rows: MetricRow[] }) {
+export function RevenueTrendChart({ rows, status }: { rows: MetricRow[]; status: QueryStatus }) {
   return (
-    <ChartPanel title="Doanh thu theo tháng" rows={rows}>
+    <ChartPanel title="Doanh thu theo tháng" rows={rows} status={status}>
       <ResponsiveContainer>
         <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--color-rule)" vertical={false} />
@@ -117,15 +135,17 @@ export function RevenueTrendChart({ rows }: { rows: MetricRow[] }) {
 export function RevenueBarChart({
   title,
   rows,
+  status,
   horizontal = false,
 }: {
   title: string;
   rows: MetricRow[];
+  status: QueryStatus;
   horizontal?: boolean;
 }) {
   const data = rows.map((r) => ({ ...r, name: label(r) }));
   return (
-    <ChartPanel title={title} rows={rows}>
+    <ChartPanel title={title} rows={rows} status={status}>
       <ResponsiveContainer>
         <BarChart
           data={data}
@@ -184,7 +204,7 @@ export function RevenueBarChart({
 }
 
 /** Tối đa 5 lát theo thứ tự màu cố định; phần còn lại gộp vào "Khác" màu xám — không sinh màu mới. */
-export function ChannelPieChart({ rows }: { rows: MetricRow[] }) {
+export function ChannelPieChart({ rows, status }: { rows: MetricRow[]; status: QueryStatus }) {
   const head = rows.slice(0, 5).map((r, i) => ({ name: label(r), value: r.revenue, fill: SERIES[i] }));
   const rest = rows.slice(5).reduce((s, r) => s + r.revenue, 0);
   const data = rest > 0 ? [...head, { name: 'Khác', value: rest, fill: OTHER }] : head;
@@ -193,7 +213,7 @@ export function ChannelPieChart({ rows }: { rows: MetricRow[] }) {
     data.map((d) => [d.name, total ? Math.round((d.value / total) * 1000) / 10 : 0]),
   );
   return (
-    <ChartPanel title="Doanh thu theo kênh" rows={rows}>
+    <ChartPanel title="Doanh thu theo kênh" rows={rows} status={status}>
       <ResponsiveContainer>
         <PieChart>
           <Pie

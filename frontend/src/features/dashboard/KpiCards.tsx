@@ -11,11 +11,12 @@ const TONE = { up: 'text-success', down: 'text-danger', flat: 'text-muted' } as 
 
 /** 7 thẻ KPI; số liệu kỳ trước nằm trong chú thích để đọc được không cần màu. */
 export function KpiCards({ summary }: { summary: KpiSummary }) {
+  const previousRevenue = summary.kpis.find((k) => k.code === 'revenue')?.previous;
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
       {summary.kpis.map((k) => {
         const meta = KPI_CATALOG[k.code];
-        const change = kpiChange(k.code, k.value, k.previous);
+        const change = kpiChange(k.code, k.value, k.previous, previousRevenue);
         const Icon = change && ICON[change.direction];
         return (
           <li
