@@ -2,7 +2,7 @@
 
 > File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`frontend-plan.md`](frontend-plan.md) (kế hoạch chi tiết) và [`README.md`](README.md) (cách chạy).
 >
-> Cập nhật lần cuối: 2026-09-25
+> Cập nhật lần cuối: 2026-10-17
 
 ## Tổng quan
 
@@ -11,9 +11,9 @@
 | **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập | Sprint 1 ✅    | ✅ Code xong, **chờ kiểm chứng thủ công + review** |
 | FE-2     | Quản trị thành viên và vai trò                                          | Sprint 1 ✅    | ⏳ Chưa bắt đầu                                    |
 | FE-3     | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa         | Sprint 2 ✅    | ⏳ Chưa bắt đầu                                    |
-| FE-4     | KPI, metrics, dashboard                                                 | Sprint 3       | ⏳ Chưa bắt đầu                                    |
-| FE-5     | Phân tích AI: phiên chat, stream SignalR, insight                       | Sprint 4       | ⏳ Chưa bắt đầu                                    |
-| FE-6     | Báo cáo PDF/Excel, cảnh báo, thông báo realtime                         | Sprint 5       | ⏳ Chưa bắt đầu                                    |
+| **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt** |
+| FE-5     | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                   | Sprint 4       | ⏳ Chưa bắt đầu                                    |
+| FE-6     | Báo cáo AI PDF/Excel, cảnh báo, thông báo (polling 30 giây)              | Sprint 5       | ⏳ Chưa bắt đầu                                    |
 | FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF         | Sprint 6       | ⏳ Chưa bắt đầu                                    |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
@@ -88,6 +88,19 @@
 - A11y: thông báo lỗi của field chưa nối `aria-describedby`, chưa có vùng `aria-live` (FE-7).
 - `pendingCallbacks` (chống StrictMode) giữ đối tượng `User` trong bộ nhớ sau khi callback xong.
 - Kiểm tra `/callback` trong `safeReturnTo` phân biệt hoa thường (`/Callback` lọt qua).
+
+---
+
+## Sprint FE-4: chi tiết
+
+Làm cùng backend Sprint 3 (plan `docs/superpowers/plans/2026-10-17-sprint3-kpi-dashboard.md`, Task 6). Dashboard cố định theo spec agent D5 — bỏ `/kpis` CRUD, dashboard tuỳ biến, `react-grid-layout`.
+
+- `src/features/dashboard`: `DashboardPage` (`/dashboard`, `kpi.read`, mục nav **Tổng quan** đứng đầu → trang chủ của người có `kpi.read`), `KpiCards`, `DashboardCharts` (Recharts: line theo tháng, bar danh mục/khu vực, donut kênh tối đa 5 lát + "Khác", bar ngang top 10), `kpiChange` (% so kỳ trước; biên lợi nhuận tính bằng điểm; kỳ trước = 0 → "—").
+- Bộ lọc trên URL `?dataset=&from=&to=&region=`; mặc định dataset đầu tiên có dữ liệu, kỳ = `minDate…maxDate`. 409 hoặc không dataset nào có dữ liệu → EmptyState.
+- Màu: token `--color-series-1…5`, `--color-series-other` trong `tokens.css` (light + dark), đã chạy validator của skill dataviz: đạt CVD/độ sáng; slot 3–5 dưới 3:1 trên nền sáng nên mỗi biểu đồ có "Xem bảng số liệu" và legend có %.
+- Thêm package `recharts`. Build cảnh báo chunk > 500 kB (recharts) → tách lazy route ở FE-7.
+
+**Chưa kiểm chứng:** chưa mở dashboard bằng trình duyệt (phiên làm việc không có browser). Cần xem tay: bố cục 7 thẻ ở các breakpoint, nhãn trục/legend không chồng nhau, dark mode.
 
 ---
 

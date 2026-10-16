@@ -7,6 +7,8 @@
 > Phiên bản: 1.1 · Ngày: 2026-09-24
 >
 > Đã chốt: **PostgreSQL** · **OAuth 2.0 / OpenID Connect** cho xác thực · **RBAC + Permission + Resource-based** cho phân quyền.
+>
+> **Cập nhật 2026-10-17:** phần tích hợp AI Agent (mục 3, 6, 7.2, 7.3, 8, 10.2, 10.5, 10.8, 15, 16) đã được thay bằng [`docs/superpowers/specs/2026-10-16-agent-integration-design.md`](../docs/superpowers/specs/2026-10-16-agent-integration-design.md) (gọi tắt "spec agent"). Khi hai tài liệu khác nhau, spec agent thắng.
 
 ---
 
@@ -47,7 +49,7 @@
 | Message queue | **RabbitMQ** (MassTransit) | Job xử lý file, gọi AI bất đồng bộ |
 | Background job | Hangfire hoặc Quartz.NET | Báo cáo định kỳ |
 | Lưu file | MinIO / Azure Blob / S3 | File upload, file báo cáo xuất |
-| Realtime | **SignalR** + SSE | Stream kết quả AI, thông báo |
+| Realtime | **SSE** (chat AI) + polling (thông báo) | Không dùng SignalR (spec agent D4) |
 | Authorization Server | **OpenIddict** + ASP.NET Core Identity | OAuth 2.0 / OIDC tự host, lưu trên PostgreSQL |
 | Resource Server | `OpenIddict.Validation` (JWT) | API xác thực access token |
 | Đăng nhập ngoài | Google, Microsoft (OIDC federation) | Tùy chọn, bật theo tenant |
@@ -69,28 +71,29 @@ flowchart LR
     FE[React SPA] -->|Authorization Code + PKCE| AS[Authorization Server<br/>OpenIddict + Identity]
     AS --> PG
     AS -.->|federation| EXT[Google / Microsoft]
-    FE -->|HTTPS REST / SignalR<br/>Bearer access token| GW[Reverse Proxy<br/>Nginx / YARP]
+    FE -->|HTTPS REST / SSE<br/>Bearer access token| GW[Reverse Proxy<br/>Nginx / YARP]
     GW --> API[.NET Web API<br/>Resource Server]
-    AG -->|Client Credentials / Token Exchange| AS
-    API --> PG[(PostgreSQL)]
+    API -->|EF Core, role profitbrain_app| PG[(PostgreSQL + RLS)]
     API --> RD[(Redis)]
     API --> BL[(Blob Storage)]
     API -->|publish| MQ[[RabbitMQ]]
     MQ --> WK[.NET Worker<br/>xử lý nền]
     WK --> PG
     WK --> BL
-    API -->|HTTP/gRPC + stream| AG[AI Agent Service]
-    WK -->|HTTP/gRPC| AG
-    AG -->|Tool call: Data API nội bộ| API
+    API -->|POST /chat/stream<br/>X-API-Key + scope| AG[AI Agent<br/>FastAPI + LangGraph]
+    WK -->|POST /report| AG
+    AG -->|SELECT trên current_sales<br/>role profitbrain_agent, chỉ đọc| PG
 ```
+
+Sơ đồ theo mục 3 của spec agent.
 
 **Luồng chính:**
 0. Người dùng đăng nhập tại Authorization Server (OAuth 2.0 Authorization Code + PKCE), nhận access token + refresh token.
 1. Frontend gọi API qua reverse proxy (TLS, CORS, rate limit) kèm `Authorization: Bearer <access_token>`.
 2. API xử lý nghiệp vụ đồng bộ (CRUD, KPI, dashboard).
 3. Tác vụ nặng (import file, sinh báo cáo) → publish message → Worker xử lý.
-4. Phân tích AI: API gọi AI Agent, stream token/kết quả về client qua SignalR/SSE.
-5. AI Agent cần dữ liệu → gọi **Internal Data API** (có xác thực service-to-service, bị giới hạn theo tenant và quyền của user khởi tạo).
+4. Phân tích AI: API gọi AI Agent, chuyển tiếp luồng SSE của agent về client.
+5. AI Agent tự viết câu `SELECT` (text-to-SQL) và đọc thẳng view `current_sales` bằng role chỉ đọc `profitbrain_agent`, bị chặn bởi 5 lớp (spec agent mục 4).
 
 ---
 
@@ -103,7 +106,7 @@ src/
 │   ├── Endpoints/                  # /connect/authorize, /connect/token, /connect/userinfo...
 │   ├── Claims/                     # Bổ sung claim tenant_id, roles, permissions vào token
 │   └── Seed/                       # Đăng ký client, scope ban đầu
-├── ProfitBrain.Api/                # Resource Server: endpoints, middleware, SignalR hubs
+├── ProfitBrain.Api/                # Resource Server: endpoints, middleware
 │   ├── Authorization/              # Policy, Requirement, Handler (permission, resource-based)
 │   ├── Endpoints/                  # Nhóm theo module (Auth, Datasets, Kpis, Analysis...)
 │   ├── Hubs/                       # AnalysisHub, NotificationHub
@@ -161,13 +164,9 @@ erDiagram
     USER }o--o{ ROLE : assigned
     DATASET ||--o{ DATASET_VERSION : versions
     DATASET_VERSION ||--o{ FACT_SALES : contains
-    TENANT ||--o{ KPI_DEFINITION : defines
-    KPI_DEFINITION ||--o{ KPI_SNAPSHOT : computes
-    USER ||--o{ DASHBOARD : creates
-    DASHBOARD ||--o{ DASHBOARD_WIDGET : has
+    TENANT ||--o{ KPI_TARGET : sets
     USER ||--o{ ANALYSIS_SESSION : starts
     ANALYSIS_SESSION ||--o{ ANALYSIS_MESSAGE : contains
-    ANALYSIS_MESSAGE ||--o{ INSIGHT : produces
     TENANT ||--o{ REPORT : generates
     TENANT ||--o{ AUDIT_LOG : records
 ```
@@ -209,7 +208,7 @@ Các bảng Identity khác: `asp_net_roles`, `asp_net_user_roles`, `asp_net_user
 **Bảng OpenIddict** (tạo bằng `UseOpenIddict<Guid>()` trên DbContext):
 | Bảng | Nội dung |
 |---|---|
-| `openiddict_applications` | Client: `profitbrain-spa`, `profitbrain-ai-agent`, `profitbrain-worker` |
+| `openiddict_applications` | Client: `profitbrain-spa`, `profitbrain-worker` (`profitbrain-ai-agent` sẽ gỡ ở Sprint 4, spec agent D2) |
 | `openiddict_scopes` | `openid`, `profile`, `email`, `offline_access`, `api`, `analysis`, `internal.data` |
 | `openiddict_authorizations` | Consent / phiên cấp quyền của user cho client |
 | `openiddict_tokens` | Refresh token, authorization code (để thu hồi, phát hiện dùng lại) |
@@ -250,30 +249,17 @@ Các bảng Identity khác: `asp_net_roles`, `asp_net_user_roles`, `asp_net_user
 
 Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region)`.
 
-**kpi_definitions** — `id, tenant_id, code, name, formula (jsonb/DSL), unit, target, threshold_warning, threshold_critical`.
+**current_sales** (view, Sprint 3) — dữ liệu version hiện hành của dataset chưa xoá, `security_invoker = true` nên RLS vẫn áp dụng; dùng chung cho dashboard và AI Agent (spec agent D3, mục 4.1).
 
-**kpi_snapshots** — `id, kpi_id, period_type (Day/Month/Quarter), period_start, value, compared_value, computed_at`.
+**kpi_targets** (Sprint 5) — `id, tenant_id, kpi_code, month date, target numeric`. Bộ KPI cố định (spec agent D5), **bỏ** `kpi_definitions` và `kpi_snapshots`.
 
-**analysis_sessions** — `id, tenant_id, user_id, title, dataset_ids (uuid[]), status, created_at, last_activity_at`.
+**analysis_sessions**, **analysis_messages** — xem spec agent mục 7 (bỏ `status` của session, bỏ role `tool` và `agent_run_id`).
 
-**analysis_messages**
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| id | uuid PK | |
-| session_id | uuid FK | |
-| role | varchar(20) | user / assistant / tool |
-| content | text | |
-| artifacts | jsonb | bảng, cấu hình biểu đồ, truy vấn đã chạy |
-| token_input, token_output | int | tính quota/chi phí |
-| agent_run_id | varchar | liên kết trace bên AI Agent |
-| feedback | smallint | null / 1 / -1 |
-| created_at | timestamptz | |
-
-**insights** — `id, message_id, tenant_id, type (Trend/Anomaly/Recommendation), title, summary, severity, evidence (jsonb), pinned`.
+**insights** — hoãn (spec agent D6).
 
 **reports** — `id, tenant_id, type, parameters (jsonb), status, file_path, created_by, created_at`.
 
-**dashboards / dashboard_widgets** — `layout (jsonb)`, `widget_type`, `config (jsonb)`.
+**dashboards / dashboard_widgets** — hoãn; dashboard cố định (spec agent D5).
 
 **audit_logs** — `id, tenant_id, user_id, action, resource_type, resource_id, ip, metadata (jsonb), created_at`.
 
@@ -282,7 +268,7 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 ### 6.2 Multi-tenancy
 - Mô hình **shared database, shared schema** với cột `tenant_id`.
 - EF Core **Global Query Filter** theo `tenant_id` lấy từ `ICurrentTenant`.
-- Bổ sung **PostgreSQL Row-Level Security** cho bảng dữ liệu kinh doanh (lớp phòng thủ thứ hai, đặc biệt khi AI Agent truy vấn qua Data API).
+- Bổ sung **PostgreSQL Row-Level Security** cho bảng dữ liệu kinh doanh (lớp phòng thủ thứ hai, đặc biệt khi AI Agent truy vấn trực tiếp bằng role `profitbrain_agent`).
 
 ---
 
@@ -359,25 +345,16 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 **KPI & Phân tích số liệu**
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `/kpis` | Danh sách định nghĩa KPI |
-| POST | `/kpis` | Tạo KPI |
-| GET | `/kpis/summary?period=month&from=&to=` | Giá trị KPI + so sánh kỳ trước |
-| GET | `/metrics/timeseries?metric=revenue&groupBy=month` | Chuỗi thời gian |
-| GET | `/metrics/breakdown?metric=revenue&dimension=region` | Phân rã theo chiều |
-| GET | `/metrics/top?metric=profit&dimension=product&limit=10` | Top N |
+Đã làm ở Sprint 3. Tất cả cần `kpi.read`, đọc `current_sales`, tham số chung `datasetId, from, to` (bắt buộc, ngày bao gồm hai đầu) và `region` (tuỳ chọn). Cache Redis theo `tenant:{id}:dsv:{current_version_id}:{hash}`, TTL 1 giờ.
 
-**Analysis (AI Agent)**
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/analysis/sessions` | Tạo phiên (chọn dataset, kỳ phân tích) |
-| GET | `/analysis/sessions` | Lịch sử phiên |
-| GET | `/analysis/sessions/{id}/messages` | Lịch sử tin nhắn |
-| POST | `/analysis/sessions/{id}/messages` | Gửi câu hỏi → trả `messageId`, kết quả stream qua SignalR/SSE |
-| GET | `/analysis/sessions/{id}/stream?messageId=` | SSE stream (thay thế SignalR) |
-| POST | `/analysis/messages/{id}/cancel` | Hủy lượt chạy |
-| POST | `/analysis/messages/{id}/feedback` | Đánh giá câu trả lời |
-| GET | `/insights` | Danh sách insight đã sinh / đã ghim |
-| POST | `/analysis/auto-report` | Yêu cầu AI sinh báo cáo tổng quan kỳ (chạy nền) |
+| GET | `/kpis/summary` | 7 KPI cố định (công thức của agent) + kỳ trước cùng độ dài |
+| GET | `/metrics/timeseries?granularity=day\|month` | Doanh thu, lợi nhuận gộp, số đơn theo kỳ (`day` tối đa 1 năm) |
+| GET | `/metrics/breakdown?dimension=` | Theo `category/region/channel/customer_segment/product_name`, giảm dần theo doanh thu |
+| GET | `/metrics/top?dimension=product_name&limit=10` | Top N (limit 1–50) |
+
+**Analysis (AI Agent)** — xem spec agent mục 8 (Sprint 4). Bỏ `/stream`, `/cancel`, `/insights`, `/analysis/auto-report`.
 
 **Reports & Dashboards**
 | Method | Endpoint | Mô tả |
@@ -385,7 +362,6 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 | POST | `/reports` | Tạo báo cáo (PDF/Excel) → `202` |
 | GET | `/reports/{id}` | Trạng thái |
 | GET | `/reports/{id}/download` | URL tải có thời hạn (pre-signed) |
-| GET/POST/PUT/DELETE | `/dashboards[/{id}]` | CRUD dashboard |
 
 **Alerts & Notifications**
 | Method | Endpoint | Mô tả |
@@ -394,92 +370,17 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 | GET | `/notifications` | Danh sách thông báo |
 | PUT | `/notifications/{id}/read` | Đánh dấu đã đọc |
 
-**Internal Data API (chỉ AI Agent gọi, không public)**
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| POST | `/internal/v1/query` | Truy vấn có cấu trúc (metric, dimensions, filters, period) — **không nhận SQL tự do** |
-| GET | `/internal/v1/datasets/{id}/schema` | Mô tả schema cho Agent |
-| GET | `/internal/v1/kpis` | KPI và mục tiêu |
+**Internal Data API** — đã bỏ (spec agent D1): agent đọc thẳng Postgres bằng role chỉ đọc.
 
-### 7.3 SignalR Hub
+### 7.3 Realtime
 
-`/hubs/analysis` (yêu cầu JWT)
-
-| Sự kiện server → client | Payload |
-|---|---|
-| `AnalysisStarted` | `{ messageId }` |
-| `AnalysisStep` | `{ messageId, step, description }` — ví dụ "Đang truy vấn doanh thu theo vùng" |
-| `AnalysisToken` | `{ messageId, delta }` |
-| `AnalysisArtifact` | `{ messageId, type: "chart"\|"table", data }` |
-| `AnalysisCompleted` | `{ messageId, usage }` |
-| `AnalysisFailed` | `{ messageId, error }` |
-
-`/hubs/notifications` — `JobCompleted`, `KpiAlert`, `ReportReady`.
-
-Group SignalR theo `tenant:{id}` và `session:{id}`; khi scale nhiều instance dùng **Redis backplane**.
+Không dùng SignalR. Chat stream bằng SSE ngay trên response của `POST /analysis/sessions/{id}/messages` (spec agent D4, mục 5–6); thông báo dùng polling `GET /notifications?unread=true` mỗi 30 giây (Sprint 5).
 
 ---
 
 ## 8. Tích hợp AI Agent
 
-### 8.1 Hợp đồng giao tiếp
-Backend gọi AI Agent qua `IAiAgentClient` (typed HttpClient hoặc gRPC):
-
-```csharp
-public interface IAiAgentClient
-{
-    IAsyncEnumerable<AgentEvent> RunAsync(AgentRunRequest request, CancellationToken ct);
-    Task CancelAsync(string runId, CancellationToken ct);
-}
-
-public record AgentRunRequest(
-    Guid TenantId,
-    Guid UserId,
-    Guid SessionId,
-    string Question,
-    IReadOnlyList<ChatTurn> History,      // N lượt gần nhất (cắt theo token)
-    AnalysisContext Context,              // dataset, kỳ, KPI liên quan
-    string DataAccessToken);              // token OAuth2 nhận từ Token Exchange (mục 10.5)
-```
-
-`AgentEvent` là union: `Step`, `Token`, `Artifact`, `Usage`, `Completed`, `Error`.
-
-### 8.2 Luồng phân tích
-
-```mermaid
-sequenceDiagram
-    participant FE as React
-    participant API as .NET API
-    participant DB as PostgreSQL
-    participant AG as AI Agent
-    participant DA as Internal Data API
-
-    FE->>API: POST /analysis/sessions/{id}/messages
-    API->>API: Kiểm tra quyền + quota (Redis)
-    API->>DB: Lưu user message
-    API-->>FE: 202 { messageId }
-    API->>API: Token Exchange tại Authorization Server → dataAccessToken (5 phút)
-    API->>AG: RunAsync(request, dataAccessToken)
-    loop Agent reasoning
-        AG->>DA: POST /internal/v1/query
-        DA->>DB: Truy vấn có lọc tenant
-        DA-->>AG: Kết quả
-        AG-->>API: Step / Token / Artifact
-        API-->>FE: SignalR events
-    end
-    AG-->>API: Completed + usage
-    API->>DB: Lưu assistant message, insights, token usage
-    API-->>FE: AnalysisCompleted
-```
-
-### 8.3 Nguyên tắc
-- **Stateless phía Agent**: backend là nguồn sự thật về lịch sử hội thoại.
-- **Data access token**: access token OAuth2 do Authorization Server cấp qua **Token Exchange (RFC 8693)**, hạn 5 phút, `aud=profitbrain-internal`, `scope=internal.data`, claim `tenant_id`, `sub` (user gốc), `act` (client AI Agent), `dataset_ids`. Agent không bao giờ có quyền cao hơn người dùng khởi tạo.
-- **Truy vấn có cấu trúc**: Internal Data API dịch request (metric/dimension/filter) sang SQL tham số hóa; giới hạn số dòng trả về (vd. 5.000), timeout 10s.
-- **Resilience**: timeout tổng 120s, retry chỉ cho lỗi kết nối trước khi stream bắt đầu, circuit breaker khi Agent lỗi liên tục.
-- **Hủy**: `CancellationToken` lan truyền từ client → API → Agent.
-- **Quota**: đếm token/lượt theo tenant và plan trong Redis; vượt quota trả `429`.
-- **Chạy dài** (auto-report): đi qua RabbitMQ → Worker → Agent, kết quả báo qua `NotificationHub`.
+Đã thay bằng spec agent mục 5 (hợp đồng `POST /chat/stream`, `POST /report`, mã lỗi) và mục 6 (luồng chat, huỷ, history, scope). Agent là service Python riêng (repo `business-analytics-agent`), stateless; backend gọi bằng `X-API-Key` trong mạng nội bộ.
 
 ---
 
@@ -507,15 +408,14 @@ sequenceDiagram
 |---|---|
 | Resource Owner | Người dùng doanh nghiệp |
 | Authorization Server | `ProfitBrain.Identity` (OpenIddict + ASP.NET Core Identity + PostgreSQL) |
-| Resource Server | `ProfitBrain.Api` (API public, `aud=profitbrain-api`) và Internal Data API (`aud=profitbrain-internal`) |
-| Client | `profitbrain-spa` (React, public client), `profitbrain-ai-agent` (confidential), `profitbrain-worker` (confidential) |
+| Resource Server | `ProfitBrain.Api` (API public, `aud=profitbrain-api`) |
+| Client | `profitbrain-spa` (React, public client), `profitbrain-worker` (confidential) |
 
 ### 10.2 Client và grant type
 
 | Client | Loại | Grant type | Scope | Ghi chú |
 |---|---|---|---|---|
 | `profitbrain-spa` | Public | Authorization Code + **PKCE (S256)**, Refresh Token | `openid profile email offline_access api analysis` | Không có client secret; redirect URI khớp chính xác |
-| `profitbrain-ai-agent` | Confidential | **Client Credentials**, **Token Exchange** (RFC 8693) | `internal.data` | Xác thực bằng `private_key_jwt` hoặc secret lưu Vault |
 | `profitbrain-worker` | Confidential | Client Credentials | `api.system` | Dùng cho job nền gọi API |
 
 > Không dùng Implicit Flow và Resource Owner Password Grant (đã bị loại bỏ trong OAuth 2.1).
@@ -575,27 +475,9 @@ sequenceDiagram
 
 **Khóa ký:** lưu trong Key Vault / file certificate được mount; xoay vòng định kỳ, công bố nhiều key trong JWKS để chuyển tiếp không gián đoạn.
 
-### 10.5 AI Agent gọi dữ liệu thay mặt người dùng (Token Exchange)
+### 10.5 AI Agent truy cập dữ liệu
 
-```mermaid
-sequenceDiagram
-    participant API as .NET API
-    participant AS as Authorization Server
-    participant AG as AI Agent
-    participant DA as Internal Data API
-
-    API->>AS: POST /connect/token<br/>grant_type=urn:ietf:params:oauth:grant-type:token-exchange<br/>subject_token=access_token của user<br/>audience=profitbrain-internal, scope=internal.data
-    AS->>AS: Kiểm tra user có quyền analysis.use, dataset thuộc tenant
-    AS-->>API: data_access_token (5 phút, sub=user, act=ai-agent, dataset_ids)
-    API->>AG: RunAsync(..., data_access_token)
-    AG->>DA: POST /internal/v1/query Bearer data_access_token
-    DA->>DA: Verify aud=profitbrain-internal, scope, tenant_id, dataset_ids
-    DA-->>AG: Kết quả đã lọc theo tenant
-```
-
-- OpenIddict hỗ trợ đăng ký **custom grant type**; nếu phiên bản đang dùng chưa có token exchange dựng sẵn thì cài đặt dưới dạng custom grant với cùng tham số RFC 8693.
-- Internal Data API **từ chối** access token của SPA (khác `aud`) và chỉ nhận token có `act.client_id = profitbrain-ai-agent`.
-- Mọi truy vấn của Agent được ghi audit kèm `sub` (user gốc) và `act` (Agent).
+Bỏ Token Exchange (spec agent D2). Agent đọc thẳng Postgres bằng role `profitbrain_agent`, được chặn bởi 5 lớp: SQL guard, scope CTE, role chỉ đọc, RLS theo tenant, thu hồi `set_config` (spec agent mục 4). Role tạo bằng `src/ProfitBrain.Infrastructure/Persistence/Sql/agent-role.sql` (Sprint 3).
 
 ### 10.6 Phân quyền (Authorization)
 
@@ -682,7 +564,7 @@ var result = await authz.AuthorizeAsync(User, session, Policies.SessionOwner);
 if (!result.Succeeded) return Results.Forbid();
 ```
 
-**SignalR:** client gửi token qua `accessTokenFactory`; server đọc từ query `access_token` **chỉ cho path `/hubs/*`**; hub gắn `[Authorize]` và kiểm tra quyền khi join group `session:{id}`.
+**SSE:** chat dùng `fetch` + `ReadableStream` nên gửi `Authorization: Bearer` như mọi request; không cần token trên query string.
 
 ### 10.7 Tài khoản & chính sách đăng nhập
 
@@ -702,10 +584,10 @@ if (!result.Succeeded) return Results.Forbid();
 
 | Khía cạnh | Biện pháp |
 |---|---|
-| Service-to-service | AI Agent, Worker lấy token qua Client Credentials; Internal Data API chỉ mở trong mạng nội bộ (+ mTLS nếu cần) |
+| Service-to-service | Worker lấy token qua Client Credentials; API/Worker gọi AI Agent bằng `X-API-Key`, agent chỉ mở trong mạng nội bộ |
 | Dữ liệu | TLS 1.2+; mã hóa at-rest cho DB/Blob; che (mask) dữ liệu nhạy cảm trong log |
 | Upload | Kiểm tra MIME + magic bytes, giới hạn kích thước, quét virus (ClamAV) nếu cần |
-| Prompt injection | Agent chỉ truy cập dữ liệu qua Data API có kiểm soát; không cho Agent thực thi SQL tự do hay gọi endpoint ghi |
+| Prompt injection | 5 lớp: guard, scope CTE, role chỉ đọc, RLS, thu hồi `set_config` (spec agent mục 4); agent không gọi endpoint ghi nào |
 | Rate limit | `Microsoft.AspNetCore.RateLimiting`: theo user cho API chung, riêng cho `/analysis` |
 | Secrets | Azure Key Vault / HashiCorp Vault / Docker secrets; không commit vào repo |
 | Header | HSTS, CSP (qua reverse proxy), CORS chỉ cho domain frontend |
@@ -715,7 +597,7 @@ if (!result.Succeeded) return Results.Forbid();
 
 ## 11. Hiệu năng & Cache
 
-- **Redis cache** cho `kpis/summary`, `metrics/*` với key `tenant:{id}:metric:{hash(params)}`, TTL 10 phút, xóa khi có dataset version mới.
+- **Redis cache** cho `kpis/summary`, `metrics/*` với key `tenant:{id}:dsv:{current_version_id}:{hash(query)}`, TTL 1 giờ; version mới thì key tự đổi, không xoá thủ công (Sprint 3).
 - **Output caching** ASP.NET Core cho endpoint đọc nhiều.
 - Truy vấn báo cáo nặng dùng **Dapper** + materialized view (vd. `mv_sales_monthly`) làm mới sau mỗi lần import.
 - Phân vùng (partition) `fact_sales` theo tháng; index composite theo tenant.
@@ -779,10 +661,12 @@ flowchart TB
 |---|---|
 | **Sprint 1** | Khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Authorization Code + PKCE cho React, tenant, user/role/permission, CI, logging |
 | **Sprint 2** | Dataset upload + Worker import, schema mapping |
-| **Sprint 3** | KPI, metrics API, cache, dashboard |
-| **Sprint 4** | Tích hợp AI Agent: session, message, SignalR stream, Internal Data API, Client Credentials + Token Exchange |
-| **Sprint 5** | Report xuất PDF/Excel, alert, notification |
-| **Sprint 6** | Hardening: MFA, đăng nhập Google/Microsoft, rate limit, quota, audit, load test, observability đầy đủ, (tùy chọn) chuyển sang BFF |
+| **Sprint 3** | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định |
+| **Sprint 4** | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly |
+| **Sprint 5** | Báo cáo AI (`POST /report` của agent) xuất PDF/Excel, thông báo polling, `kpi_targets` + alert |
+| **Sprint 6** | Hardening: quota, rate limit, audit, OpenTelemetry + `traceparent`, load test; (tuỳ chọn) MFA, đăng nhập ngoài |
+
+Chi tiết từng sprint: spec agent mục 9.
 
 ---
 
@@ -791,7 +675,7 @@ flowchart TB
 1. ~~PostgreSQL hay SQL Server?~~ → **PostgreSQL** ✅
 2. ~~Cơ chế xác thực?~~ → **OAuth 2.0 / OIDC, tự host bằng OpenIddict** ✅ (nếu sau này cần SSO doanh nghiệp phức tạp có thể thay bằng Keycloak mà API không đổi, vì API chỉ verify JWT chuẩn)
 3. SPA dùng PKCE thuần ngay từ đầu hay triển khai BFF luôn?
-4. Giao thức với AI Agent: REST + SSE hay gRPC streaming?
-4. AI Agent viết bằng ngôn ngữ gì (Python / .NET Semantic Kernel)? Ảnh hưởng tới cách đóng gói và gọi.
+4. ~~Giao thức với AI Agent?~~ → **REST + SSE** ✅ (spec agent D4)
+4b. ~~AI Agent viết bằng ngôn ngữ gì?~~ → **Python** (FastAPI + LangGraph, repo `business-analytics-agent`) ✅
 5. Nguồn dữ liệu: chỉ upload file hay cần kết nối trực tiếp ERP/CRM?
 6. Hạ tầng: cloud (Azure/AWS) hay on-premise?

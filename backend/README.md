@@ -44,6 +44,7 @@ Superuser luôn bỏ qua Row-Level Security, nên ứng dụng **không** kết 
 
 - `ConnectionStrings__PostgresAdmin`: role owner, chỉ dùng để migrate (Identity tự migrate khi chạy Development, `dotnet ef` cũng dùng biến này).
 - `ConnectionStrings__Postgres`: role ứng dụng `POSTGRES_APP_USER` (`NOSUPERUSER NOBYPASSRLS`, chỉ có quyền DML). Ở Development, Identity tạo/cập nhật role này sau khi migrate.
+- `ConnectionStrings__PostgresAgent`: role chỉ đọc `POSTGRES_AGENT_USER` cho AI Agent (chỉ `SELECT` trên `current_sales`, `fact_sales`, `datasets`; read-only, timeout 10s). Ở Development, Identity chạy `src/ProfitBrain.Infrastructure/Persistence/Sql/agent-role.sql` sau khi tạo role app; thiếu biến này thì bỏ qua. Production: DBA chạy file đó bằng `psql -v agent_user=… -v agent_password=… -v app_user=…`.
 - Production: DBA tạo role app với các quyền tương tự; EF bundle chạy bằng role owner.
 
 ### Secret

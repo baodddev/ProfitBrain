@@ -6309,15 +6309,11 @@ feat(frontend): datasets — upload with progress, column mapping, import tracki
 
 ### C.1 FE-4: KPI, metrics, dashboard (sau backend Sprint 3)
 
-- **Thư viện thêm:** `recharts` (biểu đồ), `react-grid-layout` (kéo thả widget dashboard). Trước khi code biểu đồ phải nạp skill `dataviz`.
-- **Màn hình:**
-  - `/dashboard` (`kpi.read`): hàng thẻ KPI (giá trị, so với kỳ trước ▲▼ %, tô màu theo ngưỡng warning/critical), bộ lọc kỳ (`period=month|quarter`, `from`, `to`) lưu trên URL, chọn dataset.
-  - Biểu đồ: chuỗi thời gian (`/metrics/timeseries?metric=&groupBy=`), phân rã theo chiều (`/metrics/breakdown?dimension=region|channel|category`), top N (`/metrics/top`).
-  - `/kpis` (`kpi.manage` để sửa): danh sách/tạo KPI (`GET/POST /kpis`), công thức, đơn vị, mục tiêu, ngưỡng.
-  - Dashboard tùy chỉnh (`dashboard.manage`): `GET/POST/PUT/DELETE /dashboards`, lưu `layout` jsonb và `config` của từng widget.
-- **Điểm dễ sai:** số tiền rất lớn (backend `numeric(18,2)` vượt `Number.MAX_SAFE_INTEGER` khi ≥ 9e15, cần thống nhất API trả chuỗi nếu có thể gặp); dữ liệu rỗng hoặc chỉ một kỳ; so sánh kỳ trước khi kỳ trước = 0 (không chia cho 0); cache 10 phút ở backend nên cần nút "Làm mới" và hiện thời điểm tính.
+✅ Đã làm theo `docs/superpowers/plans/2026-10-17-sprint3-kpi-dashboard.md` Task 6. Dashboard **cố định** (spec agent D5): bỏ `/kpis` CRUD, dashboard tuỳ biến và `react-grid-layout`. Chi tiết ở `PROGRESS.md` mục FE-4.
 
 ### C.2 FE-5: Phân tích AI (sau backend Sprint 4)
+
+> ⚠️ Phần dưới viết theo thiết kế cũ (SignalR, `/cancel`, `/insights`). Thay bằng spec agent mục 5–6, 8: stream SSE qua `fetch` trên `POST /analysis/sessions/{id}/messages`, huỷ bằng `AbortController`, khi nhận `done` thay toàn bộ nội dung bằng `done.answer`.
 
 - **Thư viện thêm:** `@microsoft/signalr`, `react-markdown` + `remark-gfm` (render câu trả lời), `rehype-sanitize`.
 - **Màn hình:** `/analysis` (`analysis.use`): danh sách phiên (`GET /analysis/sessions`) và tạo phiên (chọn dataset và kỳ phân tích, `POST /analysis/sessions`); `/analysis/:sessionId`: khung chat.

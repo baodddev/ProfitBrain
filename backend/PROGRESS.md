@@ -2,7 +2,7 @@
 
 > File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`backend-web-design.md`](backend-web-design.md) (thiết kế gốc) và [`README.md`](README.md) (cách chạy).
 >
-> Cập nhật lần cuối: 2026-09-25
+> Cập nhật lần cuối: 2026-10-17. Từ Sprint 3, lộ trình theo [spec tích hợp agent](../docs/superpowers/specs/2026-10-16-agent-integration-design.md) mục 9.
 
 ## Tổng quan
 
@@ -10,10 +10,10 @@
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | **1**  | Khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Auth Code + PKCE, tenant, user/role/permission, CI, logging | ✅ Xong, đã kiểm chứng trên Docker (51/51 test pass, OAuth chạy thật); **chờ review** |
 | **2**  | Upload dataset, Worker import, mapping schema                                                                                                     | ✅ Xong, đã kiểm chứng trên Docker (186/186 test pass, chạy thật E2E cả bằng image Worker); **chờ review** |
-| 3      | KPI, metrics API, cache, dashboard                                                                                                                | ⏳ Chưa bắt đầu                                                                  |
-| 4      | AI Agent: session, message, SignalR stream, Internal Data API, Client Credentials + Token Exchange                                                | ⏳ Chưa bắt đầu                                                                  |
-| 5      | Report PDF/Excel, alert, notification                                                                                                             | ⏳ Chưa bắt đầu                                                                  |
-| 6      | Hardening: MFA, đăng nhập Google/Microsoft, rate limit, quota, audit, load test, observability, (tùy chọn) BFF                                    | ⏳ Chưa bắt đầu                                                                  |
+| **3**  | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định | ✅ Xong (221/221 test pass, chạy thật trên docker-compose); **chờ review** |
+| 4      | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ⏳ Chưa bắt đầu |
+| 5      | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ⏳ Chưa bắt đầu |
+| 6      | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ⏳ Chưa bắt đầu |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
 
@@ -52,8 +52,13 @@
 | 27  | Chặn ghi đồng thời: unique index `ux_dataset_versions_dataset_id_busy` (1 version Pending/Analyzing/Importing mỗi dataset) + `xmin` làm concurrency token của `dataset_versions`; API trả **409** cho unique violation / `DbUpdateConcurrencyException` | Double-click upload hoặc xác nhận mapping trùng từng tạo nhiều version/nhiều lần import |
 | 28  | Giá trị vượt cột (`revenue/cost/discount` ≥ 1e16, `quantity` ≥ 1e14) và ký tự NUL là **lỗi dòng**                              | Trước đó Postgres từ chối lúc INSERT → retry → "Lỗi hệ thống" thay vì báo đúng dòng/cột                                                                                                       |
 | 29  | Identity bật **CORS** theo `Cors:AllowedOrigins` (dev: `http://localhost:5173`), chỉ GET/POST | SPA PKCE gọi `/connect/token`, `/connect/revoke`, discovery từ trình duyệt; trước đó chỉ API có CORS |
+| 30  | View `current_sales` có thêm cột **`tenant_id`** (ngoài 11 cột của spec) | Để EF Global Query Filter lọc được (lớp 1) như mọi entity; agent không bị ảnh hưởng vì scope CTE chỉ chọn 11 cột |
+| 31  | Script role agent ở **`src/ProfitBrain.Infrastructure/Persistence/Sql/agent-role.sql`** (embedded resource), không phải `deploy/sql/` | Dockerfile chỉ `COPY src/`. Một file cho cả DBA (`psql -v agent_user=… -v agent_password=… -v app_user=…`) lẫn `DatabaseMigrator` (thay 3 biến bằng literal). Chạy lại nhiều lần được. Thiếu `ConnectionStrings:PostgresAgent` thì bỏ qua |
+| 32  | Query string API analytics dùng **camelCase** (`datasetId`) | Thống nhất với các endpoint hiện có; spec ghi `dataset_id` |
+| 33  | `from`/`to` **bắt buộc** cho KPI/metrics (tối đa 10 năm; theo ngày tối đa 1 năm); FE lấy mặc định từ `minDate/maxDate` của dataset | Tránh quét không giới hạn; dataset nào cũng có min/max sau import |
+| 34  | Dataset của tenant khác/đã xoá → **404**; chưa có version Ready → **409** "Dataset chưa có dữ liệu sẵn sàng." | Không trả số 0 gây hiểu nhầm |
 
-**Câu hỏi còn mở** (mục 16 của thiết kế): giao thức với AI Agent (REST+SSE hay gRPC), ngôn ngữ viết Agent, hạ tầng (cloud hay on-prem). Cần chốt trước Sprint 4. Đã chốt: nguồn dữ liệu Sprint 2 **chỉ upload file**.
+**Câu hỏi còn mở** (mục 16 của thiết kế): hạ tầng (cloud hay on-prem). Đã chốt 2026-10-16: giao thức với agent là **REST + SSE**, agent viết bằng **Python** (spec agent). Đã chốt: nguồn dữ liệu Sprint 2 **chỉ upload file**.
 
 ---
 
@@ -149,9 +154,44 @@ Spec: `docs/superpowers/specs/2026-09-24-sprint2-datasets-design.md`; plan: `doc
 
 | Hạng mục | Sprint |
 | --- | --- |
-| `KpiRecomputeConsumer` nghe `DatasetVersionReady`, cache metric theo version hiện hành | 3 |
-| Thông báo realtime khi import xong (SignalR/notification) | 4/5 |
+| ~~`KpiRecomputeConsumer`~~ → bỏ: cache key chứa version hiện hành nên không cần tính lại khi có version mới | 3 |
+| Thông báo khi import xong (polling `/notifications`) | 5 |
 | Partition `fact_sales`, `CleanupJob` blob mồ côi, health check Worker, cơ chế bypass RLS cho job hệ thống | 6 |
+
+---
+
+## Sprint 3: chi tiết
+
+Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 4, 4.1, 8, 9); plan: `docs/superpowers/plans/2026-10-17-sprint3-kpi-dashboard.md`.
+
+### Đã làm
+
+- **View `current_sales`** (migration `AddCurrentSalesView`, `security_invoker = true`): version hiện hành của dataset chưa xoá. Keyless entity `CurrentSale` + Global Query Filter.
+- **Role `profitbrain_agent`** (`Persistence/Sql/agent-role.sql`): `NOSUPERUSER NOBYPASSRLS`, chỉ `SELECT` trên `current_sales, fact_sales, datasets`, `default_transaction_read_only = on`, `statement_timeout 10s`, `idle_in_transaction_session_timeout 15s`; `REVOKE set_config FROM PUBLIC` rồi `GRANT` lại cho role app. `DatabaseMigrator.MigrateAsync(admin, app, agent?)` chạy script sau khi tạo role app.
+- **Application/Analytics**: `AnalyticsScope` (version hiện hành, lọc view, cache JSON trong `IDistributedCache` key `tenant:{id}:dsv:{version}:{sha256(query)}` TTL 1 giờ), `KpiMath` (7 KPI đúng công thức agent, làm tròn 2 chữ số, kỳ trước cùng độ dài), `GetKpiSummaryQuery`, `GetTimeseriesQuery` (day/month), `GetBreakdownQuery` (5 chiều, limit 1–50).
+- **API**: `GET /kpis/summary`, `/metrics/timeseries`, `/metrics/breakdown`, `/metrics/top` (`kpi.read`).
+- **`.env.example`**: `POSTGRES_AGENT_USER/PASSWORD`, `ConnectionStrings__PostgresAgent` (Sprint 4 dùng làm `DATABASE_URL` của agent).
+- **Test**: `CurrentSalesViewTests`, `AgentRoleTests` (tenant khác 0 dòng, `set_config` 42501, ghi bị chặn, bảng khác 42501, thuộc tính role, migrator idempotent), `KpiApiTests`, `MetricsApiTests`, `KpiMathTests`, `AnalyticsCacheKeyTests`, **`AgentParityTests`**: build image từ repo agent (Testcontainers, `LLM_PROVIDER=fake`), import `sales.csv` (31.605 dòng), so 7 KPI với `POST /report` ở 3 kỳ/khu vực và breakdown danh mục, lệch < 0,01. Tự skip khi không có Docker hoặc repo agent (`PROFITBRAIN_AGENT_REPO`, mặc định repo nằm cạnh ProfitBrain).
+
+### Đã kiểm chứng (2026-10-17)
+
+- `dotnet build -c Release`: 0 warning. `dotnet test`: **221/221 pass** (Unit 144, Architecture 9, Integration 68). `has-pending-model-changes`: không đổi.
+- Mutation check: làm lệch `discount` 0,02 → `AgentParityTests` fail 3/4 → đã hoàn lại.
+- Chạy thật (docker-compose + Identity + Api + Worker, token PKCE thật qua curl): Identity migrate và tạo `profitbrain_agent` đúng `rolconfig`; `psql` bằng role agent: `SELECT set_config(...)` → `permission denied`. Upload `sales.csv` của agent → Ready; `/kpis/summary` 2024–2025: doanh thu 492.167.988.000, 31.605 đơn, biên 12,03%; breakdown kênh, top sản phẩm đúng; lần gọi thứ hai nhanh hơn (cache).
+
+### Vấn đề đã biết
+
+- `AgentParityTests` không chạy trên CI (CI không checkout repo agent) → chỉ chạy local. Container agent gọi Postgres qua `host.docker.internal` + `host-gateway`.
+- Client OAuth `profitbrain-ai-agent` và scope `internal.data` vẫn được seed; gỡ ở Sprint 4 (spec D2).
+- Dashboard chưa có so sánh cùng kỳ năm trước, chỉ kỳ liền trước cùng độ dài (đúng spec).
+
+### Để lại cho sprint sau
+
+| Hạng mục | Sprint |
+| --- | --- |
+| Agent trong docker-compose (`DATABASE_URL` = role agent), `IAiAgentClient`, analysis session/message, SSE | 4 |
+| Gỡ client `profitbrain-ai-agent` / scope `internal.data` | 4 |
+| `kpi_targets`, `AlertEvaluationJob`, báo cáo AI | 5 |
 
 ---
 
