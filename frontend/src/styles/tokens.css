@@ -56,6 +56,15 @@
   --radius-control: 6px;
   --radius-panel: 10px;
 
+  /* Màu series biểu đồ — gán theo thứ tự cố định, không xoay vòng; đã chạy validator dataviz (CVD/độ sáng).
+   * Slot 3–5 dưới 3:1 trên nền sáng nên mọi biểu đồ có nhãn/legend và bảng số liệu đi kèm. */
+  --color-series-1: #2a78d6;
+  --color-series-2: #eb6834;
+  --color-series-3: #1baf7a;
+  --color-series-4: #eda100;
+  --color-series-5: #e87ba4;
+  --color-series-other: oklch(70% 0.01 257);
+
   /* Lớp phủ sau dialog — luôn tối, ở cả hai giao diện */
   --color-scrim: oklch(24% 0.02 258 / 0.35);
 
@@ -122,6 +131,13 @@
     --color-success-wash: oklch(26% 0.04 155);
     --color-warning: oklch(80% 0.12 80);
     --color-warning-wash: oklch(27% 0.045 80);
+
+    --color-series-1: #3987e5;
+    --color-series-2: #d95926;
+    --color-series-3: #199e70;
+    --color-series-4: #c98500;
+    --color-series-5: #d55181;
+    --color-series-other: oklch(48% 0.012 257);
 
     --color-scrim: oklch(8% 0.01 260 / 0.6);
     --shadow-lift: 0 1px 2px oklch(5% 0.01 260 / 0.4);
