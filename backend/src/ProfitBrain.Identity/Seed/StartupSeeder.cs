@@ -37,6 +37,8 @@ internal sealed class StartupSeeder(
 
         await SeedScopesAsync(sp.GetRequiredService<IOpenIddictScopeManager>(), cancellationToken);
         await SeedApplicationsAsync(sp.GetRequiredService<IOpenIddictApplicationManager>(), cancellationToken);
+        await RemoveLegacyAsync(sp.GetRequiredService<IOpenIddictApplicationManager>(),
+            sp.GetRequiredService<IOpenIddictScopeManager>(), cancellationToken);
 
         if (environment.IsDevelopment() && devSeed.Value.Enabled)
             await SeedDemoTenantAsync(sp, cancellationToken);
@@ -50,8 +52,7 @@ internal sealed class StartupSeeder(
         [
             (ApiScopes.Api, "Truy cập ProfitBrain API", ApiResources.Api),
             (ApiScopes.Analysis, "Phân tích với AI Agent", ApiResources.Api),
-            (ApiScopes.ApiSystem, "Tác vụ hệ thống", ApiResources.Api),
-            (ApiScopes.InternalData, "Internal Data API cho AI Agent", ApiResources.Internal)
+            (ApiScopes.ApiSystem, "Tác vụ hệ thống", ApiResources.Api)
         ];
 
         foreach (var (name, displayName, resource) in scopes)
@@ -99,9 +100,25 @@ internal sealed class StartupSeeder(
 
         await UpsertConfidentialAsync(manager, ClientIds.Worker, "ProfitBrain Worker", options.Worker.Secret,
             ApiScopes.ApiSystem, ct);
-        // Token Exchange (RFC 8693) cho AI Agent sẽ bổ sung ở Sprint 4.
-        await UpsertConfidentialAsync(manager, ClientIds.AiAgent, "ProfitBrain AI Agent", options.AiAgent.Secret,
-            ApiScopes.InternalData, ct);
+    }
+
+    /// <summary>
+    /// Spec agent-integration D2: backend gọi agent bằng X-API-Key, agent không gọi ngược lại nên bỏ client OAuth
+    /// và scope internal.data. Gỡ cả bản đã seed ở DB cũ để không còn client credentials dùng được.
+    /// </summary>
+    private async Task RemoveLegacyAsync(IOpenIddictApplicationManager apps, IOpenIddictScopeManager scopes,
+        CancellationToken ct)
+    {
+        if (await apps.FindByClientIdAsync("profitbrain-ai-agent", ct) is { } client)
+        {
+            await apps.DeleteAsync(client, ct);
+            logger.LogInformation("Đã gỡ client OAuth cũ {ClientId}", "profitbrain-ai-agent");
+        }
+        if (await scopes.FindByNameAsync("internal.data", ct) is { } scope)
+        {
+            await scopes.DeleteAsync(scope, ct);
+            logger.LogInformation("Đã gỡ scope cũ {Scope}", "internal.data");
+        }
     }
 
     private async Task UpsertConfidentialAsync(IOpenIddictApplicationManager manager, string clientId,

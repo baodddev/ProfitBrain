@@ -3,7 +3,6 @@ namespace ProfitBrain.Identity.Seed;
 public static class ClientIds
 {
     public const string Spa = "profitbrain-spa";
-    public const string AiAgent = "profitbrain-ai-agent";
     public const string Worker = "profitbrain-worker";
 }
 
@@ -12,13 +11,11 @@ public static class ApiScopes
     public const string Api = "api";
     public const string Analysis = "analysis";
     public const string ApiSystem = "api.system";
-    public const string InternalData = "internal.data";
 }
 
 public static class ApiResources
 {
     public const string Api = "profitbrain-api";
-    public const string Internal = "profitbrain-internal";
 }
 
 /// <summary>Cấu hình client OAuth (mục 10.2). Secret lấy từ biến môi trường / Vault ở production.</summary>
@@ -28,7 +25,6 @@ public sealed class ClientOptions
 
     public SpaClientOptions Spa { get; set; } = new();
     public ConfidentialClientOptions Worker { get; set; } = new();
-    public ConfidentialClientOptions AiAgent { get; set; } = new();
 }
 
 public sealed class SpaClientOptions

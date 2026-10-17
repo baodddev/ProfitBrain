@@ -52,6 +52,24 @@ services:
     ports: ["5341:5341", "5380:80"]
     volumes: [seq-data:/data]
 
+  # AI Agent (repo business-analytics-agent). Chạy: docker compose --profile agent up -d --build
+  # Cần chạy Identity một lần trước để có role profitbrain_agent. Chỉ mở cổng trên loopback: ở dev API chạy trên host.
+  agent:
+    profiles: [agent]
+    build: ${AGENT_REPO_PATH:-../../business-analytics-agent}
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_AGENT_USER:?cần khai báo trong .env}:${POSTGRES_AGENT_PASSWORD:?cần khai báo trong .env}@postgres:5432/${POSTGRES_DB}
+      ALLOWED_TABLES: fact_sales
+      AGENT_API_KEY: ${AGENT_API_KEY:?cần khai báo trong .env}
+      LLM_PROVIDER: ${AGENT_LLM_PROVIDER:-fake}
+    env_file:
+      - path: .env.agent # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL cho LLM thật; không commit
+        required: false
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   rustfs-data:

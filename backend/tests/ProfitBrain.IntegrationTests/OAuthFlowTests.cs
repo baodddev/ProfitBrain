@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using OpenIddict.Abstractions;
 using ProfitBrain.Domain.Users;
 using ProfitBrain.IntegrationTests.Support;
 
@@ -180,6 +182,40 @@ public partial class OAuthFlowTests(IdentityFactory factory) : IClassFixture<Ide
 
     private static string AntiforgeryToken(string html) =>
         AntiforgeryRegex().Match(html).Groups[1].Value;
+
+    /// <summary>D2 (spec agent-integration): agent không còn client OAuth; bản ghi cũ trong DB dev phải bị gỡ.</summary>
+    [DockerFact]
+    public async Task Legacy_ai_agent_client_and_scope_are_removed()
+    {
+        using (var scope = factory.Services.CreateScope())
+        {
+            var apps = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+            var scopes = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
+            if (await apps.FindByClientIdAsync("profitbrain-ai-agent") is null)
+                await apps.CreateAsync(new OpenIddictApplicationDescriptor
+                {
+                    ClientId = "profitbrain-ai-agent",
+                    ClientSecret = "legacy-secret",
+                    ClientType = OpenIddictConstants.ClientTypes.Confidential
+                });
+            if (await scopes.FindByNameAsync("internal.data") is null)
+                await scopes.CreateAsync(new OpenIddictScopeDescriptor { Name = "internal.data" });
+        }
+
+        var seeder = factory.Services.GetServices<IHostedService>().Single(s => s.GetType().Name == "StartupSeeder");
+        await seeder.StartAsync(CancellationToken.None);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            (await scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>()
+                .FindByClientIdAsync("profitbrain-ai-agent")).Should().BeNull();
+            (await scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>()
+                .FindByNameAsync("internal.data")).Should().BeNull();
+        }
+        var discovery = await ReadJsonAsync(await factory.CreateBrowser().GetAsync(".well-known/openid-configuration"));
+        discovery.GetProperty("scopes_supported").EnumerateArray().Select(e => e.GetString())
+            .Should().NotContain("internal.data");
+    }
 
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();

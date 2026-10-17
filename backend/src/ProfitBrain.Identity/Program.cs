@@ -78,7 +78,7 @@ builder.Services.AddOpenIddict()
         o.Configure(options => options.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain));
 
         o.RegisterScopes(Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.OfflineAccess, Scopes.Roles,
-            ApiScopes.Api, ApiScopes.Analysis, ApiScopes.ApiSystem, ApiScopes.InternalData);
+            ApiScopes.Api, ApiScopes.Analysis, ApiScopes.ApiSystem);
 
         // Thời hạn token theo mục 10.4. Refresh token xoay vòng là mặc định của OpenIddict.
         o.SetAccessTokenLifetime(TimeSpan.FromMinutes(15))

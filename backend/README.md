@@ -22,6 +22,10 @@ docker compose up -d                          # postgres (cổng 5433), redis, r
 dotnet run --project src/ProfitBrain.Identity  # https://localhost:5001  (chạy trước: migrate DB, tạo role app, seed)
 dotnet run --project src/ProfitBrain.Api       # https://localhost:5002  (Swagger UI: /swagger, Scalar: /scalar)
 dotnet run --project src/ProfitBrain.Worker    # consumer import dataset
+
+# AI Agent (repo business-analytics-agent nằm cạnh ProfitBrain, hoặc đặt AGENT_REPO_PATH). Chạy sau khi Identity
+# đã chạy một lần (để có role profitbrain_agent). Mặc định LLM giả; LLM thật: AGENT_LLM_PROVIDER=openai + .env.agent.
+docker compose --profile agent up -d --build  # http://127.0.0.1:8000, chỉ mở trên loopback
 ```
 
 Hoặc chạy một lệnh (Windows PowerShell): `.\run-dev.ps1` build một lần rồi mở Identity và Api, mỗi host một cửa sổ riêng.
@@ -34,7 +38,7 @@ Khi chạy ở môi trường Development, Authorization Server tự tạo:
 | Tenant mẫu | `Demo Company` (plan Pro) |
 | Admin | `admin@profitbrain.local` / mật khẩu = `Seed__AdminPassword` trong `.env` |
 | Client SPA | `profitbrain-spa`: public, PKCE S256, redirect `http://localhost:5173/callback` |
-| Client máy | `profitbrain-worker`, `profitbrain-ai-agent`: secret = `Clients__*__Secret` trong `.env` |
+| Client máy | `profitbrain-worker`: secret = `Clients__Worker__Secret` trong `.env` |
 
 Log xem tại Seq: http://localhost:5380 · RabbitMQ: http://localhost:15672 · RustFS console: http://localhost:9001
 
@@ -52,6 +56,7 @@ Superuser luôn bỏ qua Row-Level Security, nên ứng dụng **không** kết 
 Không có secret nào trong `appsettings*.json`. Mọi secret nằm trong **`backend/.env`**, file này đã được git ignore. Danh sách biến xem ở `.env.example`.
 
 - `docker compose` tự đọc `.env` để lấy credential cho Postgres, RabbitMQ, RustFS. Thiếu biến nào thì compose báo lỗi ngay.
+- AI Agent: API gọi agent bằng `Agent__BaseUrl` + `Agent__ApiKey` (= `AGENT_API_KEY` của agent; agent không có client OAuth). Khoá LLM thật (`OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`) đặt trong `backend/.env.agent`, file này cũng bị git ignore.
 - Các host .NET nạp `.env` qua DotNetEnv, **chỉ khi** `ASPNETCORE_ENVIRONMENT`/`DOTNET_ENVIRONMENT=Development`. Biến môi trường đã có sẵn không bị ghi đè.
 - Tên biến theo quy ước .NET: `ConnectionStrings__Postgres` tương ứng với `ConnectionStrings:Postgres`.
 - Production và staging không dùng `.env`: truyền biến môi trường cùng tên qua Key Vault/Vault/Docker secrets. `.dockerignore` đã loại `.env` khỏi image.
@@ -123,7 +128,5 @@ dotnet ef migrations bundle -p src/ProfitBrain.Infrastructure -s src/ProfitBrain
 
 | Hạng mục | Sprint |
 |---|---|
-| KPI, metrics, cache Redis cho số liệu, dashboard | 3 |
-| AI Agent: session/message, SignalR, Internal Data API, **Token Exchange** (OpenIddict 7 đã hỗ trợ sẵn), `SessionOwnerHandler` | 4 |
 | Report, alert, notification | 5 |
 | MFA TOTP (bắt buộc cho Admin), Google/Microsoft, rate limit `/connect/token` + login, quota, audit log, OpenTelemetry, forgot/reset password, gửi email qua SMTP, Data Protection key ring dùng chung (khi chạy Identity nhiều pod), partition `fact_sales`, dọn blob mồ côi | 6 |
