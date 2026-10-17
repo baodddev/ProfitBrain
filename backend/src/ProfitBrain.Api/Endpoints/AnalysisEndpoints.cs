@@ -1,4 +1,6 @@
+using System.Text.Json;
 using MediatR;
+using Microsoft.AspNetCore.Http.Features;
 using ProfitBrain.Api.Authorization;
 using ProfitBrain.Application.Analysis;
 using ProfitBrain.Domain.Authorization;
@@ -8,6 +10,8 @@ namespace ProfitBrain.Api.Endpoints;
 internal sealed record CreateAnalysisSessionRequest(string? Title, Guid[]? DatasetIds);
 
 internal sealed record MessageFeedbackRequest(short Value);
+
+internal sealed record SendMessageRequest(string? Content);
 
 internal static class AnalysisEndpoints
 {
@@ -37,6 +41,10 @@ internal static class AnalysisEndpoints
         analysis.MapGet("/sessions/{id:guid}/messages", (Guid id, ISender sender, CancellationToken ct) =>
             sender.Send(new ListAnalysisMessagesQuery(id), ct));
 
+        analysis.MapPost("/sessions/{id:guid}/messages", SendMessageAsync)
+            .WithSummary("Gửi câu hỏi; response là text/event-stream: step, token, chart, done{message_id,…}, error")
+            .Produces(StatusCodes.Status200OK, contentType: "text/event-stream");
+
         analysis.MapPost("/messages/{id:guid}/feedback",
                 async (Guid id, MessageFeedbackRequest body, ISender sender, CancellationToken ct) =>
                 {
@@ -44,5 +52,30 @@ internal static class AnalysisEndpoints
                     return Results.NoContent();
                 })
             .WithSummary("Đánh giá câu trả lời: 1 (hữu ích) hoặc -1");
+    }
+
+    /// <summary>Mở lượt chat (lỗi lúc này → ProblemDetails bình thường), rồi chuyển tiếp SSE, flush sau mỗi event.</summary>
+    private static async Task SendMessageAsync(Guid id, SendMessageRequest body, ISender sender, ChatTurnRelay relay,
+        HttpContext http)
+    {
+        var turn = await sender.Send(new StartChatTurnCommand(id, body.Content ?? ""), http.RequestAborted);
+
+        http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+        http.Response.ContentType = "text/event-stream";
+        http.Response.Headers.CacheControl = "no-cache";
+        http.Response.Headers["X-Accel-Buffering"] = "no"; // reverse proxy (nginx) không gom response
+        try
+        {
+            await foreach (var e in relay.RelayAsync(turn, http.RequestAborted))
+            {
+                await http.Response.WriteAsync($"event: {e.Name}\ndata: {JsonSerializer.Serialize(e.Data)}\n\n",
+                    http.RequestAborted);
+                await http.Response.Body.FlushAsync(http.RequestAborted);
+            }
+        }
+        catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
+        {
+            // Client đã ngắt kết nối; relay đã lưu trạng thái Cancelled.
+        }
     }
 }

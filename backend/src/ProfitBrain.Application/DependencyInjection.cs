@@ -19,6 +19,7 @@ public static class DependencyInjection
         });
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
         services.AddScoped<Analytics.AnalyticsScope>();
+        services.AddScoped<Analysis.ChatTurnRelay>();
 
         return services;
     }

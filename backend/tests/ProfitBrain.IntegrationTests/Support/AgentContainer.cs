@@ -19,6 +19,19 @@ public sealed class AgentContainer : IAsyncDisposable
 
     public static bool IsAvailable => Docker.IsAvailable && File.Exists(Path.Combine(RepoPath, "Dockerfile"));
 
+    // Build một lần cho cả lượt chạy: nhiều lớp test build song song sẽ giành nhau file tar tạm của Testcontainers.
+    private static readonly Lazy<Task<string>> Image = new(async () =>
+    {
+        var image = new ImageFromDockerfileBuilder()
+            .WithDockerfileDirectory(RepoPath)
+            .WithDockerfile("Dockerfile")
+            .WithName("profitbrain-agent-test:latest")
+            .WithCleanUp(false)
+            .Build();
+        await image.CreateAsync();
+        return image.FullName;
+    });
+
     private readonly IContainer _container;
 
     private AgentContainer(IContainer container, HttpClient client)
@@ -34,19 +47,12 @@ public sealed class AgentContainer : IAsyncDisposable
     /// <param name="agentConnectionString">Connection string Npgsql của role agent, host/port như máy chạy test.</param>
     public static async Task<AgentContainer> StartAsync(string agentConnectionString)
     {
-        var image = new ImageFromDockerfileBuilder()
-            .WithDockerfileDirectory(RepoPath)
-            .WithDockerfile("Dockerfile")
-            .WithName("profitbrain-agent-test:latest")
-            .WithCleanUp(false)
-            .Build();
-        await image.CreateAsync();
-
+        var imageName = await Image.Value;
         var db = new NpgsqlConnectionStringBuilder(agentConnectionString);
         // Container agent gọi về cổng Postgres đã map ra host (host-gateway chạy cả trên Docker Desktop lẫn Linux).
         var databaseUrl = $"postgresql+psycopg://{Uri.EscapeDataString(db.Username!)}:{Uri.EscapeDataString(db.Password!)}" +
                           $"@host.docker.internal:{db.Port}/{db.Database}";
-        var container = new ContainerBuilder(image.FullName)
+        var container = new ContainerBuilder(imageName)
             .WithPortBinding(8000, true)
             .WithExtraHost("host.docker.internal", "host-gateway")
             .WithEnvironment("DATABASE_URL", databaseUrl)

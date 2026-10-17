@@ -34,6 +34,7 @@ builder.Services.AddSingleton<ITenantContext, SystemTenantContext>();
 builder.Services.AddSingleton<ICurrentUser, UnavailableCurrentUser>();
 builder.Services.AddSingleton<IEventPublisher, UnavailableEventPublisher>();
 builder.Services.AddSingleton<IBlobStorage, UnavailableBlobStorage>();
+builder.Services.AddSingleton<IAiAgentClient, UnavailableAiAgentClient>();
 builder.Services.AddScoped<TokenPrincipalFactory>();
 
 builder.Services.AddIdentity<User, Role>(IdentitySetup.ConfigureOptions)

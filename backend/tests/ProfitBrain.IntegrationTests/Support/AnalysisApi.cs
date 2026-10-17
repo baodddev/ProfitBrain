@@ -27,6 +27,26 @@ internal static class AnalysisApi
         return (await response.Content.ReadFromJsonAsync<JsonElement[]>())!;
     }
 
+    /// <summary>Gửi câu hỏi, đọc hết luồng SSE (hoặc ProblemDetails khi lỗi trước stream).</summary>
+    public static async Task<(HttpResponseMessage Response, List<(string Event, JsonElement Data)> Events)> SendAsync(
+        HttpClient client, Guid sessionId, string content, CancellationToken ct = default)
+    {
+        var response = await client.PostAsJsonAsync($"/api/v1/analysis/sessions/{sessionId}/messages", new { content }, ct);
+        var events = new List<(string, JsonElement)>();
+        if (response.Content.Headers.ContentType?.MediaType != "text/event-stream")
+            return (response, events);
+
+        var text = await response.Content.ReadAsStringAsync(ct);
+        foreach (var block in text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            var lines = block.Split('\n');
+            var name = lines.Single(l => l.StartsWith("event: "))["event: ".Length..];
+            var data = lines.Single(l => l.StartsWith("data: "))["data: ".Length..];
+            events.Add((name, JsonDocument.Parse(data).RootElement.Clone()));
+        }
+        return (response, events);
+    }
+
     /// <summary>Owner bỏ qua RLS, query filter tắt — chỉ dùng để seed/kiểm tra dữ liệu thô.</summary>
     public static AppDbContext AdminDb(ApiFactory factory)
     {
