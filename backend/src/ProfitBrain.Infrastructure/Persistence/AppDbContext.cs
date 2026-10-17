@@ -57,6 +57,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             d.DeletedAt == null && (!TenantFilterEnabled || d.TenantId == CurrentTenantId));
         builder.Entity<DatasetVersion>().HasQueryFilter(v => !TenantFilterEnabled || v.TenantId == CurrentTenantId);
         builder.Entity<FactSale>().HasQueryFilter(f => !TenantFilterEnabled || f.TenantId == CurrentTenantId);
+        builder.Entity<AuditLog>().HasQueryFilter(a => !TenantFilterEnabled || a.TenantId == CurrentTenantId);
         builder.Entity<CurrentSale>().HasQueryFilter(c => !TenantFilterEnabled || c.TenantId == CurrentTenantId);
         builder.Entity<AnalysisSession>().HasQueryFilter(s =>
             s.DeletedAt == null && (!TenantFilterEnabled || s.TenantId == CurrentTenantId));

@@ -12,6 +12,25 @@ internal sealed class RedisTokenQuota(IConnectionMultiplexer redis, ILogger<Redi
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromHours(48);
 
+    public static ConnectionMultiplexer Connect(string configuration) => ConnectionMultiplexer.Connect(Options(configuration));
+
+    public static Task<ConnectionMultiplexer> ConnectAsync(string configuration) =>
+        ConnectionMultiplexer.ConnectAsync(Options(configuration));
+
+    /// <summary>
+    /// Mất Redis thì lệnh phải lỗi ngay để fail-open thật sự: mặc định StackExchange.Redis xếp lệnh vào backlog
+    /// và chờ tới asyncTimeout (5 giây) — mỗi lượt chat gọi hai lệnh nên chậm thêm ~10 giây.
+    /// </summary>
+    private static ConfigurationOptions Options(string configuration)
+    {
+        var options = ConfigurationOptions.Parse(configuration);
+        options.AbortOnConnectFail = false; // Redis chưa lên lúc khởi động vẫn chạy, tự nối lại sau
+        options.BacklogPolicy = BacklogPolicy.FailFast;
+        options.AsyncTimeout = 500;
+        options.SyncTimeout = 500;
+        return options;
+    }
+
     public async Task<long> GetUsedAsync(Guid tenantId, DateOnly day, CancellationToken ct)
     {
         try

@@ -43,8 +43,7 @@ public static class DependencyInjection
         }
         else
         {
-            // abortConnect=false: Redis chưa lên lúc khởi động thì vẫn chạy, quota fail-open và tự nối lại.
-            services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redis + ",abortConnect=false"));
+            services.AddSingleton<IConnectionMultiplexer>(_ => RedisTokenQuota.Connect(redis));
             services.AddSingleton<ITokenQuota, RedisTokenQuota>();
             services.AddStackExchangeRedisCache(o =>
             {

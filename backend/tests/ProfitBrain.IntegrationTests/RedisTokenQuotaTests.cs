@@ -30,6 +30,20 @@ public class RedisTokenQuotaTests
         ttl!.Value.Should().BeGreaterThan(TimeSpan.Zero).And.BeLessThanOrEqualTo(TimeSpan.FromHours(48));
     }
 
+    /// <summary>Kết nối như production (timeout mặc định): Redis chết thì mỗi lệnh phải thất bại ngay, không chờ backlog.</summary>
+    [Fact]
+    public async Task Production_connection_fails_fast_when_redis_is_down()
+    {
+        using var mux = await RedisTokenQuota.ConnectAsync("localhost:1");
+        var quota = new RedisTokenQuota(mux, NullLogger<RedisTokenQuota>.Instance);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        (await quota.GetUsedAsync(Guid.NewGuid(), Day, CancellationToken.None)).Should().Be(0);
+        await quota.AddAsync(Guid.NewGuid(), Day, 10, CancellationToken.None);
+
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1.5), "mỗi lượt chat gọi cả hai lệnh");
+    }
+
     [Fact]
     public async Task RedisTokenQuota_unreachable_fails_open()
     {

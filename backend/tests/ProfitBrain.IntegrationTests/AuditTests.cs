@@ -57,6 +57,23 @@ public class AuditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await AuditFor(Admin, failed.GetProperty("id").GetGuid())).Should().BeEmpty();
     }
 
+    /// <summary>Không chỉ dựa vào RLS: role bỏ qua RLS (superuser) vẫn chỉ thấy audit của tenant đang chọn.</summary>
+    [DockerFact]
+    public async Task Audit_query_filter_scopes_tenant_even_without_rls()
+    {
+        var (_, sessionId) = await SessionAsync();
+        await AnalysisApi.SendAsync(Admin, sessionId, "Có bao nhiêu đơn?");
+
+        var tenantB = new ProfitBrain.Infrastructure.Tenancy.MessageTenantContext();
+        tenantB.Set(ApiFactory.TenantB);
+        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<ProfitBrain.Infrastructure.Persistence.AppDbContext>();
+        ProfitBrain.Infrastructure.DependencyInjection.ConfigureDbContext(options, factory.AdminConnectionString);
+        await using var db = new ProfitBrain.Infrastructure.Persistence.AppDbContext(options.Options, tenantB);
+
+        (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(
+            db.AuditLogs, a => a.TenantId == ApiFactory.TenantA)).Should().BeFalse();
+    }
+
     [DockerFact]
     public async Task Audit_requires_audit_read_and_is_tenant_scoped()
     {
