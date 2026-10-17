@@ -3,6 +3,7 @@ import {
   FileText,
   LayoutDashboard,
   MessageSquareText,
+  ScrollText,
   ShieldCheck,
   Target,
   Users,
@@ -26,6 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/kpi-targets', label: 'Mục tiêu KPI', icon: Target, permission: Permissions.KpiManage },
   { to: '/admin/users', label: 'Thành viên', icon: Users, permission: Permissions.UserManage },
   { to: '/admin/roles', label: 'Vai trò', icon: ShieldCheck, permission: Permissions.UserManage },
+  { to: '/admin/audit', label: 'Nhật ký', icon: ScrollText, permission: Permissions.AuditRead },
 ];
 
 export const visibleNav = (permissions: readonly string[]) =>

@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { CallbackPage } from '@/auth/CallbackPage';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AnalysisPage, DashboardPage, ReportsPage } from '@/app/lazyPages';
+import { AuditLogsPage } from '@/features/audit/AuditLogsPage';
 import { AppShell } from '@/components/layout/AppShell';
 import { HomeRedirect } from '@/components/layout/HomeRedirect';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
@@ -116,6 +117,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={Permissions.UserManage}>
             <RoleFormPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/audit',
+        element: (
+          <RequirePermission permission={Permissions.AuditRead}>
+            <AuditLogsPage />
           </RequirePermission>
         ),
       },

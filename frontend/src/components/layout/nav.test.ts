@@ -36,3 +36,10 @@ describe('visibleNav', () => {
     expect(visibleNav([Permissions.KpiManage]).map((i) => i.label)).toEqual(['Mục tiêu KPI']);
   });
 });
+
+describe('visibleNav audit', () => {
+  it('audit.read thấy Nhật ký ở cuối', () => {
+    const labels = visibleNav([Permissions.UserManage, Permissions.AuditRead]).map((i) => i.label);
+    expect(labels.at(-1)).toBe('Nhật ký');
+  });
+});
