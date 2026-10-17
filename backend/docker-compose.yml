@@ -65,7 +65,7 @@ services:
     env_file:
       - path: .env.agent # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL cho LLM thật; không commit
         required: false
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:${AGENT_PORT:-8000}:8000"] # đổi AGENT_PORT nếu 8000 đã bận (vd. agent chạy bằng uvicorn)
     depends_on:
       postgres:
         condition: service_healthy

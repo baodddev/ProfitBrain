@@ -208,8 +208,8 @@ Các bảng Identity khác: `asp_net_roles`, `asp_net_user_roles`, `asp_net_user
 **Bảng OpenIddict** (tạo bằng `UseOpenIddict<Guid>()` trên DbContext):
 | Bảng | Nội dung |
 |---|---|
-| `openiddict_applications` | Client: `profitbrain-spa`, `profitbrain-worker` (`profitbrain-ai-agent` sẽ gỡ ở Sprint 4, spec agent D2) |
-| `openiddict_scopes` | `openid`, `profile`, `email`, `offline_access`, `api`, `analysis`, `internal.data` |
+| `openiddict_applications` | Client: `profitbrain-spa`, `profitbrain-worker` (`profitbrain-ai-agent` đã gỡ ở Sprint 4, spec agent D2) |
+| `openiddict_scopes` | `openid`, `profile`, `email`, `offline_access`, `api`, `analysis`, `api.system` |
 | `openiddict_authorizations` | Consent / phiên cấp quyền của user cho client |
 | `openiddict_tokens` | Refresh token, authorization code (để thu hồi, phát hiện dùng lại) |
 
@@ -483,7 +483,7 @@ Bỏ Token Exchange (spec agent D2). Agent đọc thẳng Postgres bằng role `
 
 Kết hợp 3 lớp:
 
-**① Scope (OAuth)** — client được phép làm gì: `api`, `analysis`, `internal.data`, `api.system`.
+**① Scope (OAuth)** — client được phép làm gì: `api`, `analysis`, `api.system`.
 
 **② RBAC + Permission** — người dùng được phép làm gì:
 
@@ -609,7 +609,7 @@ if (!result.Succeeded) return Results.Forbid();
 ## 12. Quan sát hệ thống (Observability)
 
 - **Logging**: Serilog, structured JSON, kèm `traceId`, `tenantId`, `userId`.
-- **Tracing**: OpenTelemetry cho ASP.NET Core, HttpClient, EF Core, MassTransit — trace xuyên suốt FE → API → Agent → Data API.
+- **Tracing**: OpenTelemetry cho ASP.NET Core, HttpClient, EF Core, MassTransit — trace xuyên suốt FE → API → Agent → PostgreSQL.
 - **Metrics**: số request, độ trễ, lỗi; metric riêng: `ai_run_duration`, `ai_tokens_total{tenant}`, `ai_first_token_latency`, `import_rows_total`.
 - **Health check**: `/health/live`, `/health/ready` (Postgres, Redis, RabbitMQ, AI Agent).
 - **Cảnh báo**: tỉ lệ lỗi 5xx > 2%, P95 > ngưỡng, queue backlog tăng.

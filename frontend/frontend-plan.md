@@ -6313,6 +6313,8 @@ feat(frontend): datasets — upload with progress, column mapping, import tracki
 
 ### C.2 FE-5: Phân tích AI (sau backend Sprint 4)
 
+> ✅ Đã làm ở FE-5 (xem `PROGRESS.md`): `react-markdown` không bật HTML thô nên không cần `rehype-sanitize`; không có `remark-gfm`, SignalR, insight.
+>
 > ⚠️ Phần dưới viết theo thiết kế cũ (SignalR, `/cancel`, `/insights`). Thay bằng spec agent mục 5–6, 8: stream SSE qua `fetch` trên `POST /analysis/sessions/{id}/messages`, huỷ bằng `AbortController`, khi nhận `done` thay toàn bộ nội dung bằng `done.answer`.
 
 - **Thư viện thêm:** `@microsoft/signalr`, `react-markdown` + `remark-gfm` (render câu trả lời), `rehype-sanitize`.

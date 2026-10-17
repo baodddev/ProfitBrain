@@ -25,7 +25,7 @@ dotnet run --project src/ProfitBrain.Worker    # consumer import dataset
 
 # AI Agent (repo business-analytics-agent nằm cạnh ProfitBrain, hoặc đặt AGENT_REPO_PATH). Chạy sau khi Identity
 # đã chạy một lần (để có role profitbrain_agent). Mặc định LLM giả; LLM thật: AGENT_LLM_PROVIDER=openai + .env.agent.
-docker compose --profile agent up -d --build  # http://127.0.0.1:8000, chỉ mở trên loopback
+docker compose --profile agent up -d --build  # http://127.0.0.1:8000 (đổi bằng AGENT_PORT), chỉ mở trên loopback
 ```
 
 Hoặc chạy một lệnh (Windows PowerShell): `.\run-dev.ps1` build một lần rồi mở Identity và Api, mỗi host một cửa sổ riêng.

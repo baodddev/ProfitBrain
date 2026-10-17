@@ -11,7 +11,7 @@
 | **1**  | Khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Auth Code + PKCE, tenant, user/role/permission, CI, logging | ✅ Xong, đã kiểm chứng trên Docker (51/51 test pass, OAuth chạy thật); **chờ review** |
 | **2**  | Upload dataset, Worker import, mapping schema                                                                                                     | ✅ Xong, đã kiểm chứng trên Docker (186/186 test pass, chạy thật E2E cả bằng image Worker); **chờ review** |
 | **3**  | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định | ✅ Xong (221/221 test pass, chạy thật trên docker-compose); **chờ review** |
-| 4      | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ⏳ Chưa bắt đầu |
+| **4**  | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ✅ Xong (252/252 test pass, chạy thật với agent trong docker-compose); **chờ review** |
 | 5      | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ⏳ Chưa bắt đầu |
 | 6      | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ⏳ Chưa bắt đầu |
 
@@ -57,6 +57,11 @@
 | 32  | Query string API analytics dùng **camelCase** (`datasetId`) | Thống nhất với các endpoint hiện có; spec ghi `dataset_id` |
 | 33  | `from`/`to` **bắt buộc** cho KPI/metrics (tối đa 10 năm; theo ngày tối đa 1 năm); FE lấy mặc định từ `minDate/maxDate` của dataset | Tránh quét không giới hạn; dataset nào cũng có min/max sau import |
 | 34  | Dataset của tenant khác/đã xoá → **404**; chưa có version Ready → **409** "Dataset chưa có dữ liệu sẵn sàng." | Không trả số 0 gây hiểu nhầm |
+| 35  | **Không có job dọn** message `Streaming` mỗi 5 phút: message `Streaming` quá 5 phút chuyển `Failed` (`TIMEOUT`) khi mở lượt chat mới hoặc đọc tin nhắn của phiên đó | RLS `FORCE` khiến job chạy bằng role app không thấy dòng của tenant nào; người dùng thấy kết quả như nhau (phiên không bị khoá quá 5 phút) |
+| 36  | Agent trong docker-compose: profile **`agent`**, cổng **`127.0.0.1:${AGENT_PORT:-8000}`** (chỉ loopback) | Ở dev API chạy trên host nên phải gọi agent qua cổng loopback; profile giữ `docker compose up -d` chạy được trên máy không có repo agent |
+| 37  | Event SSE gửi FE giữ nguyên **snake_case** của agent (`message_id`, `latency_ms`); JSON REST vẫn camelCase | Backend chuyển tiếp nguyên `data`, chỉ thêm `message_id` vào `done` |
+| 38  | Phiên thuộc **người tạo** (user khác cùng tenant nhận 404); endpoint analysis cần thêm scope OAuth **`analysis`** | Lịch sử chat là dữ liệu riêng của người hỏi; SPA đã được cấp scope `analysis` từ Sprint 1 |
+| 39  | Chỉ **lỗi kết nối** mới retry (2 lần, 0,5 s rồi 1 s) và đếm vào circuit breaker (5 lỗi trong 30 s → ngắt 15 s); mã HTTP lỗi không retry | Chưa có byte SSE nào nên gửi lại an toàn; 4xx/5xx của agent gửi lại cũng không khác |
 
 **Câu hỏi còn mở** (mục 16 của thiết kế): hạ tầng (cloud hay on-prem). Đã chốt 2026-10-16: giao thức với agent là **REST + SSE**, agent viết bằng **Python** (spec agent). Đã chốt: nguồn dữ liệu Sprint 2 **chỉ upload file**.
 
@@ -182,25 +187,57 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 4, 
 ### Vấn đề đã biết
 
 - `AgentParityTests` không chạy trên CI (CI không checkout repo agent) → chỉ chạy local. Container agent gọi Postgres qua `host.docker.internal` + `host-gateway`.
-- Client OAuth `profitbrain-ai-agent` và scope `internal.data` vẫn được seed; gỡ ở Sprint 4 (spec D2).
 - Dashboard chưa có so sánh cùng kỳ năm trước, chỉ kỳ liền trước cùng độ dài (đúng spec).
 
 ### Để lại cho sprint sau
 
 | Hạng mục | Sprint |
 | --- | --- |
-| Agent trong docker-compose (`DATABASE_URL` = role agent), `IAiAgentClient`, analysis session/message, SSE | 4 |
-| Gỡ client `profitbrain-ai-agent` / scope `internal.data` | 4 |
 | `kpi_targets`, `AlertEvaluationJob`, báo cáo AI | 5 |
+
+---
+
+## Sprint 4: chi tiết
+
+Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5, 6, 7, 8, 9); plan: `docs/superpowers/plans/2026-10-17-sprint4-ai-chat.md`.
+
+### Đã làm
+
+- **Bảng `analysis_sessions`, `analysis_messages`** (migration `AddAnalysis`, RLS theo tenant): phiên có `dataset_ids uuid[]` (đúng 1 dataset), xoá mềm; message `Streaming → Completed | Failed | Cancelled`, `artifacts jsonb {charts, sql}`, token/latency, feedback. Unique index một phần `ux_analysis_messages_session_streaming` (`status = 0`): mỗi phiên một câu trả lời đang chạy.
+- **`IAiAgentClient`** (Application) + `AiAgentClient` (Infrastructure/Agent): typed HttpClient `X-API-Key`, timeout 4 phút, `ResponseHeadersRead`, `SseReader` đọc SSE thành `AgentEvent`; resilience (`Microsoft.Extensions.Http.Resilience`) retry + circuit breaker chỉ cho lỗi kết nối; mã lỗi agent theo spec 5.3 (`400` → 500, `401` → Critical + 503, khác → 503). Health check `agent` trong `/health/ready`. Gửi `X-Request-Id` = trace id.
+- **API `/api/v1/analysis`** (`analysis.use` + scope `analysis`): `POST/GET /sessions`, `DELETE /sessions/{id}`, `GET /sessions/{id}/messages`, `POST /messages/{id}/feedback`, **`POST /sessions/{id}/messages` → `text/event-stream`** (tắt buffering, flush mỗi event). Lỗi trước stream là ProblemDetails (404; 409 gửi trùng hoặc dataset chưa sẵn sàng; 503 agent không khả dụng, message `Failed` `AGENT_UNAVAILABLE`). History gửi agent: 20 message `Completed` gần nhất, mỗi nội dung ≤ 8000 ký tự. Client ngắt kết nối → `Cancelled` (ghi bằng `CancellationToken.None`).
+- **docker-compose**: service `agent` (profile `agent`, build từ `AGENT_REPO_PATH`, mặc định `../../business-analytics-agent`; `DATABASE_URL` dùng role `profitbrain_agent`; `ALLOWED_TABLES=fact_sales`; `LLM_PROVIDER=${AGENT_LLM_PROVIDER:-fake}`; khoá LLM thật trong `backend/.env.agent`, đã git ignore; cổng `AGENT_PORT`).
+- **Gỡ client OAuth `profitbrain-ai-agent`, scope `internal.data`, resource `profitbrain-internal`** (spec D2); seeder xoá luôn bản cũ trong DB.
+- **Test**: `AnalysisMessageTests`, `SseReaderTests`, `AiAgentClientTests` (unit); `AnalysisSchemaTests`, `AnalysisSessionApiTests`, `AnalysisChatTests` (agent giả `FakeAgent` ở mức HttpMessageHandler: lưu kết quả, history, 409, huỷ, lỗi stream, agent chết, dataset đã xoá, câu hỏi rỗng/quá dài), `AgentClientTests` + `AnalysisChatTests.Chat_with_real_agent` (agent thật, LLM giả), `OAuthFlowTests.Legacy_ai_agent_client_and_scope_are_removed`.
+
+### Đã kiểm chứng (2026-10-17)
+
+- `dotnet build -c Release`: 0 warning. `dotnet test`: **252/252 pass** (Unit 156, Architecture 9, Integration 87). `has-pending-model-changes`: không đổi.
+- Chạy thật: Identity trên DB dev gỡ client `profitbrain-ai-agent` + scope `internal.data` (log "Đã gỡ…"); `docker compose --profile agent up -d --build` (LLM giả) → `/health` ok qua role agent; Api `/health/ready` Healthy; token PKCE thật (scope `api analysis`) → tạo phiên trên dataset `sales.csv` → `curl -N` thấy `step, token, done`: 31.605 đơn, doanh thu 492.167.988.000 (khớp KPI Sprint 3); GET messages: assistant `Completed` kèm SQL.
+- **Chưa** chạy với LLM thật (chưa có khoá) và **chưa** xem trang Phân tích AI bằng trình duyệt.
+
+### Vấn đề đã biết
+
+- Huỷ giữa chừng: agent vẫn chạy cho xong lượt LLM đang dở (spec mục 6, việc A6 phía agent).
+- Event chuyển tiếp được serialize lại nên ký tự tiếng Việt thành dạng escape `\uXXXX` (JSON vẫn hợp lệ, FE đọc đúng).
+- `AgentClientTests`, `Chat_with_real_agent` tự skip trên CI (không có repo agent).
+- File `.env` cũ thiếu `AGENT_API_KEY` thì `docker compose` báo lỗi (compose nội suy cả service trong profile chưa bật); Api thiếu `Agent__BaseUrl`/`Agent__ApiKey` thì không khởi động.
+
+### Để lại cho sprint sau
+
+| Hạng mục | Sprint |
+| --- | --- |
+| Báo cáo AI (`POST /report` qua Worker), PDF/Excel, notification polling, `kpi_targets` + alert | 5 |
+| Quota token theo tenant, rate limit chat, audit `analysis.query`, `traceparent` sang agent | 6 |
 
 ---
 
 ## Bắt đầu lại ở phiên sau
 
-1. Đọc file này và mục 15–16 của `backend-web-design.md`.
-2. Hỏi người dùng đã review/commit Sprint 2 chưa.
-3. `docker compose up -d` (postgres, redis, rabbitmq, rustfs, seq). **Chạy Identity trước**: ở Development nó migrate DB và tạo role `profitbrain_app`; Api/Worker kết nối bằng role này.
-4. `dotnet build` và `dotnet test` trong `backend/`, rồi bắt đầu Sprint 3 và cập nhật file này.
+1. Đọc file này và [spec tích hợp agent](../docs/superpowers/specs/2026-10-16-agent-integration-design.md) mục 9.
+2. Hỏi người dùng đã review/merge Sprint 4 chưa.
+3. `docker compose up -d` (postgres, redis, rabbitmq, rustfs, seq). **Chạy Identity trước**: ở Development nó migrate DB, tạo role `profitbrain_app` và `profitbrain_agent`. Rồi `docker compose --profile agent up -d --build` nếu cần chat.
+4. `dotnet build` và `dotnet test` trong `backend/`, rồi bắt đầu Sprint 5 và cập nhật file này.
 
 ## Lệnh hay dùng
 
@@ -210,6 +247,7 @@ dotnet build && dotnet test
 dotnet run --project src/ProfitBrain.Identity   # cần DB + .env
 dotnet run --project src/ProfitBrain.Api
 dotnet run --project src/ProfitBrain.Worker     # consumer import dataset
+docker compose --profile agent up -d --build  # AI Agent (LLM giả mặc định), sau khi Identity đã chạy một lần
 .\run-dev.ps1 -Worker                           # cả 3 host, mỗi host một cửa sổ
 dotnet tool restore
 dotnet ef migrations add <Tên> -p src/ProfitBrain.Infrastructure -s src/ProfitBrain.Infrastructure -o Persistence/Migrations
