@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { HomeRedirect } from '@/components/layout/HomeRedirect';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { Permissions } from '@/auth/permissions';
+import { AnalysisPage } from '@/features/analysis/AnalysisPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProfilePage } from '@/features/me/ProfilePage';
 import { RequirePermission } from '@/features/me/RequirePermission';
@@ -27,6 +28,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={Permissions.KpiRead}>
             <DashboardPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'analysis/:sessionId?',
+        element: (
+          <RequirePermission permission={Permissions.AnalysisUse}>
+            <AnalysisPage />
           </RequirePermission>
         ),
       },

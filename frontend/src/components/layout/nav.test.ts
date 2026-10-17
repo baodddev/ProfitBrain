@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Permissions } from '@/auth/permissions';
-import { firstAllowedPath } from './nav';
+import { firstAllowedPath, visibleNav } from './nav';
 
 describe('firstAllowedPath', () => {
   it('không có mục điều hướng nào được phép → trang hồ sơ', () => {
@@ -9,5 +9,12 @@ describe('firstAllowedPath', () => {
 
   it('có kpi.read → trang chủ là Tổng quan', () => {
     expect(firstAllowedPath([Permissions.KpiRead])).toBe('/dashboard');
+  });
+});
+
+describe('visibleNav', () => {
+  it('analysis.use thấy mục Phân tích AI', () => {
+    expect(visibleNav([Permissions.AnalysisUse]).map((i) => i.label)).toContain('Phân tích AI');
+    expect(visibleNav([Permissions.KpiRead]).map((i) => i.label)).not.toContain('Phân tích AI');
   });
 });

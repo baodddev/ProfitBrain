@@ -47,7 +47,7 @@ async function withAuthRetry<R extends { status: number }>(
 async function send(path: string, req: ApiRequest, token: string | null): Promise<Response> {
   const { json, body: rawBody, headers: rawHeaders, ...init } = req;
   const headers = new Headers(rawHeaders);
-  headers.set('Accept', 'application/json');
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let body = rawBody;
   if (json !== undefined) {
@@ -67,6 +67,15 @@ export async function apiFetch<T>(path: string, req: ApiRequest = {}): Promise<T
   if (!res.ok) throw await toApiError(res);
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Gọi endpoint trả text/event-stream; trả về Response để đọc body dần. Lỗi HTTP (trước stream) → ApiError. */
+export async function apiStream(path: string, req: ApiRequest = {}): Promise<Response> {
+  const headers = new Headers(req.headers);
+  headers.set('Accept', 'text/event-stream');
+  const res = await withAuthRetry((token) => send(path, { ...req, headers }, token));
+  if (!res.ok) throw await toApiError(res);
+  return res;
 }
 
 interface XhrResult {
