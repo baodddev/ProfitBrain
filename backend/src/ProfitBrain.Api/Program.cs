@@ -59,7 +59,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .AllowAnyHeader()
     .AllowAnyMethod()
-    .WithExposedHeaders(RequestContextLoggingMiddleware.HeaderName)));
+    .WithExposedHeaders(RequestContextLoggingMiddleware.HeaderName, Microsoft.Net.Http.Headers.HeaderNames.RetryAfter)));
 
 builder.Services.AddChatRateLimit(builder.Configuration);
 

@@ -87,4 +87,32 @@ public class AuditTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var otherTenant = factory.ClientFor(ApiFactory.AnalystB, ApiFactory.TenantB, SystemRoles.Admin);
         (await AuditFor(otherTenant, messageId)).Should().BeEmpty();
     }
+
+    /// <summary>Cùng created_at: thứ tự phải cố định để phân trang không lặp hay sót bản ghi.</summary>
+    [DockerFact]
+    public async Task Audit_logs_with_same_timestamp_are_ordered_by_id_desc()
+    {
+        var action = $"test.order.{Guid.NewGuid():N}";
+        var prefix = Guid.NewGuid().ToString()[..24]; // Id duy nhất mỗi lần chạy, chỉ khác nhau ở byte cuối
+        var ids = Enumerable.Range(1, 3).Select(n => Guid.Parse($"{prefix}00000000000{n}")).ToArray();
+        await using (var conn = new Npgsql.NpgsqlConnection(factory.AdminConnectionString))
+        {
+            await conn.OpenAsync();
+            foreach (var id in new[] { ids[1], ids[2], ids[0] }) // chèn lộn xộn: thiếu tiebreaker thì thứ tự trả về tuỳ Postgres
+            {
+                await using var cmd = new Npgsql.NpgsqlCommand(
+                    "INSERT INTO audit_logs (id, tenant_id, user_id, action, metadata, created_at) " +
+                    "VALUES (@id, @tenant, NULL, @action, '{}'::jsonb, '2026-10-01T00:00:00Z')", conn);
+                cmd.Parameters.AddWithValue("id", id);
+                cmd.Parameters.AddWithValue("tenant", ApiFactory.TenantA);
+                cmd.Parameters.AddWithValue("action", action);
+                await cmd.ExecuteNonQueryAsync();
+            }
+        }
+
+        var response = await Admin.GetAsync($"/api/v1/audit-logs?action={action}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray()
+            .Select(a => a.GetProperty("id").GetGuid()).Should().Equal(ids.Reverse());
+    }
 }

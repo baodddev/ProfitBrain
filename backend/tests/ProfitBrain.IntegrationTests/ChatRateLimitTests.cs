@@ -73,4 +73,17 @@ public class ChatRateLimitTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         (await admin.GetAsync("/api/v1/analysis/sessions")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    /// <summary>SPA khác origin: thiếu expose thì <c>fetch</c> không đọc được Retry-After để báo thời gian chờ.</summary>
+    [DockerFact]
+    public async Task Cors_exposes_retry_after()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
+        request.Headers.Add("Origin", "http://localhost:5173");
+        var response = await factory.ClientFor(ApiFactory.AdminA, ApiFactory.TenantA, SystemRoles.Admin).SendAsync(request);
+
+        response.Headers.GetValues("Access-Control-Expose-Headers")
+            .SelectMany(v => v.Split(',', StringSplitOptions.TrimEntries))
+            .Should().Contain("Retry-After");
+    }
 }

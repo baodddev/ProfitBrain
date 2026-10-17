@@ -94,7 +94,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Agent:ApiKey"] = AgentContainer.ApiKey,
         // Các test khác gửi nhiều câu bằng một user/tenant: hạn mức đủ lớn để không chặn nhầm.
         ["Quota:DailyTokensPerTenant"] = "1000000000",
-        ["RateLimiting:ChatPerMinute"] = "1000"
+        ["RateLimiting:ChatPerMinute"] = "1000",
+        ["Cors:AllowedOrigins:0"] = "http://localhost:5173"
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

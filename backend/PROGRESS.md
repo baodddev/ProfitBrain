@@ -297,6 +297,7 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` mục 9 "S
 - **OpenTelemetry** (`TelemetrySetup.AddTelemetry`): Api (ASP.NET Core, HttpClient, Npgsql, MassTransit) và Worker; xuất OTLP khi có `OpenTelemetry:OtlpEndpoint` (dev: Seq `http://localhost:5341/ingest/otlp/v1/traces`). `AgentTraceHandler` gắn `traceparent` vào mọi request tới agent (chat và `/report`). Log HTTP của exporter hạ xuống Warning. Quyết định 54–55.
 - **Load test** (`loadtest/`): k6 20 phiên × 3 câu, script lấy token PKCE, script đếm kết nối Postgres của agent. Xem `loadtest/README.md`.
 - **Test**: unit `QuotaDayTests`; integration `QuotaTests`, `RedisTokenQuotaTests` (Redis thật + fail-open), `ChatRateLimitTests`, `AuditTests`, `TracePropagationTests`, `ReportTests` kiểm tra `traceparent` của Worker.
+- **Bổ sung khi làm FE-7**: CORS expose thêm `Retry-After` (SPA đọc được thời gian chờ khi 429/503); `GET /audit-logs` sắp `created_at DESC, id DESC` để phân trang ổn định. Test `Cors_exposes_retry_after`, `Audit_logs_with_same_timestamp_are_ordered_by_id_desc` → **313/313 pass** (Integration 123).
 
 ### Đã kiểm chứng (2026-10-17)
 

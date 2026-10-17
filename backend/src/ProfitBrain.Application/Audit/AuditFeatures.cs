@@ -39,7 +39,7 @@ internal sealed class ListAuditLogsHandler(IApplicationDbContext db)
                 x.a.Id, x.a.UserId, UserEmail = u == null ? null : u.Email, x.a.Action, x.a.EntityType, x.a.EntityId,
                 x.a.Metadata, x.a.CreatedAt
             })
-            .OrderByDescending(a => a.CreatedAt)
+            .OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.Id)
             .ToPagedResultAsync(request.Page, request.PageSize, ct);
 
         return new PagedResult<AuditLogDto>(
