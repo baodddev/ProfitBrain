@@ -1,0 +1,157 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { toast } from 'sonner';
+import { errorMessage } from '@/api/errors';
+import { Permissions } from '@/auth/permissions';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Spinner } from '@/components/ui/Spinner';
+import { Can } from '@/features/me/Can';
+import { datasetKeys, deleteDataset, getDataset, getPreview, listVersions } from './api';
+import { PreviewTable } from './PreviewTable';
+import { isBusy } from './types';
+import { UploadDropzone } from './UploadDropzone';
+import { VersionHistory } from './VersionHistory';
+
+const linkClass = 'text-accent hover:text-accent-strong font-medium hover:underline underline-offset-4';
+
+function SectionTitle({ children }: { children: string }) {
+  return <h2 className="font-display text-ink mb-4 text-xl font-semibold tracking-tight">{children}</h2>;
+}
+
+/** `/datasets/:id` — tải file lên, nhắc lần nhập đang dở, xem trước 100 dòng, lịch sử, xóa. */
+export function DatasetDetailPage() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const dataset = useQuery({
+    queryKey: datasetKeys.detail(id),
+    queryFn: ({ signal }) => getDataset(id, signal),
+  });
+  // Trang 1 của lịch sử cũng cho biết có version nào đang dở (chờ ghép cột / đang xử lý) để nhắc người dùng.
+  const latest = useQuery({
+    queryKey: datasetKeys.versions(id, 1),
+    queryFn: ({ signal }) => listVersions(id, 1, signal),
+  });
+  const preview = useQuery({
+    queryKey: datasetKeys.preview(id),
+    queryFn: ({ signal }) => getPreview(id, signal),
+  });
+
+  const remove = useMutation({
+    mutationFn: () => deleteDataset(id),
+    onSuccess: async () => {
+      toast.success('Đã xóa dataset. Dữ liệu được dọn trong nền.');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: datasetKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'datasets'] }),
+      ]);
+      void navigate('/datasets', { replace: true });
+    },
+    onError: (e) => {
+      setConfirmDelete(false);
+      toast.error(errorMessage(e));
+    },
+  });
+
+  if (dataset.isPending) return <Spinner />;
+  if (dataset.isError)
+    return (
+      <EmptyState
+        title={errorMessage(dataset.error)}
+        action={
+          <Link to="/datasets" className={linkClass}>
+            Về danh sách dataset
+          </Link>
+        }
+      />
+    );
+
+  const pending = latest.data?.items.find((v) => v.status === 'AwaitingMapping' || isBusy(v.status));
+
+  return (
+    <div className="space-y-12">
+      <div>
+        <PageHeader
+          title={dataset.data.name}
+          description={dataset.data.description}
+          actions={
+            <>
+              <Link
+                to="/datasets"
+                className={`${linkClass} inline-flex items-center gap-1.5 self-center text-sm`}
+              >
+                <ArrowLeft aria-hidden className="size-4" />
+                Danh sách
+              </Link>
+              <Can permission={Permissions.DatasetWrite}>
+                <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
+                  Xóa dataset
+                </Button>
+              </Can>
+            </>
+          }
+        />
+
+        {pending && (
+          <Link
+            to={`/datasets/${id}/versions/${pending.id}`}
+            className="rounded-panel bg-warning-wash text-ink hover:bg-warning-wash/70 -mt-4 flex items-center justify-between gap-3 px-5 py-4 font-medium transition-colors duration-150"
+          >
+            {pending.status === 'AwaitingMapping'
+              ? `Tiếp tục ghép cột cho ${pending.originalFileName}`
+              : `Đang xử lý ${pending.originalFileName}, xem tiến độ`}
+            <ArrowRight aria-hidden className="text-warning size-5 shrink-0" />
+          </Link>
+        )}
+      </div>
+
+      <Can permission={Permissions.DatasetWrite}>
+        <section>
+          <SectionTitle>Tải dữ liệu lên</SectionTitle>
+          <UploadDropzone
+            datasetId={id}
+            onUploaded={(versionId) => void navigate(`/datasets/${id}/versions/${versionId}`)}
+          />
+        </section>
+      </Can>
+
+      <section>
+        <SectionTitle>Xem trước 100 dòng đầu</SectionTitle>
+        {preview.isPending ? (
+          <Spinner />
+        ) : preview.isError ? (
+          <p role="alert" className="text-danger text-sm">
+            {errorMessage(preview.error)}
+          </p>
+        ) : preview.data.rows.length === 0 ? (
+          <EmptyState title="Chưa có dữ liệu" description="Tải một file lên và chờ nhập xong để xem trước." />
+        ) : (
+          <PreviewTable rows={preview.data.rows} />
+        )}
+      </section>
+
+      <section>
+        <SectionTitle>Lịch sử tải lên</SectionTitle>
+        <VersionHistory datasetId={id} />
+      </section>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Xóa dataset ${dataset.data.name}?`}
+        description="Toàn bộ dữ liệu và file đã tải lên sẽ bị xóa. Không hoàn tác được."
+        confirmLabel="Xóa"
+        tone="danger"
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
+    </div>
+  );
+}

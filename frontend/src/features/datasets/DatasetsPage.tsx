@@ -72,7 +72,7 @@ export function DatasetsPage() {
                   <Td>
                     <Link
                       to={`/datasets/${d.id}`}
-                      className="text-ink hover:text-accent font-medium hover:underline underline-offset-4"
+                      className="text-ink hover:text-accent font-medium underline-offset-4 hover:underline"
                     >
                       {d.name}
                     </Link>

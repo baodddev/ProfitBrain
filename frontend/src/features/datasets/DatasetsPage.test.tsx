@@ -38,7 +38,10 @@ describe('DatasetsPage', () => {
   it('hiện số dòng, khoảng ngày và link chi tiết', async () => {
     server.use(http.get(`${API}/datasets`, () => HttpResponse.json(paged(items))));
     renderApp(<DatasetsPage />);
-    expect(await screen.findByRole('link', { name: 'Doanh thu 2026' })).toHaveAttribute('href', '/datasets/d1');
+    expect(await screen.findByRole('link', { name: 'Doanh thu 2026' })).toHaveAttribute(
+      'href',
+      '/datasets/d1',
+    );
     expect(screen.getByText('125.000')).toBeInTheDocument();
     expect(screen.getByText('01/01/2026 – 30/06/2026')).toBeInTheDocument();
     expect(screen.getByText('Chưa nhập')).toBeInTheDocument();

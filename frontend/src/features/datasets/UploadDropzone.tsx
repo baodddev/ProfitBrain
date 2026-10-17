@@ -7,9 +7,7 @@ import { formatBytes } from '@/lib/format';
 import { uploadDatasetFile, validateUploadFile } from './upload';
 
 type UploadState =
-  | { kind: 'idle' }
-  | { kind: 'uploading'; file: File; progress: number }
-  | { kind: 'error'; message: string };
+  { kind: 'idle' } | { kind: 'uploading'; file: File; progress: number } | { kind: 'error'; message: string };
 
 /** Kéo thả hoặc chọn một file CSV/XLSX; kiểm tra đuôi và dung lượng trước khi gửi, có tiến độ và nút hủy. */
 export function UploadDropzone({

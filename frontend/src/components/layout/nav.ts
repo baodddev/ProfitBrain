@@ -1,4 +1,11 @@
-import { Database, FileText, LayoutDashboard, MessageSquareText, Target, type LucideIcon } from 'lucide-react';
+import {
+  Database,
+  FileText,
+  LayoutDashboard,
+  MessageSquareText,
+  Target,
+  type LucideIcon,
+} from 'lucide-react';
 import { Permissions, type Permission } from '@/auth/permissions';
 
 export interface NavItem {

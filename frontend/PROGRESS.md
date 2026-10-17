@@ -2,19 +2,19 @@
 
 > File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`frontend-plan.md`](frontend-plan.md) (kế hoạch chi tiết) và [`README.md`](README.md) (cách chạy).
 >
-> Cập nhật lần cuối: 2026-10-17
+> Cập nhật lần cuối: 2026-10-17 (giao diện Cobalt v2 + FE-3)
 
 ## Tổng quan
 
-| Sprint   | Nội dung                                                                | Backend cần có | Trạng thái                                         |
-| -------- | ----------------------------------------------------------------------- | -------------- | -------------------------------------------------- |
-| **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập | Sprint 1 ✅    | ✅ Code xong, **chờ kiểm chứng thủ công + review** |
-| FE-2     | Quản trị thành viên và vai trò                                          | Sprint 1 ✅    | ⏳ Chưa bắt đầu                                    |
-| FE-3     | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa         | Sprint 2 ✅    | ⏳ Chưa bắt đầu                                    |
-| **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt** |
-| **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                   | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt** |
-| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)          | Sprint 5 ✅    | ✅ Code xong (123 test), **chưa xem bằng trình duyệt** |
-| FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF         | Sprint 6       | ⏳ Chưa bắt đầu                                    |
+| Sprint   | Nội dung                                                                   | Backend cần có | Trạng thái                                              |
+| -------- | -------------------------------------------------------------------------- | -------------- | ------------------------------------------------------- |
+| **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập    | Sprint 1 ✅    | ✅ Code xong, **chờ kiểm chứng thủ công + review**      |
+| FE-2     | Quản trị thành viên và vai trò                                             | Sprint 1 ✅    | ⏳ Chưa bắt đầu                                         |
+| **FE-3** | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa            | Sprint 2 ✅    | ✅ Code xong (168 test), **chưa chạy với backend thật** |
+| **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt**   |
+| **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                     | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt**  |
+| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)            | Sprint 5 ✅    | ✅ Code xong (123 test), **chưa xem bằng trình duyệt**  |
+| FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF            | Sprint 6       | ⏳ Chưa bắt đầu                                         |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
 
@@ -49,6 +49,16 @@
 | F16 | `LocationProbe` nằm ở file riêng `src/test/LocationProbe.tsx`                                                                            | Rule `react-refresh/only-export-components`                                                                                                               |
 | F17 | `tokenSession` **chốt khi lỗi**: renew thất bại một lần thì các lần `renew()`/`getAccessToken()` sau trả `null` ngay                     | Refresh token đã chết; gọi lại chỉ tốn request. App đi `onUnauthenticated` → đăng nhập lại toàn trang                                                     |
 | F18 | Trạng thái auth **`signingOut`**: `userUnloaded` trong lúc đăng xuất không chuyển sang `anonymous`; `RequireAuth` hiện "Đang đăng xuất…" | `signoutRedirect` bắn `userUnloaded` trước khi chuyển trang; nếu về `anonymous` thì `RequireAuth` gọi `signinRedirect`, hủy endsession → tự đăng nhập lại |
+
+### Phát sinh khi làm giao diện v2 và FE-3 (2026-10-17)
+
+| #   | Quyết định                                                                                                          | Lý do                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| F19 | Hệ thiết kế **Cobalt v2** (xem `design.md`): bậc nền thay viền, nhãn chữ thường, bỏ JetBrains Mono, `@theme static` | Biểu đồ đang vẽ màu đen vì Tailwind v4 bỏ `--color-series-*`; nhãn mono in hoa và viền 1px là dấu hiệu giao diện sinh tự động      |
+| F20 | Làm **FE-3 trước FE-2**                                                                                             | Không có màn Dataset thì người dùng không nạp được dữ liệu, các trang khác trống                                                   |
+| F21 | Mục nav **Dữ liệu** đứng sau **Tổng quan** (plan ghi đứng đầu)                                                      | Plan viết trước khi có dashboard; đặt đầu thì trang chủ của Admin thành danh sách dataset. Dashboard rỗng có nút "Tải dữ liệu lên" |
+| F22 | Test `UploadDropzone` mock `uploadDatasetFile`                                                                      | `File` của jsdom qua XHR + MSW bị treo (F14); `apiUpload` đã có test riêng                                                         |
+| F23 | `useListParams`, `SearchInput`, `useDebouncedValue` (Task 9 của FE-2) làm sớm trong FE-3                            | Danh sách dataset cần; FE-2 dùng lại                                                                                               |
 
 ---
 
@@ -124,6 +134,17 @@ Làm cùng backend Sprint 5 (plan `docs/superpowers/plans/2026-10-17-sprint5-rep
 
 **Chưa kiểm chứng:** chưa mở bằng trình duyệt (popover thông báo trên sidebar tối/mobile, bố cục trang Báo cáo, tải file thật).
 
+## Sprint FE-3: chi tiết
+
+Theo `frontend-plan.md` Task 12–16, đối chiếu lại với DTO backend (khớp), đổi class theo Cobalt v2.
+
+- `/datasets` (`dataset.read`): bảng tên, số dòng, khoảng ngày, lần nhập gần nhất; tìm kiếm (`?q=`, gửi `search`) và phân trang trên URL; "Tạo dataset" (`dataset.write`) mở dialog, 409 trùng tên hiện dưới ô tên, tạo xong vào trang chi tiết.
+- `/datasets/:id`: thẻ nhắc lần nhập đang dở (chờ ghép cột / đang xử lý), ô kéo thả file (kiểm tra `.csv`/`.xlsx`, ≤ 50 MB, tiến độ, hủy), xem trước 100 dòng (ẩn cột trống, thêm cột `extra`), lịch sử version (badge trạng thái, "Đang dùng"), xóa có xác nhận.
+- `/datasets/:id/versions/:versionId`: poll 2 giây khi Pending/Analyzing/Importing, dừng khi xong hoặc 404; `AwaitingMapping` → form ghép cột (gợi ý của server, giá trị mẫu cạnh mỗi trường, kiểu số/ngày, định dạng ngày, cột bổ sung, bảng mẫu; luật kiểm tra giống `SchemaRules` backend, lỗi 400 trả về đúng trường); `Failed` → lỗi cấp file hoặc bảng lỗi từng dòng.
+- Xong/xóa thì làm mới danh sách dataset và bộ chọn dữ liệu của dashboard.
+
+**Chưa kiểm chứng:** chưa chạy với Identity + Api + Worker thật (các bước ở "Checkpoint FE-3" trong `frontend-plan.md`). Đã xem giao diện qua trang preview với dữ liệu mẫu.
+
 ---
 
 ## Bắt đầu lại ở phiên sau
@@ -131,4 +152,4 @@ Làm cùng backend Sprint 5 (plan `docs/superpowers/plans/2026-10-17-sprint5-rep
 1. Đọc file này và `frontend-plan.md` (Phần A, rồi sprint kế tiếp ở Phần B).
 2. Hỏi người dùng đã kiểm chứng thủ công, review và commit FE-1 chưa.
 3. Chạy backend (xem `backend/PROGRESS.md`: Identity trước, rồi Api), rồi `npm install` và `npm run dev` trong `frontend/`.
-4. `npm run test && npm run typecheck && npm run lint && npm run build`, rồi bắt đầu FE-2 và cập nhật file này.
+4. `npm run test && npm run typecheck && npm run lint && npm run build`, rồi bắt đầu FE-2 (Task 9–11; `useListParams`/`SearchInput` đã có) và cập nhật file này.

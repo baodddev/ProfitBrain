@@ -216,7 +216,12 @@ function MappingEditor({ datasetId, versionId, detected, fields }: EditorProps) 
         <Panel title="Cột bổ sung" description="Cột được chọn sẽ lưu nguyên văn để AI và báo cáo dùng thêm.">
           <div className="grid gap-3 sm:grid-cols-3">
             {extras.map((h) => (
-              <Checkbox key={h} label={h} checked={values.extraColumns.includes(h)} onChange={() => toggleExtra(h)} />
+              <Checkbox
+                key={h}
+                label={h}
+                checked={values.extraColumns.includes(h)}
+                onChange={() => toggleExtra(h)}
+              />
             ))}
           </div>
         </Panel>

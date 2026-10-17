@@ -37,7 +37,8 @@ export function initialMappingValues(detected: DetectedColumns, fields: DatasetF
 export function validateMapping(values: MappingValues, fields: DatasetField[]): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const f of fields) {
-    if (f.required && !values.columns[f.key]) errors[`columns.${f.key}`] = `Bắt buộc chọn cột cho '${f.label}'`;
+    if (f.required && !values.columns[f.key])
+      errors[`columns.${f.key}`] = `Bắt buộc chọn cột cho '${f.label}'`;
   }
   const counts = new Map<string, number>();
   for (const c of [...Object.values(values.columns).filter(Boolean), ...values.extraColumns]) {

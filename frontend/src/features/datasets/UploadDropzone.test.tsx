@@ -59,6 +59,8 @@ describe('UploadDropzone', () => {
     upload.mockRejectedValue(new ApiError(409, { title: 'Dataset đang xử lý file, vui lòng thử lại sau.' }));
     renderApp(<UploadDropzone datasetId="d1" onUploaded={() => {}} />);
     await user().upload(screen.getByLabelText('Chọn file'), new File(['x'], 'a.csv'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Dataset đang xử lý file, vui lòng thử lại sau.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Dataset đang xử lý file, vui lòng thử lại sau.',
+    );
   });
 });

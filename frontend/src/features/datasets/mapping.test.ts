@@ -51,13 +51,18 @@ describe('validateMapping', () => {
     expect(validateMapping(values(), fields)).toEqual({});
   });
   it('thiếu trường bắt buộc', () => {
-    expect(validateMapping(values({ columns: { txn_date: 'Ngày', revenue: '', region: '' } }), fields)).toEqual({
+    expect(
+      validateMapping(values({ columns: { txn_date: 'Ngày', revenue: '', region: '' } }), fields),
+    ).toEqual({
       'columns.revenue': "Bắt buộc chọn cột cho 'Doanh thu'",
     });
   });
   it('một cột chọn cho hai trường (không phân biệt hoa thường)', () => {
     expect(
-      validateMapping(values({ columns: { txn_date: 'Ngày', revenue: 'Doanh thu', region: 'doanh thu' } }), fields),
+      validateMapping(
+        values({ columns: { txn_date: 'Ngày', revenue: 'Doanh thu', region: 'doanh thu' } }),
+        fields,
+      ),
     ).toEqual({
       'columns.revenue': "Cột 'Doanh thu' được chọn nhiều lần",
       'columns.region': "Cột 'doanh thu' được chọn nhiều lần",

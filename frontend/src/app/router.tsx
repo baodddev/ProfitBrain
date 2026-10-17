@@ -7,6 +7,7 @@ import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { Permissions } from '@/auth/permissions';
 import { AnalysisPage } from '@/features/analysis/AnalysisPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { DatasetDetailPage } from '@/features/datasets/DatasetDetailPage';
 import { DatasetsPage } from '@/features/datasets/DatasetsPage';
 import { ImportVersionPage } from '@/features/datasets/ImportVersionPage';
 import { ProfilePage } from '@/features/me/ProfilePage';
@@ -40,6 +41,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={Permissions.DatasetRead}>
             <DatasetsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'datasets/:id',
+        element: (
+          <RequirePermission permission={Permissions.DatasetRead}>
+            <DatasetDetailPage />
           </RequirePermission>
         ),
       },

@@ -41,7 +41,7 @@ export function ImportVersionPage() {
   const back = (
     <Link
       to={`/datasets/${id}`}
-      className="text-accent hover:text-accent-strong inline-flex items-center gap-1.5 text-sm font-medium hover:underline underline-offset-4"
+      className="text-accent hover:text-accent-strong inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
     >
       <ArrowLeft aria-hidden className="size-4" />
       Về dataset
@@ -85,10 +85,12 @@ export function ImportVersionPage() {
         <div className="rounded-panel bg-success-wash flex items-center gap-4 px-6 py-6">
           <CheckCircle2 aria-hidden className="text-success size-7 shrink-0" />
           <div>
-            <p className="text-ink font-display text-lg font-semibold">Đã nhập {formatNumber(v.rowCount)} dòng</p>
+            <p className="text-ink font-display text-lg font-semibold">
+              Đã nhập {formatNumber(v.rowCount)} dòng
+            </p>
             <Link
               to={`/datasets/${id}`}
-              className="text-accent hover:text-accent-strong text-sm font-medium hover:underline underline-offset-4"
+              className="text-accent hover:text-accent-strong text-sm font-medium underline-offset-4 hover:underline"
             >
               Xem dữ liệu
             </Link>

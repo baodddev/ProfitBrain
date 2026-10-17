@@ -65,9 +65,7 @@ describe('ImportVersionPage', () => {
     });
     renderApp(<ImportVersionPage />, route);
     expect(await screen.findByText('Không phải số')).toBeInTheDocument();
-    expect(
-      screen.getByText('Hiển thị 1/1.200 lỗi đầu tiên. Sửa file rồi tải lên lại.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Hiển thị 1/1.200 lỗi đầu tiên. Sửa file rồi tải lên lại.')).toBeInTheDocument();
     expect(screen.getByText(/Dữ liệu đang dùng không thay đổi/)).toBeInTheDocument();
   });
 

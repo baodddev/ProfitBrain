@@ -41,7 +41,8 @@ export function CreateDatasetDialog({
       void navigate(`/datasets/${dataset.id}`);
     },
     onError: (e) => {
-      if (e instanceof ApiError && e.status === 409) return form.setError('name', { message: errorMessage(e) });
+      if (e instanceof ApiError && e.status === 409)
+        return form.setError('name', { message: errorMessage(e) });
       if (!applyServerErrors(e, form.setError, ['name', 'description'])) toast.error(errorMessage(e));
     },
   });
