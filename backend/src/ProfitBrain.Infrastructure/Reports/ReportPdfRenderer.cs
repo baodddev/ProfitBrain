@@ -44,8 +44,9 @@ internal static class ReportPdfRenderer
             {
                 content.Spacing(14);
                 content.Item().Element(c => Kpis(c, report));
+                // Còn dưới ~260pt thì sang trang mới, để tiêu đề không nằm một mình cuối trang, tách khỏi biểu đồ.
                 foreach (var section in report.Sections)
-                    content.Item().Element(c => Section(c, section));
+                    content.Item().EnsureSpace(260).Element(c => Section(c, section));
                 content.Item().Element(c => Summary(c, report.Summary));
             });
 

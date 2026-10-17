@@ -48,8 +48,23 @@ internal sealed record ReportPeriod(DateOnly From, DateOnly To, string? Region);
 /// <summary>Dữ liệu của biểu đồ chính là <see cref="Table"/> (agent gửi trùng ở <c>chart.data</c>).</summary>
 internal sealed record ReportSection(string Title, IReadOnlyList<IReadOnlyDictionary<string, JsonElement>> Table, ReportChart Chart)
 {
-    /// <summary>Thứ tự cột theo dòng đầu (agent luôn: nhãn, revenue, gross_profit, orders).</summary>
-    public IReadOnlyList<string> Columns => Table.Count == 0 ? [] : [.. Table[0].Keys];
+    private static readonly string[] MetricOrder = ["revenue", "gross_profit", "orders"];
+
+    /// <summary>
+    /// Cột nhãn (<c>chart.x</c>), rồi các chỉ số theo thứ tự cố định, rồi cột còn lại. Không dựa vào thứ tự key:
+    /// jsonb của Postgres sắp lại key của object.
+    /// </summary>
+    public IReadOnlyList<string> Columns
+    {
+        get
+        {
+            if (Table.Count == 0)
+                return [];
+            var keys = Table[0].Keys.ToList();
+            var ordered = new[] { Chart.X }.Concat(MetricOrder).Where(keys.Contains).ToList();
+            return [.. ordered, .. keys.Except(ordered)];
+        }
+    }
 }
 
 internal sealed record ReportChart(string Type, string Title, string X, string Y);

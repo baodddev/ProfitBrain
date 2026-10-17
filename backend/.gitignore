@@ -1,2 +1,6 @@
 # Khoá LLM thật cho container agent (docker-compose)
 .env.agent
+
+# Đầu ra tạm của script lấy token dev (không bao giờ commit)
+token*.json
+jar.txt
