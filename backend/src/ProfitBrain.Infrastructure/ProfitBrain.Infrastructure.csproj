@@ -19,6 +19,7 @@
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="CsvHelper" />
     <PackageReference Include="ExcelDataReader" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ProfitBrain.Application\ProfitBrain.Application.csproj" />

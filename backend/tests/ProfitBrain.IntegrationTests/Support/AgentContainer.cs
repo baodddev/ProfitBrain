@@ -29,6 +29,8 @@ public sealed class AgentContainer : IAsyncDisposable
 
     public HttpClient Client { get; }
 
+    public Uri BaseAddress => Client.BaseAddress!;
+
     /// <param name="agentConnectionString">Connection string Npgsql của role agent, host/port như máy chạy test.</param>
     public static async Task<AgentContainer> StartAsync(string agentConnectionString)
     {

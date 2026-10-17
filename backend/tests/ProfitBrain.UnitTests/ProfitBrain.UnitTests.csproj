@@ -18,6 +18,9 @@
     <Using Include="FluentAssertions" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\ProfitBrain.IntegrationTests\Support\FakeAgent.cs" Link="Support\FakeAgent.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\ProfitBrain.Api\ProfitBrain.Api.csproj" />
   </ItemGroup>
 </Project>

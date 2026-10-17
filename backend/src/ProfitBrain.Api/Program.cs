@@ -10,6 +10,7 @@ using ProfitBrain.Api.Services;
 using ProfitBrain.Application;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Infrastructure;
+using ProfitBrain.Infrastructure.Agent;
 using ProfitBrain.Infrastructure.Configuration;
 using ProfitBrain.Infrastructure.Messaging;
 using ProfitBrain.Infrastructure.Storage;
@@ -30,7 +31,8 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddBlobStorage(builder.Configuration)
     .AddMessaging(builder.Configuration) // Api chỉ publish qua outbox; consumer chạy ở Worker
-    .AddIdentityStores();
+    .AddIdentityStores()
+    .AddAiAgent(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<HttpCurrentUser>();

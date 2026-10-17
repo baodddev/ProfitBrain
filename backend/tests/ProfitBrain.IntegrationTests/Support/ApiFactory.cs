@@ -7,9 +7,11 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
+using ProfitBrain.Infrastructure.Agent;
 using ProfitBrain.Infrastructure.Persistence;
 using ProfitBrain.Infrastructure.Tenancy;
 using DotNet.Testcontainers.Builders;
@@ -30,6 +32,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public const string AppRole = "profitbrain_app";
     public const string AppRolePassword = "app-role-password";
+
+    /// <summary>AI Agent giả dùng chung cho mọi request của factory này.</summary>
+    public FakeAgent Agent { get; } = new();
 
     /// <summary>Worker thật chạy cạnh API (consumer MassTransit).</summary>
     public WorkerHost? Worker { get; private set; }
@@ -84,7 +89,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Storage:AccessKey"] = StorageAccessKey,
         ["Storage:SecretKey"] = StorageSecretKey,
         ["Storage:Bucket"] = "profitbrain-test",
-        ["Storage:EnsureBucket"] = "true"
+        ["Storage:EnsureBucket"] = "true",
+        ["Agent:BaseUrl"] = "http://agent.test/",
+        ["Agent:ApiKey"] = AgentContainer.ApiKey
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -97,6 +104,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddHttpClient<IAiAgentClient, AiAgentClient>().ConfigurePrimaryHttpMessageHandler(() => Agent);
             services.AddAuthentication(TestAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
             services.PostConfigure<AuthenticationOptions>(o =>

@@ -9,7 +9,7 @@ namespace ProfitBrain.IntegrationTests;
 public class InfrastructureTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [DockerFact]
-    public async Task Readiness_includes_postgres_rabbitmq_and_storage()
+    public async Task Readiness_includes_postgres_rabbitmq_storage_and_agent()
     {
         var client = factory.CreateClient();
 
@@ -27,7 +27,7 @@ public class InfrastructureTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var checks = factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<
             Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckServiceOptions>>().Value.Registrations;
         checks.Where(c => c.Tags.Contains("ready")).Select(c => c.Name)
-            .Should().Contain(["postgres", "rabbitmq", "storage"]);
+            .Should().Contain(["postgres", "rabbitmq", "storage", "agent"]);
     }
 
     [DockerFact]
