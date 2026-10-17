@@ -31,6 +31,9 @@ docker compose --profile agent up -d --build  # http://127.0.0.1:8000 (đổi b�
 Hoặc chạy một lệnh (Windows PowerShell): `.\run-dev.ps1` build một lần rồi mở Identity và Api, mỗi host một cửa sổ riêng.
 Thêm `-Worker` để chạy cả Worker, `-Stop` để tắt hết.
 
+Chạy **tất cả** (container + agent, Identity, Api, Worker, frontend) từ thư mục gốc repo: `.\run-all.ps1`.
+`-AgentPort 8001` nếu cổng 8000 bận, `-NoAgent` để bỏ agent, `-Stop` để tắt hết (dữ liệu trong volume vẫn giữ).
+
 Khi chạy ở môi trường Development, Authorization Server tự tạo:
 
 | Mục | Giá trị |

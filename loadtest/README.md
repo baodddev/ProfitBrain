@@ -8,7 +8,7 @@ pool kết nối Postgres của agent.
 1. Hạ tầng và agent dùng LLM giả. Đổi `AGENT_PORT` nếu cổng 8000 đã bận:
 
    ```bash
-   cd backend && AGENT_PORT=8001 docker compose --profile agent up -d
+   cd backend && AGENT_LLM_PROVIDER=fake AGENT_PORT=8001 docker compose --profile agent up -d
    ```
 
 2. Chạy Identity và Worker như bình thường (`dotnet run --project src/ProfitBrain.Identity`, `…Worker`). Đặt

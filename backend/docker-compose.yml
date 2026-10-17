@@ -64,8 +64,12 @@ services:
       ALLOWED_TABLES: fact_sales
       AGENT_API_KEY: ${AGENT_API_KEY:-}
       LLM_PROVIDER: ${AGENT_LLM_PROVIDER:-fake}
+    # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL cho LLM thật, không commit. Đọc thẳng .env của repo agent;
+    # .env.agent (nếu có) ghi đè. Các biến ở "environment" phía trên luôn thắng cả hai file.
     env_file:
-      - path: .env.agent # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL cho LLM thật; không commit
+      - path: ${AGENT_REPO_PATH:-../../business-analytics-agent}/.env
+        required: false
+      - path: .env.agent
         required: false
     ports: ["127.0.0.1:${AGENT_PORT:-8000}:8000"] # đổi AGENT_PORT nếu 8000 đã bận (vd. agent chạy bằng uvicorn)
     depends_on:
