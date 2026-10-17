@@ -29,7 +29,6 @@ export function SessionsPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader
-        breadcrumb={['Tài khoản', 'Phiên đăng nhập']}
         title="Phiên đăng nhập"
         stats={[
           { label: 'Phiên đang hoạt động', value: sessions.data ? formatNumber(sessions.data.length) : '—' },
@@ -60,10 +59,8 @@ export function SessionsPage() {
           <TBody>
             {sessions.data.map((s) => (
               <Tr key={s.id}>
-                <Td className="text-ink font-mono text-[13px] whitespace-nowrap">
-                  {formatDateTime(s.createdAt)}
-                </Td>
-                <Td className="font-mono text-[13px]">{s.client ?? '—'}</Td>
+                <Td className="text-ink whitespace-nowrap">{formatDateTime(s.createdAt)}</Td>
+                <Td>{s.client ?? '—'}</Td>
                 <Td className="py-2 text-right">
                   <Button variant="secondary" size="sm" onClick={() => setTarget(s)}>
                     Thu hồi

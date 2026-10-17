@@ -16,6 +16,19 @@ const dataset = {
 };
 
 describe('KpiTargetsPage', () => {
+  it('reads back a typed amount in short form', async () => {
+    server.use(
+      http.get(`${API}/datasets`, () =>
+        HttpResponse.json({ items: [dataset], page: 1, pageSize: 100, totalCount: 1 }),
+      ),
+      http.get(`${API}/kpi-targets`, () => HttpResponse.json([])),
+    );
+    renderApp(<KpiTargetsPage />);
+
+    await userEvent.type(await screen.findByLabelText('Doanh thu'), '24000000000');
+    expect(screen.getByText('= 24 tỷ')).toBeInTheDocument();
+  });
+
   it('loads and saves changed targets', async () => {
     const now = new Date();
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;

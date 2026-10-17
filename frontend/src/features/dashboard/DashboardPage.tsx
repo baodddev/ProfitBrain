@@ -51,7 +51,6 @@ export function DashboardPage() {
   const header = (
     <PageHeader
       title="Tổng quan"
-      breadcrumb={['ProfitBrain', 'Tổng quan']}
       description={
         summary.data
           ? `Kỳ ${formatDateOnly(summary.data.from)} – ${formatDateOnly(summary.data.to)}, so với ${formatDateOnly(summary.data.previousFrom)} – ${formatDateOnly(summary.data.previousTo)}.`

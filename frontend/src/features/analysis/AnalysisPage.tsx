@@ -19,11 +19,7 @@ export function AnalysisPage() {
 
   return (
     <>
-      <PageHeader
-        title="Phân tích AI"
-        breadcrumb={['ProfitBrain', 'Phân tích AI']}
-        description="Hỏi đáp với AI Agent trên một bộ dữ liệu bán hàng."
-      />
+      <PageHeader title="Phân tích AI" description="Hỏi đáp với AI Agent trên một bộ dữ liệu bán hàng." />
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <NewSessionForm />

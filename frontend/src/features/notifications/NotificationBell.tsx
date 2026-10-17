@@ -47,7 +47,7 @@ export function NotificationBell({ className }: { className?: string }) {
         {unread > 0 && (
           <span
             aria-hidden
-            className="bg-danger absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-center font-mono text-[10px] leading-4 text-white"
+            className="bg-danger absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-medium text-white"
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -57,14 +57,14 @@ export function NotificationBell({ className }: { className?: string }) {
         <div
           role="dialog"
           aria-label="Thông báo"
-          className="border-rule bg-paper-2 shadow-overlay rounded-panel absolute top-10 right-0 z-40 w-80 max-w-[calc(100vw-2rem)] border md:right-auto md:left-0"
+          className="bg-paper-2 shadow-overlay rounded-panel absolute top-10 right-0 z-40 w-80 max-w-[calc(100vw-2rem)] md:right-auto md:left-0"
         >
-          <div className="border-rule flex items-center justify-between border-b px-3 py-2">
+          <div className="flex items-center justify-between px-3 pt-3 pb-1">
             <p className="text-ink text-sm font-semibold">Thông báo</p>
             {items.length > 0 && (
               <button
                 type="button"
-                className="text-accent text-xs hover:underline"
+                className="text-accent text-label hover:underline"
                 onClick={() => markAll.mutate()}
               >
                 Đánh dấu đã đọc hết
@@ -74,12 +74,12 @@ export function NotificationBell({ className }: { className?: string }) {
           {items.length === 0 ? (
             <p className="text-muted px-3 py-6 text-center text-sm">Không có thông báo mới</p>
           ) : (
-            <ul className="max-h-96 overflow-y-auto">
+            <ul className="max-h-96 overflow-y-auto px-1 pb-2">
               {items.map((n) => (
-                <li key={n.id} className="border-rule border-b last:border-b-0">
+                <li key={n.id}>
                   <button
                     type="button"
-                    className="hover:bg-paper-3 w-full px-3 py-2 text-left"
+                    className="hover:bg-paper-3 rounded-control w-full px-3 py-2.5 text-left"
                     onClick={() => {
                       markRead.mutate(n.id);
                       setOpen(false);
@@ -88,7 +88,7 @@ export function NotificationBell({ className }: { className?: string }) {
                   >
                     <span className="text-ink block text-sm font-medium">{n.title}</span>
                     <span className="text-ink-2 block text-sm">{n.body}</span>
-                    <span className="text-muted block font-mono text-xs">{formatDateTime(n.createdAt)}</span>
+                    <span className="text-muted text-label block">{formatDateTime(n.createdAt)}</span>
                   </button>
                 </li>
               ))}

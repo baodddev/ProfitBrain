@@ -7,30 +7,44 @@ Nguồn token duy nhất: [`src/styles/tokens.css`](src/styles/tokens.css) (Tail
 
 ## Genre
 
-modern-minimal — theme **Cobalt** (bảng đồng hồ tài chính: nền trắng lạnh, đường kẻ mảnh, một màu nhấn cobalt).
+modern-minimal — theme **Cobalt v2** (bảng đồng hồ tài chính: bề mặt tách nhau bằng bậc nền, số lớn, một màu nhấn
+cobalt). v2 (2026-10-17) bỏ khỏi v1: nhãn mono in hoa giãn chữ, viền 1px quanh panel/thẻ, breadcrumb, bo 10px,
+font JetBrains Mono.
+
+### Không dùng
+
+- Nhãn nhỏ in hoa giãn chữ, chữ mono ngoài mã thật (SQL trong `<pre>`/`<code>`).
+- Viền 1px quanh panel, thẻ, ô trống; đường kẻ ngăn khối. Ngoại lệ: dòng của bảng thật và ô nhập form.
+- Bóng trên vật đứng yên, gradient, glass, pill nav.
+- Chữ dưới 13px để đọc (trừ số đếm trên chuông thông báo); chữ màu series trong legend.
 
 ## Macrostructure family
 
-- **Trang app** (toàn bộ SPA hiện tại): **Workbench** — sidebar cố định 16rem (wordmark → tổ chức + gói →
-  nhóm "Không gian làm việc" → nhóm "Tài khoản" + email + Đăng xuất ở đáy); vùng nội dung căn trái, tối đa `max-w-5xl`.
-  Sidebar (và thanh trên mobile) là **dải than** (`.theme-graphite`) — nhịp tối/sáng duy nhất của app.
-  Mỗi trang: `PageHeader` (breadcrumb mono → tiêu đề Space Grotesk + hành động → mô tả → dải chỉ số, kẻ một đường
-  phía dưới) rồi các `Panel`/`Table`. Trang chi tiết mở đầu bằng thẻ định danh (ô chữ viết tắt + tên lớn + chip), như
-  `ProfilePage`.
+- **Trang app** (toàn bộ SPA hiện tại): **Workbench** — sidebar cố định 16rem (wordmark → khối tổ chức + "Gói …" trên
+  nền `paper-3` → nav → tên, phiên, email, Đăng xuất ở đáy; không có nhãn nhóm); vùng nội dung căn trái, tối đa
+  `max-w-6xl`. Sidebar (và thanh trên mobile) là **dải than** (`.theme-graphite`) — nhịp tối/sáng duy nhất của app.
+  Mục nav đang chọn: nền `paper-3` + biểu tượng cobalt.
+  Mỗi trang: `PageHeader` (tiêu đề lớn + hành động → mô tả → dải chỉ số; không breadcrumb, không đường kẻ) rồi các
+  `Panel`/`Table`. Trang chi tiết mở đầu bằng thẻ định danh (ô chữ viết tắt + tên lớn + chip), như `ProfilePage`.
+- **Số liệu chính** (dashboard): thẻ đầu (doanh thu) là khối than đảo màu `bg-ink text-paper-2`, rộng gấp đôi; các thẻ
+  khác `paper-2`. Số tiền lớn rút gọn bằng `formatShort` ("259,07 tỷ"), số đầy đủ trong `title`.
 - **Trang hệ thống** (loading, lỗi toàn trang, callback): `FullPageMessage` — wordmark phía trên, một panel căn trái.
 - Không có trang marketing/nội dung trong SPA (đăng nhập, đăng ký nằm ở Identity).
 
 ## Theme
 
-- `--color-paper` oklch(98.5% 0.004 250) — nền trang
-- `--color-paper-2` oklch(99.6% 0.002 250) — bề mặt panel, sidebar, input
-- `--color-paper-3` oklch(96.4% 0.006 252) — hover, vùng chìm, badge trung tính
+- `--color-paper` oklch(96.4% 0.006 255) — nền trang
+- `--color-paper-2` oklch(99.7% 0.002 250) — bề mặt panel, thẻ, bảng, input (nổi khỏi trang một bậc)
+- `--color-paper-3` oklch(93.6% 0.008 255) — hover, vùng chìm, nút phụ, badge trung tính
 - `--color-ink` oklch(24% 0.02 258) — tiêu đề, giá trị
 - `--color-ink-2` oklch(34% 0.018 257) — chữ thường
 - `--color-muted` oklch(50% 0.016 257) — mô tả, nhãn
-- `--color-rule` oklch(91.5% 0.008 255) — đường kẻ, viền panel
-- `--color-rule-2` oklch(84% 0.012 255) — viền control
-- `--color-accent` oklch(58% 0.2 256) — cobalt, màu nhấn duy nhất (`accent-strong` cho hover, `accent-wash` cho nền nhạt)
+- `--color-rule` oklch(91.5% 0.008 255) — chỉ cho dòng bảng
+- `--color-rule-2` oklch(84% 0.012 255) — viền ô nhập, đường dưới hàng tiêu đề bảng
+- `--color-accent` oklch(53.5% 0.2 257) — cobalt, màu nhấn duy nhất (chữ trắng trên nền này đạt 4,5:1;
+  `accent-strong` cho hover, `accent-wash` cho nền nhạt)
+- Token khai báo trong `@theme static`: Tailwind v4 bỏ biến không có utility nào dùng (`--color-series-*` chỉ đọc qua
+  `var()` trong biểu đồ) — bỏ `static` thì biểu đồ vẽ màu đen.
 - `--color-focus` = accent
 - Trạng thái: `danger` (27°), `success` (155°), `warning` (70°), mỗi màu có bản `-wash`. Chỉ dùng cho thông báo,
   badge, hành động nguy hiểm — không dùng để trang trí.
@@ -53,27 +67,30 @@ modern-minimal — theme **Cobalt** (bảng đồng hồ tài chính: nền tr�
 
 ## Typography
 
-- Display: **Space Grotesk** 500/600, `font-style: normal`, tracking `-0.02em` → `font-display`
-- Body: **Inter** 400/500 → `font-sans` (mặc định của `body`)
-- Mono: **JetBrains Mono** 400/500 → `font-mono` (tự bật `tabular-nums`)
-- Tiêu đề trang: `text-title` (clamp 1.75 → 2.25rem / 1.1). Tiêu đề panel/dialog: `font-display text-base|text-lg font-semibold`.
-- Nhãn máy: `text-label font-mono uppercase` (11px, tracking 0.06em) — tiêu đề cột bảng, nhãn trong `dl`, nhóm nav, badge.
-- Chỉ số lớn: `text-readout font-mono` (1.5rem) trong dải chỉ số của `PageHeader` (`stats`), nhãn `text-label` bên
-  dưới; chỉ số đầu mang vạch cobalt, các chỉ số sau vạch `rule-2`. **Chỉ đưa số liệu thật**; chưa tải xong thì `—`.
+- Hai font: Display **Space Grotesk** 500/600, tracking `-0.03em` → `font-display` (tiêu đề, số lớn);
+  Body **Inter** 400/500/600 → `font-sans` (mặc định của `body`).
+- `font-mono` = font mono của hệ điều hành, **chỉ** cho mã thật (SQL, `<code>` trong Markdown).
+- Số: `body` bật `tabular-nums` cho cả app, nên số trong bảng thẳng cột mà không cần class. Số tiền canh phải trong bảng.
+- Tiêu đề trang: `text-title` (clamp 2 → 2.75rem / 1.05). Tiêu đề panel/dialog: `font-display text-lg font-semibold`.
+- Nhãn: `text-label` (13px, chữ thường) màu `muted` — tiêu đề cột bảng, nhãn trong `dl`, badge, thời điểm.
+- Chỉ số lớn: `font-display text-readout` (2rem) trong dải chỉ số của `PageHeader` (`stats`), nhãn `text-label` bên
+  dưới. **Chỉ đưa số liệu thật**; chưa tải xong thì `—`.
+- Văn bản AI (Markdown): 16px, tối đa 72 ký tự mỗi dòng.
 - Token cỡ chữ / bo góc / bóng mới phải khai báo thêm trong `src/lib/cn.ts` (tailwind-merge), nếu không `cn()` sẽ
   xóa nhầm class.
-- **Số liệu** (tiền, số dòng, thời điểm, mã, email, client id): `font-mono`. Số tiền canh phải trong bảng.
-- Cả ba font nạp từ Google Fonts ở `index.html`, có subset tiếng Việt. Không bao giờ in nghiêng tiêu đề.
+- Hai font nạp từ Google Fonts ở `index.html`, có subset tiếng Việt. Không bao giờ in nghiêng tiêu đề.
 
 ## Spacing
 
-Thang 4pt mặc định của Tailwind (`p-1` = 4px…). Nhịp chuẩn: panel `px-5 py-4|py-5`, giữa các panel `space-y-6`,
-dưới `PageHeader` `mb-8`, vùng nội dung `py-8 md:py-12`.
+Thang 4pt mặc định của Tailwind (`p-1` = 4px…). Nhịp chuẩn: panel `px-6 py-5`, giữa các panel `space-y-6`,
+dưới `PageHeader` `mb-10`, vùng nội dung `py-8 md:py-12`.
 
 ## Hình khối
 
-- Bo góc: `rounded-tag` 4px (badge) · `rounded-control` 6px (nút, input, mục nav) · `rounded-panel` 10px (panel, bảng, dialog).
-- Chiều sâu đến từ **viền 1px**, không từ bóng. `shadow-overlay` chỉ cho lớp nổi (dialog, toast).
+- Bo góc gần vuông: `rounded-tag` 3px (badge) · `rounded-control` 4px (nút, input, mục nav) · `rounded-panel` 4px
+  (panel, bảng, dialog).
+- Chiều sâu đến từ **bậc nền** (`paper` → `paper-2` → `paper-3`), không từ viền hay bóng. `shadow-overlay` chỉ cho
+  lớp nổi (dialog, popover thông báo, toast). Chân dialog là dải `paper-3`, không kẻ đường.
 - Không pill, không gradient, không glassmorphism, không texture nền.
 
 ## Motion
@@ -94,7 +111,7 @@ dưới `PageHeader` `mb-8`, vùng nội dung `py-8 md:py-12`.
 ## CTA voice
 
 - Chính: `Button` primary — nền cobalt, 6px, động từ cụ thể ("Lưu thay đổi", "Tải file lên"). **Tối đa một nút primary mỗi vùng.**
-- Phụ: `secondary` — viền `rule-2`, nền `paper-2`.
+- Phụ: `secondary` — nền `paper-3`, không viền.
 - Nguy hiểm: `danger`. Hành động nhẹ trong danh sách/sidebar: `ghost`.
 - Link văn bản: `text-accent hover:text-accent-strong hover:underline underline-offset-4`.
 
@@ -107,8 +124,8 @@ dưới `PageHeader` `mb-8`, vùng nội dung `py-8 md:py-12`.
 ## What pages MUST share
 
 - `Wordmark` (vạch cobalt + "ProfitBrain"), `AppShell`, `PageHeader`, `Panel`, `Table`, `Badge`, `Button`.
-- Màu nhấn và vị trí của nó (< 5% màn hình): nút primary, vạch nav đang chọn, focus, link.
-- Cặp font và kiểu nhãn mono in hoa.
+- Màu nhấn và vị trí của nó (< 5% màn hình): nút primary, biểu tượng nav đang chọn, focus, link, chuỗi biểu đồ chính.
+- Cặp font và kiểu nhãn `text-label` chữ thường.
 
 ## What pages MAY differ on
 
@@ -119,22 +136,23 @@ dưới `PageHeader` `mb-8`, vùng nội dung `py-8 md:py-12`.
 
 Code mẫu của các task FE-2/FE-3 viết trước khi có hệ này. Khi chép, đổi class theo bảng:
 
-| Cũ                                           | Mới                                    |
-| -------------------------------------------- | -------------------------------------- |
-| `bg-white`                                   | `bg-paper-2`                           |
-| `bg-slate-50`                                | `bg-paper`                             |
-| `bg-slate-100`, `hover:bg-slate-100`         | `bg-paper-3`, `hover:bg-paper-3`       |
-| `text-slate-900`, `text-slate-800`           | `text-ink`                             |
-| `text-slate-700`, `text-slate-600`           | `text-ink-2`                           |
-| `text-slate-500`, `text-slate-400`           | `text-muted`                           |
-| `border-slate-200`, `divide-slate-*`         | `border-rule`, `divide-rule`           |
-| `border-slate-300`                           | `border-rule-2`                        |
-| `text-red-600`, `bg-red-50`                  | `text-danger`, `bg-danger-wash`        |
-| `text-emerald-*`, `text-amber-*`             | `text-success`, `text-warning`         |
-| `text-brand-700`, `bg-brand-50`              | `text-accent-strong`, `bg-accent-wash` |
-| `rounded-lg` (control) / `rounded-xl` (card) | `rounded-control` / `rounded-panel`    |
-| `shadow-sm`, `shadow-xl` trên card           | bỏ; dùng viền `border-rule`            |
-| thẻ card tự viết                             | `<Panel title=…>`                      |
+| Cũ                                              | Mới                                       |
+| ----------------------------------------------- | ----------------------------------------- |
+| `bg-white`                                      | `bg-paper-2`                              |
+| `bg-slate-50`                                   | `bg-paper`                                |
+| `bg-slate-100`, `hover:bg-slate-100`            | `bg-paper-3`, `hover:bg-paper-3`          |
+| `text-slate-900`, `text-slate-800`              | `text-ink`                                |
+| `text-slate-700`, `text-slate-600`              | `text-ink-2`                              |
+| `text-slate-500`, `text-slate-400`              | `text-muted`                              |
+| `border-slate-200` quanh khối, `divide-slate-*` | bỏ viền; `divide-rule` chỉ giữa dòng bảng |
+| `border-slate-300`                              | `border-rule-2`                           |
+| `text-red-600`, `bg-red-50`                     | `text-danger`, `bg-danger-wash`           |
+| `text-emerald-*`, `text-amber-*`                | `text-success`, `text-warning`            |
+| `text-brand-700`, `bg-brand-50`                 | `text-accent-strong`, `bg-accent-wash`    |
+| `rounded-lg` (control) / `rounded-xl` (card)    | `rounded-control` / `rounded-panel`       |
+| `shadow-sm`, `shadow-xl`, `border` trên card    | bỏ; dùng nền `bg-paper-2` (Panel)         |
+| `font-mono`, `uppercase`, `tracking-wide`       | bỏ (mono chỉ cho mã thật)                 |
+| thẻ card tự viết                                | `<Panel title=…>`                         |
 
 `brand-*` vẫn tồn tại (ánh xạ về cobalt) để không vỡ code cũ, nhưng code mới dùng tên ngữ nghĩa.
 
@@ -150,16 +168,16 @@ Dự án không dùng Tailwind: đổi `@theme {` thành `:root {` và bỏ kh�
 ```json
 {
   "color": {
-    "paper": { "$value": "oklch(98.5% 0.004 250)", "$type": "color" },
-    "paper-2": { "$value": "oklch(99.6% 0.002 250)", "$type": "color" },
-    "paper-3": { "$value": "oklch(96.4% 0.006 252)", "$type": "color" },
+    "paper": { "$value": "oklch(96.4% 0.006 255)", "$type": "color" },
+    "paper-2": { "$value": "oklch(99.7% 0.002 250)", "$type": "color" },
+    "paper-3": { "$value": "oklch(93.6% 0.008 255)", "$type": "color" },
     "ink": { "$value": "oklch(24% 0.02 258)", "$type": "color" },
     "ink-2": { "$value": "oklch(34% 0.018 257)", "$type": "color" },
     "muted": { "$value": "oklch(50% 0.016 257)", "$type": "color" },
     "rule": { "$value": "oklch(91.5% 0.008 255)", "$type": "color" },
     "rule-2": { "$value": "oklch(84% 0.012 255)", "$type": "color" },
-    "accent": { "$value": "oklch(58% 0.2 256)", "$type": "color" },
-    "accent-strong": { "$value": "oklch(50% 0.19 257)", "$type": "color" },
+    "accent": { "$value": "oklch(53.5% 0.2 257)", "$type": "color" },
+    "accent-strong": { "$value": "oklch(46% 0.18 258)", "$type": "color" },
     "danger": { "$value": "oklch(54% 0.19 27)", "$type": "color" },
     "success": { "$value": "oklch(50% 0.12 155)", "$type": "color" },
     "warning": { "$value": "oklch(52% 0.11 70)", "$type": "color" }
@@ -167,12 +185,12 @@ Dự án không dùng Tailwind: đổi `@theme {` thành `:root {` và bỏ kh�
   "font": {
     "display": { "$value": "Space Grotesk", "$type": "fontFamily" },
     "body": { "$value": "Inter", "$type": "fontFamily" },
-    "mono": { "$value": "JetBrains Mono", "$type": "fontFamily" }
+    "mono": { "$value": "ui-monospace", "$type": "fontFamily" }
   },
   "radius": {
-    "tag": { "$value": "4px", "$type": "dimension" },
-    "control": { "$value": "6px", "$type": "dimension" },
-    "panel": { "$value": "10px", "$type": "dimension" }
+    "tag": { "$value": "3px", "$type": "dimension" },
+    "control": { "$value": "4px", "$type": "dimension" },
+    "panel": { "$value": "4px", "$type": "dimension" }
   }
 }
 ```
@@ -181,17 +199,17 @@ Dự án không dùng Tailwind: đổi `@theme {` thành `:root {` và bỏ kh�
 
 ```css
 :root {
-  --background: oklch(98.5% 0.004 250);
+  --background: oklch(96.4% 0.006 255);
   --foreground: oklch(24% 0.02 258);
-  --card: oklch(99.6% 0.002 250);
-  --primary: oklch(58% 0.2 256);
+  --card: oklch(99.7% 0.002 250);
+  --primary: oklch(53.5% 0.2 257);
   --primary-foreground: oklch(99% 0.004 250);
-  --muted: oklch(96.4% 0.006 252);
+  --muted: oklch(93.6% 0.008 255);
   --muted-foreground: oklch(50% 0.016 257);
   --destructive: oklch(54% 0.19 27);
   --border: oklch(91.5% 0.008 255);
   --input: oklch(84% 0.012 255);
-  --ring: oklch(58% 0.2 256);
-  --radius: 10px;
+  --ring: oklch(53.5% 0.2 257);
+  --radius: 4px;
 }
 ```

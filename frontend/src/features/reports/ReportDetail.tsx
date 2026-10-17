@@ -14,7 +14,7 @@ import { KPI_CATALOG } from '@/features/dashboard/kpiCatalog';
 import type { KpiCode } from '@/features/dashboard/types';
 import { Can } from '@/features/me/Can';
 import { downloadBlob } from '@/lib/download';
-import { formatDateOnly, formatNumber } from '@/lib/format';
+import { formatDateOnly, formatNumber, formatShort } from '@/lib/format';
 import { reportKeys, useReport } from './api';
 import type { Report } from './types';
 
@@ -73,12 +73,15 @@ export function ReportDetail({ id }: { id: string }) {
         <>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {(Object.keys(KPI_CATALOG) as KpiCode[]).map((code) => (
-              <li key={code} className="rounded-panel border-rule bg-paper-2 border px-4 py-3">
-                <span className="text-label text-muted block font-mono uppercase">
-                  {KPI_CATALOG[code].label}
-                </span>
-                <span className="text-ink font-mono font-medium">
-                  {formatNumber(r.result!.kpis[code] ?? 0)}
+              <li key={code} className="rounded-panel bg-paper-2 flex flex-col-reverse px-4 py-4">
+                <span className="text-label text-muted mt-1 block">{KPI_CATALOG[code].label}</span>
+                <span
+                  title={formatNumber(r.result!.kpis[code] ?? 0)}
+                  className="text-ink font-display text-2xl font-medium tracking-tight whitespace-nowrap"
+                >
+                  {KPI_CATALOG[code].format === 'currency'
+                    ? formatShort(r.result!.kpis[code] ?? 0)
+                    : formatNumber(r.result!.kpis[code] ?? 0)}
                   {UNIT[KPI_CATALOG[code].format] && (
                     <span className="text-muted ml-1 text-sm">{UNIT[KPI_CATALOG[code].format]}</span>
                   )}

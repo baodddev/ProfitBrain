@@ -28,7 +28,7 @@ export function Field({ label, htmlFor, error, hint, required, children }: Field
           {error}
         </p>
       ) : (
-        hint && <p className="text-muted text-xs">{hint}</p>
+        hint && <p className="text-muted text-label">{hint}</p>
       )}
     </div>
   );

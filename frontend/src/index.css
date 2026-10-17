@@ -8,8 +8,7 @@
   }
   body {
     @apply bg-paper text-ink-2 font-sans antialiased;
-  }
-  .font-mono {
+    /* Số thẳng cột ở mọi nơi: app chủ yếu là bảng số liệu */
     font-variant-numeric: tabular-nums;
   }
   ::selection {

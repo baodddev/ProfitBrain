@@ -32,7 +32,7 @@ export function ChatPanel({ sessionId }: { sessionId: string }) {
   const list = messages.data ?? [];
 
   return (
-    <section className="rounded-panel border-rule bg-paper-2 flex min-h-[60vh] flex-col border">
+    <section className="rounded-panel bg-paper-2 flex min-h-[60vh] flex-col">
       <ol className="flex-1 space-y-4 overflow-y-auto px-5 py-5" aria-live="polite">
         {messages.isPending && <Spinner />}
         {messages.isError && (
@@ -79,7 +79,7 @@ export function ChatPanel({ sessionId }: { sessionId: string }) {
         )}
       </ol>
 
-      <form onSubmit={submit} className="border-rule space-y-2 border-t px-5 py-4">
+      <form onSubmit={submit} className="bg-paper-3/50 space-y-2 px-5 py-4">
         {chat.error && (
           <p role="alert" className="text-danger text-sm">
             {chat.error}
@@ -160,7 +160,10 @@ function Answer({
         <details>
           <summary className="text-muted cursor-pointer text-sm">Xem SQL</summary>
           {sql.map((q, k) => (
-            <pre key={k} className="bg-paper-3 text-ink-2 mt-2 overflow-x-auto rounded p-3 font-mono text-xs">
+            <pre
+              key={k}
+              className="bg-paper-3 text-ink-2 rounded-control mt-2 overflow-x-auto p-3 font-mono text-[13px]"
+            >
               {q}
             </pre>
           ))}

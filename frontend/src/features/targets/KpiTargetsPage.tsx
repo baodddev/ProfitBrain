@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
 import { useDatasetOptions } from '@/features/dashboard/api';
 import { KPI_CATALOG } from '@/features/dashboard/kpiCatalog';
+import { formatShort } from '@/lib/format';
 import { TARGETABLE_KPIS, useKpiTargets, useSaveKpiTargets, type KpiTarget, type TargetableKpi } from './api';
 
 function thisMonth() {
@@ -31,8 +32,7 @@ export function KpiTargetsPage() {
     <>
       <PageHeader
         title="Mục tiêu KPI"
-        breadcrumb={['ProfitBrain', 'Mục tiêu KPI']}
-        description="Đặt mục tiêu tháng; mỗi giờ hệ thống so với tiến độ và gửi thông báo khi KPI đang chậm."
+        description="Đặt mục tiêu tháng; mỗi giờ hệ thống so với tiến độ và gửi thông báo khi KPI đang chậm. Để trống một ô để bỏ mục tiêu đó."
       />
       <Panel>
         <div className="space-y-5">
@@ -113,7 +113,8 @@ function TargetForm({ datasetId, month, saved }: { datasetId: string; month: str
             key={code}
             label={KPI_CATALOG[code].label}
             htmlFor={`target-${code}`}
-            hint="Để trống: không đặt mục tiêu"
+            // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
+            hint={Number(values[code]) > 0 ? `= ${formatShort(Number(values[code]))}` : undefined}
           >
             <Input
               id={`target-${code}`}

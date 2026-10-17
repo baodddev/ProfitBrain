@@ -29,11 +29,11 @@ export function Dialog({
         <RadixDialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'rounded-panel border-rule bg-paper-2 shadow-overlay data-[state=open]:animate-dialog-in motion-reduce:data-[state=open]:animate-fade-in fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col border focus:outline-none',
+            'rounded-panel bg-paper-2 shadow-overlay data-[state=open]:animate-dialog-in motion-reduce:data-[state=open]:animate-fade-in fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col focus:outline-none',
             size === 'lg' ? 'max-w-3xl' : 'max-w-md',
           )}
         >
-          <div className="border-rule flex items-start justify-between gap-4 border-b px-5 py-4">
+          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-2">
             <div className="min-w-0">
               <RadixDialog.Title className="font-display text-ink text-lg font-semibold tracking-tight">
                 {title}
@@ -53,7 +53,7 @@ export function Dialog({
           </div>
           <div className="min-h-0 overflow-y-auto px-5 py-5">{children}</div>
           {footer && (
-            <div className="border-rule bg-paper rounded-b-panel flex flex-wrap justify-end gap-2 border-t px-5 py-3">
+            <div className="bg-paper-3 rounded-b-panel flex flex-wrap justify-end gap-2 px-6 py-3">
               {footer}
             </div>
           )}

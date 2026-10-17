@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Preview chỉ dùng khi dev (MSW + dữ liệu mẫu) và ảnh chụp kiểm tra giao diện
+.taste-skill/

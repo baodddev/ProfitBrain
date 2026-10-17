@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDateOnly, formatDateTime, formatNumber } from './format';
+import { formatBytes, formatDateOnly, formatDateTime, formatNumber, formatShort } from './format';
 
 describe('formatNumber', () => {
   it('dùng dấu chấm ngăn nghìn, dấu phẩy thập phân', () => {
@@ -38,5 +38,15 @@ describe('formatBytes', () => {
     expect(formatBytes(512)).toBe('512 B');
     expect(formatBytes(1536)).toBe('1,5 KB');
     expect(formatBytes(50 * 1024 * 1024)).toBe('50 MB');
+  });
+});
+
+describe('formatShort', () => {
+  it('rút gọn theo tỷ, triệu; số nhỏ giữ nguyên', () => {
+    expect(formatShort(259_069_714_000)).toBe('259,07 tỷ');
+    expect(formatShort(15_512_000)).toBe('15,51 triệu');
+    expect(formatShort(-2_400_000_000)).toBe('-2,4 tỷ');
+    expect(formatShort(16_701)).toBe('16.701');
+    expect(formatShort(29.5)).toBe('29,5');
   });
 });

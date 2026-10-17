@@ -26,7 +26,7 @@ const OTHER = 'var(--color-series-other)';
 const NO_VALUE = '(Không có)';
 
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
-const axisTick = { fill: 'var(--color-muted)', fontSize: 12 };
+const axisTick = { fill: 'var(--color-muted)', fontSize: 13 };
 const tooltipStyle = {
   contentStyle: {
     background: 'var(--color-paper-2)',
@@ -83,9 +83,9 @@ function ChartPanel({
                   {rows.map((r) => (
                     <Tr key={label(r)}>
                       <Td>{label(r)}</Td>
-                      <Td className="text-right font-mono">{formatNumber(r.revenue)}</Td>
-                      <Td className="text-right font-mono">{formatNumber(r.grossProfit)}</Td>
-                      <Td className="text-right font-mono">{formatNumber(r.orders)}</Td>
+                      <Td className="text-right tabular-nums">{formatNumber(r.revenue)}</Td>
+                      <Td className="text-right tabular-nums">{formatNumber(r.grossProfit)}</Td>
+                      <Td className="text-right tabular-nums">{formatNumber(r.orders)}</Td>
                     </Tr>
                   ))}
                 </TBody>
@@ -108,6 +108,7 @@ export function RevenueTrendChart({ rows, status }: { rows: MetricRow[]; status:
             dataKey="key"
             tick={axisTick}
             tickLine={false}
+            minTickGap={12}
             axisLine={{ stroke: 'var(--color-rule-2)' }}
           />
           <YAxis
@@ -169,7 +170,10 @@ export function RevenueBarChart({
                 tick={axisTick}
                 tickLine={false}
                 axisLine={false}
-                width={140}
+                width={168}
+                interval={0}
+                // Tên sản phẩm dài: cắt một dòng thay vì xuống dòng chồng lên thanh bên cạnh
+                tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)}
               />
             </>
           ) : (

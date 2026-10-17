@@ -4,7 +4,7 @@ import { Spinner } from './Spinner';
 
 const variants = {
   primary: 'bg-accent text-accent-ink hover:bg-accent-strong',
-  secondary: 'border border-rule-2 bg-paper-2 text-ink hover:border-muted/50 hover:bg-paper-3',
+  secondary: 'bg-paper-3 text-ink hover:bg-rule',
   danger: 'bg-danger text-accent-ink hover:bg-danger-strong',
   ghost: 'text-ink-2 hover:bg-paper-3 hover:text-ink',
 } as const;

@@ -33,7 +33,6 @@ export function ReportsPage() {
     <>
       <PageHeader
         title="Báo cáo"
-        breadcrumb={['ProfitBrain', 'Báo cáo']}
         description="Báo cáo kinh doanh do AI Agent tổng hợp, kèm nhận xét và đề xuất; tải về PDF hoặc Excel."
       />
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -62,7 +61,7 @@ export function ReportsPage() {
                       }
                     >
                       <span className="block truncate font-medium">{r.datasetName}</span>
-                      <span className="text-muted flex items-center justify-between gap-2 text-xs">
+                      <span className="text-muted text-label flex items-center justify-between gap-2">
                         {formatDateOnly(r.from)} – {formatDateOnly(r.to)}
                         <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
                       </span>

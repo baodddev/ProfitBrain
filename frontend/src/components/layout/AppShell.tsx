@@ -4,7 +4,6 @@ import { NavLink, Outlet } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
 import { useAuth } from '@/auth/authContext';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FullPageMessage, FullPageSpinner } from '@/components/ui/FullPage';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -14,17 +13,14 @@ import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { cn } from '@/lib/cn';
 import { visibleNav } from './nav';
 
-/** Mục đang chọn: vạch cobalt bên trái, không tô nền. */
+/** Mục đang chọn: tô một bậc nền sáng hơn, biểu tượng cobalt. */
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'relative flex items-center gap-3 rounded-control px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
-    'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent before:opacity-0',
-    isActive ? 'font-medium text-ink before:opacity-100' : 'text-ink-2 hover:bg-paper-3 hover:text-ink',
+    'flex items-center gap-3 rounded-control px-3 py-2.5 text-[15px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
+    isActive
+      ? 'bg-paper-3 font-medium text-ink [&_svg]:text-accent'
+      : 'text-ink-2 hover:bg-paper-3 hover:text-ink',
   );
-
-function SectionLabel({ children }: { children: string }) {
-  return <p className="text-label text-muted px-3 pb-1.5 font-mono uppercase">{children}</p>;
-}
 
 export function AppShell() {
   const me = useMe();
@@ -46,9 +42,9 @@ export function AppShell() {
   const handleSignOut = () => signOut().catch(() => toast.error('Không đăng xuất được. Vui lòng thử lại.'));
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-dvh md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
       {/* Thanh trên cùng chỉ có ở mobile */}
-      <div className="theme-graphite border-rule bg-paper-2 text-ink-2 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 md:hidden">
+      <div className="theme-graphite bg-paper-2 text-ink-2 sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:hidden">
         <Wordmark />
         <div className="-mr-2 flex items-center gap-1">
           <NotificationBell />
@@ -67,7 +63,7 @@ export function AppShell() {
 
       <aside
         className={cn(
-          'theme-graphite border-rule bg-paper-2 text-ink-2 flex-col border-b md:sticky md:top-0 md:flex md:h-screen md:border-r md:border-b-0',
+          'theme-graphite bg-paper-2 text-ink-2 flex-col md:sticky md:top-0 md:flex md:h-dvh',
           menuOpen ? 'flex' : 'hidden',
         )}
       >
@@ -79,17 +75,13 @@ export function AppShell() {
           </div>
         </div>
 
-        <div className="border-rule mx-3 mt-3 border-b px-3 pb-4 md:mt-1">
-          <p className="text-label text-muted font-mono uppercase">Tổ chức</p>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="text-ink truncate text-sm font-medium">{me.data.tenant.name}</span>
-            <Badge tone="info">{me.data.tenant.plan}</Badge>
-          </div>
+        <div className="bg-paper-3 rounded-control mx-3 mt-3 px-3 py-3 md:mt-2">
+          <p className="text-ink truncate text-sm font-medium">{me.data.tenant.name}</p>
+          <p className="text-muted text-label">Gói {me.data.tenant.plan}</p>
         </div>
 
         {nav.length > 0 && (
-          <nav aria-label="Điều hướng chính" className="px-3 pt-5">
-            <SectionLabel>Không gian làm việc</SectionLabel>
+          <nav aria-label="Điều hướng chính" className="px-3 pt-6">
             <div className="flex flex-col gap-0.5">
               {nav.map((item) => (
                 <NavLink key={item.to} to={item.to} onClick={closeMenu} className={navLinkClass}>
@@ -101,8 +93,7 @@ export function AppShell() {
           </nav>
         )}
 
-        <div className="border-rule mt-6 border-t px-3 py-4 md:mt-auto">
-          <SectionLabel>Tài khoản</SectionLabel>
+        <div className="mt-8 px-3 py-4 md:mt-auto">
           <div className="flex flex-col gap-0.5">
             <NavLink to="/me/profile" onClick={closeMenu} className={navLinkClass}>
               <span className="truncate">{me.data.fullName}</span>
@@ -111,7 +102,7 @@ export function AppShell() {
               Phiên đăng nhập
             </NavLink>
           </div>
-          <p className="text-muted mt-2 truncate px-3 font-mono text-xs">{me.data.email}</p>
+          <p className="text-muted text-label mt-2 truncate px-3">{me.data.email}</p>
           <Button
             variant="ghost"
             size="sm"
@@ -125,7 +116,7 @@ export function AppShell() {
       </aside>
 
       <main className="min-w-0 px-4 py-8 sm:px-6 md:px-10 md:py-12">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

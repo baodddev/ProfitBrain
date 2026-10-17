@@ -10,10 +10,10 @@ export function AppToaster() {
       position="top-right"
       toastOptions={{
         classNames: {
-          toast: 'rounded-panel! border-rule! bg-paper-2! text-ink! font-sans! shadow-overlay!',
+          toast: 'rounded-panel! border-0! bg-paper-2! text-ink! font-sans! shadow-overlay!',
           description: 'text-muted!',
           success: '[&_[data-icon]]:text-success!',
-          error: 'border-danger/30! [&_[data-icon]]:text-danger!',
+          error: '[&_[data-icon]]:text-danger!',
         },
       }}
     />

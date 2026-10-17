@@ -12,7 +12,7 @@ export function Pagination({ page, pageSize, totalCount, onPageChange }: Paginat
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   return (
     <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-muted font-mono text-xs">
+      <span className="text-muted text-label">
         Trang {page}/{totalPages} · {formatNumber(totalCount)} mục
       </span>
       <div className="flex gap-2">

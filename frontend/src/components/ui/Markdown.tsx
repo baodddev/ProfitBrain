@@ -11,8 +11,9 @@ const components: Components = {
 };
 
 // Không có plugin typography: định dạng tối thiểu cho Markdown của agent (tiêu đề, danh sách, bảng).
+// taste-skill-ignore: font-mono chỉ áp cho <code> (mã thật)
 const markdownClass =
-  'text-ink space-y-2 text-sm leading-relaxed [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_table]:text-left [&_td]:pr-4 [&_th]:pr-4 [&_code]:font-mono';
+  'text-ink max-w-[72ch] space-y-3 text-base leading-relaxed [&_h2]:font-display [&_h2]:text-lg [&_h2]:pt-2 [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_table]:text-left [&_td]:pr-4 [&_th]:pr-4 [&_code]:font-mono';
 
 /** Markdown do AI Agent viết: không render HTML thô, không tải ảnh, link mở tab mới. */
 export function Markdown({ children, className }: { children: string; className?: string }) {

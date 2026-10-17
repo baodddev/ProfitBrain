@@ -32,7 +32,6 @@ export function ProfilePage() {
   return (
     <div className="max-w-4xl">
       <PageHeader
-        breadcrumb={['Tài khoản', 'Hồ sơ']}
         title="Hồ sơ"
         stats={
           me
@@ -59,8 +58,8 @@ function ProfileContent({ me }: { me: Me }) {
         <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
           {PERMISSION_GROUPS.map((group) => (
             <div key={group.title}>
-              <h3 className="text-label text-muted mb-2 font-mono uppercase">{group.title}</h3>
-              <ul className="divide-rule divide-y">
+              <h3 className="text-ink mb-2 font-semibold">{group.title}</h3>
+              <ul className="space-y-1">
                 {group.items.map((item) => (
                   <PermissionRow
                     key={item.code}
@@ -83,11 +82,11 @@ function IdentityCard({ me }: { me: Me }) {
   return (
     <section
       aria-label="Thông tin tài khoản"
-      className="rounded-panel border-rule bg-paper-2 grid gap-5 border p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
+      className="rounded-panel bg-paper-2 grid gap-5 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
     >
       <span
         aria-hidden
-        className="rounded-panel border-accent/25 bg-accent-wash text-accent-strong font-display grid size-16 place-items-center border text-2xl font-semibold"
+        className="rounded-panel bg-accent-wash text-accent-strong font-display grid size-16 place-items-center text-2xl font-semibold"
       >
         {initialsOf(me.fullName)}
       </span>
@@ -95,12 +94,11 @@ function IdentityCard({ me }: { me: Me }) {
         <p className="font-display text-ink text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
           {me.fullName}
         </p>
-        <p className="text-muted mt-0.5 font-mono text-[13px] [overflow-wrap:anywhere]">{me.email}</p>
+        <p className="text-muted mt-0.5 text-sm [overflow-wrap:anywhere]">{me.email}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <span className="text-ink-2 flex items-center gap-2">
             {me.tenant.name} <Badge tone="info">{me.tenant.plan}</Badge>
           </span>
-          <span aria-hidden className="bg-rule-2 hidden h-4 w-px sm:block" />
           <span className="flex flex-wrap gap-1.5">
             {me.roles.map((r) => (
               <Badge key={r}>{r}</Badge>
@@ -129,7 +127,7 @@ function PermissionRow({ label, code, granted }: { label: string; code: string; 
           {label}
           <span className="sr-only">{granted ? ' — được cấp' : ' — không được cấp'}</span>
         </p>
-        <p className="text-muted font-mono text-[11px]">{code}</p>
+        <p className="text-muted text-label">{code}</p>
       </div>
     </li>
   );

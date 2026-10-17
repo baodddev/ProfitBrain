@@ -20,7 +20,7 @@ import type { AgentChartSpec } from './types';
 const SERIES = [1, 2, 3, 4, 5].map((i) => `var(--color-series-${i})`);
 const OTHER = 'var(--color-series-other)';
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
-const axisTick = { fill: 'var(--color-muted)', fontSize: 12 };
+const axisTick = { fill: 'var(--color-muted)', fontSize: 13 };
 const tooltipStyle = {
   contentStyle: {
     background: 'var(--color-paper-2)',
@@ -38,7 +38,7 @@ const tooltipStyle = {
 export function AgentChart({ spec }: { spec: AgentChartSpec }) {
   const rows = spec.data.map((r) => ({ name: String(r[spec.x] ?? ''), value: Number(r[spec.y]) || 0 }));
   return (
-    <figure className="rounded-panel border-rule bg-paper mt-3 border p-4">
+    <figure className="rounded-panel bg-paper mt-3 p-4">
       {spec.title && <figcaption className="text-ink text-sm font-semibold">{spec.title}</figcaption>}
       {rows.length > 0 && <div className="mt-2 h-56">{chart(spec.type, rows, spec.y)}</div>}
       <details className="mt-2">
@@ -55,7 +55,7 @@ export function AgentChart({ spec }: { spec: AgentChartSpec }) {
               {rows.map((r, i) => (
                 <Tr key={i}>
                   <Td>{r.name}</Td>
-                  <Td className="text-right font-mono">{formatNumber(r.value)}</Td>
+                  <Td className="text-right tabular-nums">{formatNumber(r.value)}</Td>
                 </Tr>
               ))}
             </TBody>
@@ -90,7 +90,13 @@ function chart(type: AgentChartSpec['type'], rows: { name: string; value: number
             ))}
           </Pie>
           <Tooltip {...tooltipStyle} />
-          <Legend verticalAlign="middle" align="right" layout="vertical" iconType="circle" />
+          <Legend
+            verticalAlign="middle"
+            align="right"
+            layout="vertical"
+            iconType="circle"
+            formatter={(name: string) => <span className="text-ink-2 text-sm">{name}</span>}
+          />
         </PieChart>
       </ResponsiveContainer>
     );
@@ -99,7 +105,13 @@ function chart(type: AgentChartSpec['type'], rows: { name: string; value: number
   const axes = (
     <>
       <CartesianGrid stroke="var(--color-rule)" vertical={false} />
-      <XAxis dataKey="name" tick={axisTick} tickLine={false} axisLine={{ stroke: 'var(--color-rule-2)' }} />
+      <XAxis
+        dataKey="name"
+        tick={axisTick}
+        tickLine={false}
+        axisLine={{ stroke: 'var(--color-rule-2)' }}
+        minTickGap={12}
+      />
       <YAxis
         tick={axisTick}
         tickLine={false}

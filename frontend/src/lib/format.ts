@@ -12,6 +12,14 @@ const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
 
 export const formatNumber = (v: number | null | undefined) => (v == null ? '—' : numberFormat.format(v));
 
+/** Số lớn đọc nhanh: "259,07 tỷ", "15,51 triệu"; dưới một triệu như `formatNumber`. */
+export function formatShort(v: number): string {
+  const abs = Math.abs(v);
+  if (abs >= 1e9) return `${numberFormat.format(v / 1e9)} tỷ`;
+  if (abs >= 1e6) return `${numberFormat.format(v / 1e6)} triệu`;
+  return numberFormat.format(v);
+}
+
 /** DateOnly của API ("2026-03-05") → "05/03/2026". Không đi qua Date để khỏi lệch ngày theo múi giờ. */
 export function formatDateOnly(v: string | null | undefined): string {
   if (!v) return '—';
