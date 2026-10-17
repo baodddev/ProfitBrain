@@ -309,7 +309,6 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` mục 9 "S
 
 - Pool kết nối của agent (15) là điểm nghẽn đầu tiên khi có trên 15 câu hỏi đồng thời: p95 cao gấp khoảng 7 lần trung vị. Cần nới pool phía agent hoặc giới hạn số câu đồng thời ở backend khi tải thật lớn hơn.
 - Quota chưa tính token của `/report` (agent không trả `usage` ở `/report`); một hạn mức cho mọi tenant, chưa theo gói.
-- Chưa có trang FE xem audit log.
 
 ### Để lại
 
@@ -318,7 +317,7 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` mục 9 "S
 | MFA, đăng nhập ngoài (Google/Microsoft) | Spec ghi là tuỳ chọn |
 | Rate limit `/connect/token` và trang login ở Identity, forgot/reset password, SMTP | Thuộc Identity |
 | `CleanupJob` dọn blob mồ côi, partition `fact_sales` | Load test 20 phiên chưa cho thấy cần partition |
-| FE-7 (Playwright, a11y, CSP, lazy route), trang audit log | Plan riêng |
+| ~~FE-7, trang audit log~~ | Xong ở FE-7 (`frontend/PROGRESS.md`) |
 
 ---
 

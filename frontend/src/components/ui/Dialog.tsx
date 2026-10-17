@@ -1,6 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 interface DialogProps {
@@ -22,12 +22,21 @@ export function Dialog({
   children,
   footer,
 }: DialogProps) {
+  // Không dùng RadixDialog.Trigger (mở bằng state) nên Radix không biết trả focus về đâu khi đóng: tự nhớ.
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="bg-scrim data-[state=open]:animate-fade-in fixed inset-0 z-40" />
         <RadixDialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus();
+          }}
           className={cn(
             'rounded-panel bg-paper-2 shadow-overlay data-[state=open]:animate-dialog-in motion-reduce:data-[state=open]:animate-fade-in fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col focus:outline-none',
             size === 'lg' ? 'max-w-3xl' : 'max-w-md',

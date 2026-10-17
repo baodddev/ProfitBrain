@@ -16,8 +16,20 @@ SPA React + Tailwind cho ProfitBrain. Kế hoạch và quyết định: [`fronte
 | `npm run dev`                                          | Dev server                            |
 | `npm run test` / `npm run test:watch`                  | Vitest (MSW giả lập API)              |
 | `npm run typecheck` · `npm run lint` · `npm run build` | Kiểm tra kiểu, lint, build production |
+| `npm run e2e`                                          | Playwright + axe với backend thật     |
 
 Biến môi trường nằm trong `.env.development` (chỉ là URL, không có secret).
+
+## E2E (Playwright)
+
+`npm run e2e` chạy `e2e/` trên bản build + `vite preview` (cổng 5173, có CSP như nginx) với backend thật:
+
+1. Backend đang chạy: `docker compose up -d`, Identity, Api, **Worker** (import cần Worker).
+2. Cổng 5173 phải trống (tắt `npm run dev`): Identity chỉ chấp nhận redirect về `http://localhost:5173/callback`.
+3. Mật khẩu admin lấy từ `Seed__AdminPassword` trong `backend/.env` (hoặc `ADMIN_PASSWORD`). Dùng Chrome đã cài; đặt
+   `PW_CHANNEL=chromium` sau khi `npx playwright install chromium` nếu máy không có Chrome.
+
+Mỗi lần chạy tạo một dataset `E2E <thời gian>` trong tổ chức demo.
 
 ## Triển khai (image nginx)
 

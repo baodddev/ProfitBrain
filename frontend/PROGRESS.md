@@ -2,7 +2,7 @@
 
 > File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`frontend-plan.md`](frontend-plan.md) (kế hoạch chi tiết) và [`README.md`](README.md) (cách chạy).
 >
-> Cập nhật lần cuối: 2026-10-17 (giao diện Cobalt v2, FE-3, FE-2)
+> Cập nhật lần cuối: 2026-10-17 (giao diện Cobalt v2, FE-3, FE-2, FE-7)
 
 ## Tổng quan
 
@@ -14,7 +14,7 @@
 | **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt**   |
 | **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                     | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt**  |
 | **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)            | Sprint 5 ✅    | ✅ Code xong (123 test), **chưa xem bằng trình duyệt**  |
-| FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF            | Sprint 6       | ⏳ Chưa bắt đầu                                         |
+| **FE-7** | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF            | Sprint 6 ✅    | ✅ Code xong (197 test, e2e 3/3 với backend thật), **chờ review** |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
 
@@ -95,7 +95,6 @@
 ### Vấn đề đã biết
 
 - Kiểu Node lọt vào code app qua `/// <reference types="node" />` trong `src/api/client.test.ts`.
-- A11y: thông báo lỗi của field chưa nối `aria-describedby`, chưa có vùng `aria-live` (FE-7).
 - `pendingCallbacks` (chống StrictMode) giữ đối tượng `User` trong bộ nhớ sau khi callback xong.
 - Kiểm tra `/callback` trong `safeReturnTo` phân biệt hoa thường (`/Callback` lọt qua).
 
@@ -158,9 +157,31 @@ Theo `frontend-plan.md` Task 12–16, đối chiếu lại với DTO backend (kh
 
 ---
 
+## Sprint FE-7: chi tiết
+
+Theo `frontend-plan.md` mục C.4, plan `docs/superpowers/plans/2026-10-17-fe7-hardening.md`.
+
+- **Hiệu năng:** `DashboardPage`, `AnalysisPage`, `ReportsPage` nạp lazy (`src/app/lazyPages.tsx`). JS ban đầu **720 kB / 220 kB gzip** (mục tiêu < 250 kB gzip); phần còn lại là react-dom, react-router, zod, oidc, react-hook-form mà mọi trang đều cần. `build.chunkSizeWarningLimit` = 750. Route `/` có `errorElement` "Không tải được trang" + "Tải lại trang" (tab cũ xin chunk đã bị xoá sau deploy).
+- **A11y:** `Field` gắn `aria-describedby` (lỗi hoặc gợi ý) và `aria-invalid` lên ô nhập. `Dialog` tự nhớ phần tử đã mở nó và trả focus khi đóng (Radix không có `Trigger` thì để focus rơi về `body` — lỗi này do e2e tìm ra). axe (WCAG 2 A/AA) trên 8 trang chính: không có lỗi serious/critical.
+- **Bảo mật:** CSP `script-src 'self'`, `connect-src` chỉ API/Identity, `frame-ancestors 'none'` (`csp.ts` cho `vite preview`, `nginx/default.conf.template` cho image). Script giao diện sáng/tối chuyển ra `public/theme-init.js`; font Inter/Space Grotesk tự host qua `@fontsource` (có subset tiếng Việt). Image `Dockerfile` (node build → nginx 1.27): `index.html` không cache, `/assets` cache lâu, `nosniff`, `Referrer-Policy`.
+- **Nhật ký** (`/admin/audit`, `audit.read`, mục nav cuối): thời gian, người dùng ("Người dùng đã xoá" khi null), hoạt động ("Hỏi AI"), câu hỏi, "Xem SQL"; phân trang trên URL.
+- Lỗi 5xx hiện mã tra cứu từ `traceId` hoặc header `X-Correlation-ID` (cả upload qua XHR).
+- **E2E** (`npm run e2e`, `e2e/`): đăng nhập PKCE qua trang Identity → tạo dataset → upload CSV mẫu → xác nhận ghép cột → "Đã nhập 30 dòng" → Tổng quan có dữ liệu; không có token trong `localStorage`/`sessionStorage`; không có vi phạm CSP. Thêm axe 8 trang và kiểm tra focus sau khi đóng dialog bằng Esc.
+
+### Đã kiểm chứng (2026-10-17)
+
+- `npm run test` 197/197, `typecheck`, `lint`, `build` sạch.
+- `npm run e2e`: **3/3 pass** với compose + Identity + Api + Worker thật (Chrome). Luồng này cũng phủ các bước 1–3 của Checkpoint FE-1 và luồng chính của Checkpoint FE-3.
+- `vite preview` và image nginx (`docker run`) trả đúng header CSP; route lạ trả `index.html`, asset thiếu trả 404.
+
+### Chưa làm (có chủ đích)
+
+- BFF, MFA/đăng nhập Google/Microsoft, OpenTelemetry web: backend chưa có.
+- E2E chưa chạy trong CI (cần cả stack backend); vẫn là bộ chạy tay.
+
 ## Bắt đầu lại ở phiên sau
 
 1. Đọc file này và `frontend-plan.md` (Phần A, rồi sprint kế tiếp ở Phần B).
 2. Hỏi người dùng đã kiểm chứng thủ công, review và commit FE-1 chưa.
 3. Chạy backend (xem `backend/PROGRESS.md`: Identity trước, rồi Api), rồi `npm install` và `npm run dev` trong `frontend/`.
-4. `npm run test && npm run typecheck && npm run lint && npm run build`. FE-1 → FE-6 đã code xong; việc còn lại là kiểm chứng thủ công với backend thật (checkpoint của từng sprint) và FE-7 (hardening).
+4. `npm run test && npm run typecheck && npm run lint && npm run build`. FE-1 → FE-7 đã code xong; `npm run e2e` (cần stack backend) phủ luồng nhập dữ liệu. Việc còn lại là các checkpoint thủ công chưa có e2e (renew token, đăng xuất, mời thành viên qua email, báo cáo, chat).
