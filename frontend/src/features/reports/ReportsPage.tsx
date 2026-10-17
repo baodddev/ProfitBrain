@@ -99,12 +99,14 @@ function NewReportForm() {
   const [region, setRegion] = useState('');
   const datasetId = picked || usable[0]?.id || '';
   const regions = useBreakdown(datasetId && from && to ? { datasetId, from, to } : null, 'region');
+  // Đổi dataset/kỳ mà khu vực đã chọn không còn trong danh sách thì coi như "Tất cả", đúng như ô chọn đang hiện.
+  const effectiveRegion = regions.data?.some((r) => r.key === region) ? region : '';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!datasetId) return;
     create.mutate(
-      { datasetId, from, to, region: region || undefined },
+      { datasetId, from, to, region: effectiveRegion || undefined },
       { onSuccess: ({ id }) => void navigate(`/reports/${id}`) },
     );
   };
@@ -134,7 +136,7 @@ function NewReportForm() {
       </div>
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-muted">Khu vực</span>
-        <Select value={region} onChange={(e) => setRegion(e.target.value)}>
+        <Select value={effectiveRegion} onChange={(e) => setRegion(e.target.value)}>
           <option value="">Tất cả</option>
           {(regions.data ?? [])
             .filter((r) => r.key)

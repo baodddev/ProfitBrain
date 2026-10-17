@@ -106,6 +106,38 @@ describe('ReportsPage', () => {
     expect(screen.getByText('Doanh thu')).toBeInTheDocument();
   });
 
+  it('drops a picked region that the new period no longer has', async () => {
+    mockBase();
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.get(`${API}/metrics/breakdown`, ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get('from')?.startsWith('2020')
+            ? []
+            : [{ key: 'Miền Bắc', revenue: 1, grossProfit: 1, orders: 1 }],
+        ),
+      ),
+      http.post(`${API}/reports`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 'r1' }, { status: 202 });
+      }),
+      http.get(`${API}/reports/r1`, () => HttpResponse.json(report())),
+    );
+    renderApp(null, { routes, route: '/reports' });
+
+    const region = await screen.findByLabelText('Khu vực');
+    await screen.findByRole('option', { name: 'Miền Bắc' });
+    await userEvent.selectOptions(region, 'Miền Bắc');
+    const from = screen.getByLabelText('Từ ngày');
+    await userEvent.clear(from);
+    await userEvent.type(from, '2020-01-01');
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Miền Bắc' })).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo báo cáo' }));
+
+    await waitFor(() => expect(body.from).toBe('2020-01-01'));
+    expect(body).not.toHaveProperty('region');
+  });
+
   it('downloads pdf', async () => {
     mockBase([report()]);
     let format = '';

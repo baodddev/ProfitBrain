@@ -68,7 +68,7 @@ internal sealed class AiAgentClient(HttpClient http, IOptions<AgentOptions> opti
             {
                 case HttpStatusCode.BadRequest:
                     logger.LogError("AI Agent từ chối request: {Body}", body);
-                    throw new InvalidOperationException("AI Agent từ chối request: " + body);
+                    throw new AgentRejectedException("AI Agent từ chối request: " + body);
                 case HttpStatusCode.Unauthorized:
                     logger.LogCritical("AI Agent từ chối X-API-Key, kiểm tra Agent:ApiKey / AGENT_API_KEY");
                     throw new ServiceUnavailableException(Unavailable);

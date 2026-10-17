@@ -17,6 +17,9 @@ public interface IAiAgentClient
     Task<bool> IsHealthyAsync(CancellationToken ct);
 }
 
+/// <summary>Agent trả 400 (body sai): lỗi lập trình, gọi lại không khác — không retry.</summary>
+public sealed class AgentRejectedException(string message) : InvalidOperationException(message);
+
 public sealed record AgentReportRequest(DateOnly From, DateOnly To, string? Region, AgentScope Scope);
 
 public sealed record AgentChatRequest(string Message, IReadOnlyList<AgentTurn> History, AgentScope Scope);

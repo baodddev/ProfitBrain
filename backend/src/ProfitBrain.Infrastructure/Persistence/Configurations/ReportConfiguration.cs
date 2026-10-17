@@ -22,6 +22,8 @@ internal sealed class ReportConfiguration : IEntityTypeConfiguration<Report>
         b.Property(r => r.XlsxKey).HasMaxLength(500);
         b.Property(r => r.Error).HasMaxLength(500);
         b.HasIndex(r => new { r.TenantId, r.CreatedAt });
+        // Consumer báo cáo chạy ngoài inbox: hai lần giao trùng chạy song song thì lần ghi sau bị từ chối, không ghi đè.
+        b.Property<uint>("xmin").IsRowVersion();
         b.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<Dataset>().WithMany().HasForeignKey(r => r.DatasetId).OnDelete(DeleteBehavior.Cascade);
     }

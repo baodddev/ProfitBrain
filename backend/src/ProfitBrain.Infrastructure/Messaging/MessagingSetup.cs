@@ -3,12 +3,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Infrastructure.Persistence;
+using ProfitBrain.Infrastructure.Reports;
 
 namespace ProfitBrain.Infrastructure.Messaging;
 
 public static class MessagingSetup
 {
     private static readonly int[] DefaultRetryIntervalsMs = [1_000, 5_000, 15_000];
+
+    private static readonly string ReportEndpoint =
+        KebabCaseEndpointNameFormatter.Instance.Consumer<ReportGenerationConsumer>();
 
     /// <summary>
     /// MassTransit + RabbitMQ + EF Outbox. Api chỉ publish; Worker truyền thêm consumer.
@@ -36,10 +40,13 @@ public static class MessagingSetup
                 o.UseBusOutbox();
             });
 
-            x.AddConfigureEndpointsCallback((context, _, endpoint) =>
+            x.AddConfigureEndpointsCallback((context, name, endpoint) =>
             {
-                endpoint.UseMessageRetry(r => r.Intervals(retry));
-                endpoint.UseEntityFrameworkOutbox<AppDbContext>(context);
+                endpoint.UseMessageRetry(r => r.Intervals(retry).Ignore<AgentRejectedException>());
+                // Consumer báo cáo chờ agent 5–30 giây: không bọc trong transaction outbox/inbox để khỏi giữ kết nối DB
+                // suốt thời gian đó; tự idempotent bằng trạng thái Pending + xmin của reports.
+                if (name != ReportEndpoint)
+                    endpoint.UseEntityFrameworkOutbox<AppDbContext>(context);
                 endpoint.UseConsumeFilter(typeof(TenantConsumeFilter<>), context);
             });
 

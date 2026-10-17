@@ -98,6 +98,43 @@ public class ReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await Admin.GetAsync($"/api/v1/reports/{id}/download?format=pdf")).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
+    /// <summary>Agent từ chối body (400) là lỗi tất định: gọi lại chỉ tốn thêm lượt LLM, nên fail ngay.</summary>
+    [DockerFact]
+    public async Task Agent_rejection_fails_without_retry()
+    {
+        var datasetId = await ReadyDatasetAsync();
+        factory.Agent.ScriptReport(datasetId, FakeAgent.Status(HttpStatusCode.BadRequest));
+
+        var id = await CreateAsync(datasetId);
+
+        await WaitForStatusAsync(id, "Failed");
+        factory.Agent.ReportCallsFor(datasetId).Should().Be(1);
+    }
+
+    /// <summary>Không giữ transaction DB mở trong lúc chờ agent (5–30 giây): nhiều báo cáo cùng lúc sẽ cạn pool kết nối.</summary>
+    [DockerFact]
+    public async Task No_open_transaction_while_waiting_for_agent()
+    {
+        var datasetId = await ReadyDatasetAsync();
+        var idleInTransaction = -1L;
+        factory.Agent.ScriptReport(datasetId, async ct =>
+        {
+            await using var connection = new Npgsql.NpgsqlConnection(factory.AdminConnectionString);
+            await connection.OpenAsync(ct);
+            await using var command = new Npgsql.NpgsqlCommand(
+                "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND state LIKE 'idle in transaction%'",
+                connection);
+            command.Parameters.AddWithValue("role", ApiFactory.AppRole);
+            idleInTransaction = (long)(await command.ExecuteScalarAsync(ct))!;
+            return await FakeAgent.Report(FakeAgent.SampleReport)(ct);
+        });
+
+        var id = await CreateAsync(datasetId);
+
+        await WaitForStatusAsync(id, "Completed");
+        idleInTransaction.Should().Be(0);
+    }
+
     [DockerFact]
     public async Task Redelivered_request_does_not_regenerate()
     {
