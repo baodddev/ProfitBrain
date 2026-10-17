@@ -6,6 +6,7 @@ using ProfitBrain.Api.Authorization;
 using ProfitBrain.Api.Endpoints;
 using ProfitBrain.Api.Middleware;
 using ProfitBrain.Api.OpenApi;
+using ProfitBrain.Api.RateLimiting;
 using ProfitBrain.Api.Services;
 using ProfitBrain.Application;
 using ProfitBrain.Application.Abstractions;
@@ -56,6 +57,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
     .AllowAnyMethod()
     .WithExposedHeaders(RequestContextLoggingMiddleware.HeaderName)));
 
+builder.Services.AddChatRateLimit(builder.Configuration);
+
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
@@ -87,6 +90,7 @@ app.UseCors();
 app.UseAuthentication();
 app.UseMiddleware<RequestContextLoggingMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter(); // sau xác thực: partition theo user
 
 if (app.Environment.IsDevelopment())
 {

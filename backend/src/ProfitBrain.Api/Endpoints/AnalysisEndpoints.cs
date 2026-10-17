@@ -2,6 +2,7 @@ using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Http.Features;
 using ProfitBrain.Api.Authorization;
+using ProfitBrain.Api.RateLimiting;
 using ProfitBrain.Application.Analysis;
 using ProfitBrain.Domain.Authorization;
 
@@ -42,6 +43,7 @@ internal static class AnalysisEndpoints
             sender.Send(new ListAnalysisMessagesQuery(id), ct));
 
         analysis.MapPost("/sessions/{id:guid}/messages", SendMessageAsync)
+            .RequireRateLimiting(ChatRateLimit.Policy)
             .WithSummary("Gửi câu hỏi; response là text/event-stream: step, token, chart, done{message_id,…}, error")
             .Produces(StatusCodes.Status200OK, contentType: "text/event-stream");
 
