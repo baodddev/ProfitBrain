@@ -13,7 +13,7 @@
 | FE-3     | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa         | Sprint 2 ✅    | ⏳ Chưa bắt đầu                                    |
 | **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt** |
 | **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                   | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt** |
-| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)          | Sprint 5 ✅    | ✅ Code xong (122 test), **chưa xem bằng trình duyệt** |
+| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)          | Sprint 5 ✅    | ✅ Code xong (123 test), **chưa xem bằng trình duyệt** |
 | FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF         | Sprint 6       | ⏳ Chưa bắt đầu                                    |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.

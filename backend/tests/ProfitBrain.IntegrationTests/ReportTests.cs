@@ -119,10 +119,13 @@ public class ReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var idleInTransaction = -1L;
         factory.Agent.ScriptReport(datasetId, async ct =>
         {
+            // Transaction ngắn của outbox delivery có thể idle vài ms; chỉ transaction treo qua lời gọi agent mới idle lâu.
+            await Task.Delay(1500, ct);
             await using var connection = new Npgsql.NpgsqlConnection(factory.AdminConnectionString);
             await connection.OpenAsync(ct);
             await using var command = new Npgsql.NpgsqlCommand(
-                "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND state LIKE 'idle in transaction%'",
+                "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND state LIKE 'idle in transaction%' " +
+                "AND state_change < now() - interval '1 second'",
                 connection);
             command.Parameters.AddWithValue("role", ApiFactory.AppRole);
             idleInTransaction = (long)(await command.ExecuteScalarAsync(ct))!;

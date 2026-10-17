@@ -12,7 +12,7 @@
 | **2**  | Upload dataset, Worker import, mapping schema                                                                                                     | ✅ Xong, đã kiểm chứng trên Docker (186/186 test pass, chạy thật E2E cả bằng image Worker); **chờ review** |
 | **3**  | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định | ✅ Xong (221/221 test pass, chạy thật trên docker-compose); **chờ review** |
 | **4**  | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ✅ Xong (254/254 test pass, chạy thật với agent trong docker-compose); **chờ review** |
-| **5**  | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ✅ Xong (293/293 test pass, chạy thật với agent trong docker-compose); **chờ review** |
+| **5**  | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ✅ Xong (295/295 test pass, chạy thật với agent trong docker-compose); **chờ review** |
 | 6      | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ⏳ Chưa bắt đầu |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
@@ -257,14 +257,15 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5.2
 
 ### Đã kiểm chứng (2026-10-17)
 
-- `dotnet build -c Release`: 0 warning. `dotnet test`: **293/293 pass** (Unit 179, Architecture 9, Integration 105).
+- `dotnet build -c Release`: 0 warning. `dotnet test`: **295/295 pass** (Unit 179, Architecture 9, Integration 107).
 - Chạy thật: compose + agent (LLM giả, cổng 8001 vì 8000 đang bận) + Identity + Api + Worker; token PKCE → `POST /reports` năm 2025 trên dataset "Ban le mau" → `Completed` sau vài giây, đủ 6 section, doanh thu 259.069.714.000 / 16.701 đơn; tải PDF (4 trang, tiếng Việt và 3 loại biểu đồ hiển thị đúng) và Excel; `GET /notifications?unread=true` có "Báo cáo đã sẵn sàng". Khi xem PDF phát hiện và đã sửa: tiêu đề section rơi một mình cuối trang; thứ tự cột phụ thuộc thứ tự key JSON (jsonb sắp lại key).
 - **Chưa** chạy với LLM thật (phần nhận xét đang là câu cố định của LLM giả) và **chưa** xem các trang mới bằng trình duyệt.
 
 ### Vấn đề đã biết
 
 - Worker thiếu `Agent__BaseUrl`/`Agent__ApiKey` thì không khởi động (fail fast, giống Api).
-- Consumer báo cáo giữ transaction của outbox trong lúc chờ agent (5–30 giây).
+- Image Docker của Worker (`aspnet:9.0-noble-chiseled-extra`) **chưa** được chạy thử tạo PDF: QuestPDF cần thư viện native Skia; lỗi thì đổi sang `aspnet:9.0-noble`.
+- Agent trả 400 (body sai) thì báo cáo `Failed` ngay, không retry. Endpoint báo cáo không dùng consumer outbox để không giữ transaction trong lúc chờ agent; chống ghi trùng bằng `xmin` + kiểm tra `Pending`.
 - Báo cáo của dataset đã xoá mềm vẫn xem/tải được (file nằm ngoài prefix dataset nên không bị dọn).
 - "Hôm nay" của job cảnh báo theo giờ máy Worker, chưa có múi giờ theo tenant.
 
