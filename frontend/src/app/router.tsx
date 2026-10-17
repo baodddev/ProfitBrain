@@ -1,19 +1,18 @@
 import type { RouteObject } from 'react-router';
 import { CallbackPage } from '@/auth/CallbackPage';
 import { RequireAuth } from '@/auth/RequireAuth';
+import { AnalysisPage, DashboardPage, ReportsPage } from '@/app/lazyPages';
 import { AppShell } from '@/components/layout/AppShell';
 import { HomeRedirect } from '@/components/layout/HomeRedirect';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
+import { RouteError } from '@/components/layout/RouteError';
 import { Permissions } from '@/auth/permissions';
-import { AnalysisPage } from '@/features/analysis/AnalysisPage';
-import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { DatasetDetailPage } from '@/features/datasets/DatasetDetailPage';
 import { DatasetsPage } from '@/features/datasets/DatasetsPage';
 import { ImportVersionPage } from '@/features/datasets/ImportVersionPage';
 import { ProfilePage } from '@/features/me/ProfilePage';
 import { RequirePermission } from '@/features/me/RequirePermission';
 import { SessionsPage } from '@/features/me/SessionsPage';
-import { ReportsPage } from '@/features/reports/ReportsPage';
 import { KpiTargetsPage } from '@/features/targets/KpiTargetsPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { RoleFormPage } from '@/features/roles/RoleFormPage';
@@ -29,6 +28,7 @@ export const appRoutes: RouteObject[] = [
         <AppShell />
       </RequireAuth>
     ),
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <HomeRedirect /> },
       {
