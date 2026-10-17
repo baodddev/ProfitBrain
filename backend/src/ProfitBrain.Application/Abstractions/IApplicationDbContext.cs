@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
+using ProfitBrain.Domain.Notifications;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
 
@@ -23,6 +24,7 @@ public interface IApplicationDbContext
     DbSet<CurrentSale> CurrentSales { get; }
     DbSet<AnalysisSession> AnalysisSessions { get; }
     DbSet<AnalysisMessage> AnalysisMessages { get; }
+    DbSet<Notification> Notifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
