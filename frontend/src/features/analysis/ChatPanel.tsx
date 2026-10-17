@@ -1,8 +1,8 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import Markdown, { type Components } from 'react-markdown';
 import { Button } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/Input';
+import { Markdown } from '@/components/ui/Markdown';
 import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/lib/cn';
 import { AgentChart } from './AgentChart';
@@ -11,19 +11,6 @@ import type { AnalysisMessage } from './types';
 import { useChat } from './useChat';
 
 const MAX_QUESTION = 2000;
-
-// Ảnh trong Markdown tự tải từ URL lạ: dữ liệu bị cài prompt injection có thể khiến LLM chèn ảnh để rò dữ liệu.
-const markdownComponents: Components = {
-  a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  ),
-};
-
-// Không có plugin typography: định dạng tối thiểu cho Markdown của agent (tiêu đề, danh sách, bảng).
-const markdownClass =
-  'text-ink space-y-2 text-sm leading-relaxed [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_table]:text-left [&_td]:pr-4 [&_th]:pr-4 [&_code]:font-mono';
 
 export function ChatPanel({ sessionId }: { sessionId: string }) {
   const messages = useMessages(sessionId);
@@ -165,11 +152,7 @@ function Answer({
   const vote = (value: 1 | -1) => feedback.mutate({ messageId: message.id, value });
   return (
     <article className="space-y-2">
-      <div className={markdownClass}>
-        <Markdown disallowedElements={['img']} unwrapDisallowed components={markdownComponents}>
-          {message.content}
-        </Markdown>
-      </div>
+      <Markdown>{message.content}</Markdown>
       {(message.artifacts?.charts ?? []).map((c, k) => (
         <AgentChart key={k} spec={c} />
       ))}

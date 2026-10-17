@@ -78,6 +78,15 @@ export async function apiStream(path: string, req: ApiRequest = {}): Promise<Res
   return res;
 }
 
+/** Tải file (vd. báo cáo PDF/Excel); tên file lấy từ `Content-Disposition` nếu có. */
+export async function apiBlob(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+  const headers = new Headers({ Accept: '*/*' });
+  const res = await withAuthRetry((token) => send(path, { headers }, token));
+  if (!res.ok) throw await toApiError(res);
+  const match = /filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') ?? '');
+  return { blob: await res.blob(), fileName: match?.[1] ?? null };
+}
+
 interface XhrResult {
   status: number;
   text: string;

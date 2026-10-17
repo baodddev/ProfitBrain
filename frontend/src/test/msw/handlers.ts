@@ -5,4 +5,7 @@ import { adminMe } from '../fixtures';
 export const API = 'https://api.test/api/v1';
 
 /** Mặc định người dùng là Admin; test nào cần vai trò khác thì server.use(...) ghi đè. */
-export const handlers: RequestHandler[] = [http.get(`${API}/me`, () => HttpResponse.json(adminMe))];
+export const handlers: RequestHandler[] = [
+  http.get(`${API}/me`, () => HttpResponse.json(adminMe)),
+  http.get(`${API}/notifications`, () => HttpResponse.json({ items: [], unreadCount: 0 })),
+];

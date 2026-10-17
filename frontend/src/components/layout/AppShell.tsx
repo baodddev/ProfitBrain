@@ -10,6 +10,7 @@ import { FullPageMessage, FullPageSpinner } from '@/components/ui/FullPage';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { useMe } from '@/features/me/api';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { cn } from '@/lib/cn';
 import { visibleNav } from './nav';
 
@@ -50,6 +51,7 @@ export function AppShell() {
       <div className="theme-graphite border-rule bg-paper-2 text-ink-2 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 md:hidden">
         <Wordmark />
         <div className="-mr-2 flex items-center gap-1">
+          <NotificationBell />
           <ThemeToggle />
           <button
             type="button"
@@ -71,7 +73,10 @@ export function AppShell() {
       >
         <div className="hidden h-14 items-center justify-between pr-3 pl-5 md:flex">
           <Wordmark />
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="border-rule mx-3 mt-3 border-b px-3 pb-4 md:mt-1">
