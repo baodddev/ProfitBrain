@@ -61,6 +61,16 @@ Không có secret nào trong `appsettings*.json`. Mọi secret nằm trong **`ba
 - Tên biến theo quy ước .NET: `ConnectionStrings__Postgres` tương ứng với `ConnectionStrings:Postgres`.
 - Production và staging không dùng `.env`: truyền biến môi trường cùng tên qua Key Vault/Vault/Docker secrets. `.dockerignore` đã loại `.env` khỏi image.
 
+### Quota, rate limit, tracing (Sprint 6)
+
+| Khoá | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `Quota:DailyTokensPerTenant` | 200000 | Token AI (input + output) mỗi tenant mỗi ngày (giờ VN); vượt thì chat trả 429. Đếm trong Redis (`ConnectionStrings:Redis`), không có Redis thì đếm trong bộ nhớ |
+| `RateLimiting:ChatPerMinute` | 10 | Số câu hỏi mỗi user mỗi phút |
+| `OpenTelemetry:OtlpEndpoint` | (trống) | Nơi nhận trace OTLP/HTTP. Dev: `http://localhost:5341/ingest/otlp/v1/traces` (Seq; xem ở http://localhost:5380) |
+
+Nhật ký "AI đã đọc dữ liệu gì": `GET /api/v1/audit-logs?action=analysis.query` (quyền `audit.read`). Load test: `loadtest/README.md`.
+
 ### Cấu hình phía React (`oidc-client-ts`)
 
 ```ts
@@ -129,4 +139,4 @@ dotnet ef migrations bundle -p src/ProfitBrain.Infrastructure -s src/ProfitBrain
 | Hạng mục | Sprint |
 |---|---|
 | Report, alert, notification | 5 |
-| MFA TOTP (bắt buộc cho Admin), Google/Microsoft, rate limit `/connect/token` + login, quota, audit log, OpenTelemetry, forgot/reset password, gửi email qua SMTP, Data Protection key ring dùng chung (khi chạy Identity nhiều pod), partition `fact_sales`, dọn blob mồ côi | 6 |
+| MFA TOTP (bắt buộc cho Admin), Google/Microsoft, rate limit `/connect/token` + login, forgot/reset password, gửi email qua SMTP, Data Protection key ring dùng chung (khi chạy Identity nhiều pod), partition `fact_sales`, dọn blob mồ côi | sau 6 |

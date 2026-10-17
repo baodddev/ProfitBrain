@@ -263,7 +263,7 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 
 **dashboards / dashboard_widgets** — hoãn; dashboard cố định (spec agent D5).
 
-**audit_logs** — `id, tenant_id, user_id, action, resource_type, resource_id, ip, metadata (jsonb), created_at`.
+**audit_logs** (Sprint 6) — `id, tenant_id, user_id, action, entity_type, entity_id, metadata (jsonb), created_at`; RLS. Action đầu tiên: `analysis.query` (metadata `{session_id, dataset_ids, question, sql}`). Chưa lưu IP.
 
 > Refresh token do OpenIddict quản lý trong `openiddict_tokens` — không cần bảng `refresh_tokens` riêng.
 
@@ -372,6 +372,12 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 | GET | `/notifications?unread=true` | 50 thông báo mới nhất + số chưa đọc |
 | PUT | `/notifications/{id}/read` | Đánh dấu đã đọc |
 | POST | `/notifications/read-all` | Đánh dấu đã đọc hết |
+
+**Audit**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/audit-logs?action=&page=&pageSize=` | Nhật ký của tổ chức, mới nhất trước (`audit.read`) |
 
 **Internal Data API** — đã bỏ (spec agent D1): agent đọc thẳng Postgres bằng role chỉ đọc.
 

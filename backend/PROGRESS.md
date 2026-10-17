@@ -13,7 +13,7 @@
 | **3**  | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định | ✅ Xong (221/221 test pass, chạy thật trên docker-compose); **chờ review** |
 | **4**  | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ✅ Xong (254/254 test pass, chạy thật với agent trong docker-compose); **chờ review** |
 | **5**  | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ✅ Xong (295/295 test pass, chạy thật với agent trong docker-compose); **chờ review** |
-| 6      | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ⏳ Chưa bắt đầu |
+| **6**  | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ✅ Xong (309/309 test pass, load test 20 phiên chạy thật); MFA/đăng nhập ngoài để lại; **chờ review** |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
 
@@ -71,6 +71,13 @@
 | 46  | `HttpClient` của agent: timeout **2 phút** (trước 30 giây) | `/report` mất tới ~30 giây; với chat timeout chỉ tính tới lúc có header, luồng SSE vẫn theo `StreamTimeout` |
 | 47  | PDF bằng **QuestPDF 2026.8.0** (`LicenseType.Community`, miễn phí khi doanh thu < 1 triệu USD), biểu đồ là **SVG tự vẽ** (`SvgChart`), font **Noto Sans** nhúng (OFL); Excel bằng ClosedXML | Không thêm thư viện vẽ biểu đồ; container Linux không có font tiếng Việt. Dùng thương mại lớn hơn ngưỡng thì phải mua giấy phép QuestPDF |
 | 48  | Không có header `Idempotency-Key` cho `POST /reports` | Mỗi lần bấm là một báo cáo mới, không hại dữ liệu |
+| 49  | Quota token AI là bộ đếm Redis `INCRBY` theo `tenant + ngày`, key hết hạn 48 giờ; "ngày" theo **UTC+7 cố định** | Rẻ, dùng chung giữa các pod Api. Việt Nam không có giờ mùa hè. `Retry-After` đếm tới 00:00 giờ VN |
+| 50  | Quota **fail-open**: Redis lỗi thì cho chat chạy (log Warning); không có Redis (dev, test) thì đếm trong bộ nhớ | Mất Redis không được làm hỏng tính năng chính. Cái giá: lúc Redis lỗi không chặn được tenant vượt hạn mức |
+| 51  | Quota là hạn mức **mềm**: kiểm tra trước khi gọi agent, cộng khi nhận `done` | Không biết trước số token của một câu. Các câu đang trả lời dở vẫn được cộng nên có thể vượt một chút |
+| 52  | Rate limit chat: fixed window 1 phút theo claim `sub`, `RateLimiting:ChatPerMinute` (mặc định 10), chỉ trên `POST …/messages` | Chặn spam LLM theo người, không ảnh hưởng các endpoint đọc |
+| 53  | Audit `analysis.query` ghi **cùng `SaveChanges`** với câu trả lời hoàn tất; câu Failed/Cancelled không ghi | Câu trả lời hoàn tất luôn có audit. Agent chỉ gửi `sql` trong event `done` |
+| 54  | `traceparent` sang agent do `AgentTraceHandler` gắn tường minh; telemetry Worker đăng ký trong `AddWorker` | Propagator mặc định của .NET nằm trong `SocketsHttpHandler`, bị bỏ qua khi thay primary handler (test); host Worker của test không chạy `Program.cs` |
+| 55  | OpenTelemetry **1.19.x** (plan ghi 1.12.0) | Exporter OTLP 1.12.0 có lỗ hổng (GHSA-4625-4j76-fww9, NU1902); 1.20.0 mới ra 2 ngày |
 
 **Câu hỏi còn mở** (mục 16 của thiết kế): hạ tầng (cloud hay on-prem). Đã chốt 2026-10-16: giao thức với agent là **REST + SSE**, agent viết bằng **Python** (spec agent). Đã chốt: nguồn dữ liệu Sprint 2 **chỉ upload file**.
 
@@ -273,17 +280,53 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5.2
 
 | Hạng mục | Sprint |
 | --- | --- |
-| Quota token theo tenant, rate limit chat, audit `analysis.query`, `traceparent` sang agent, load test | 6 |
-| Job dọn file/blob mồ côi (`CleanupJob`) | 6 |
+| Quota token theo tenant, rate limit chat, audit `analysis.query`, `traceparent` sang agent, load test | 6 ✅ |
+| Job dọn file/blob mồ côi (`CleanupJob`) | sau Sprint 6 |
+
+---
+
+## Sprint 6: chi tiết
+
+Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` mục 9 "Sprint 6"; plan: `docs/superpowers/plans/2026-10-17-sprint6-hardening.md`.
+
+### Đã làm
+
+- **Quota token AI** (`ITokenQuota`: `RedisTokenQuota` / `InMemoryTokenQuota`, `QuotaDay`, `Quota:DailyTokensPerTenant` mặc định 200.000): vượt thì `POST …/messages` trả **429** "Tổ chức đã dùng hết hạn mức AI hôm nay…" kèm `Retry-After`, không lưu câu hỏi, không gọi agent. `input_tokens + output_tokens` của event `done` được cộng vào bộ đếm. Quyết định 49–51.
+- **Rate limit chat** (`ChatRateLimit`, `RateLimiting:ChatPerMinute`): 429 "Bạn gửi câu hỏi quá nhanh…" kèm `Retry-After`. Quyết định 52.
+- **Audit** (bảng `audit_logs`, RLS): mỗi câu trả lời hoàn tất ghi `analysis.query` với metadata `{session_id, dataset_ids, question, sql}`. `GET /audit-logs?action=&page=&pageSize=` (`audit.read`), mới nhất trước, kèm email người hỏi. Quyết định 53.
+- **OpenTelemetry** (`TelemetrySetup.AddTelemetry`): Api (ASP.NET Core, HttpClient, Npgsql, MassTransit) và Worker; xuất OTLP khi có `OpenTelemetry:OtlpEndpoint` (dev: Seq `http://localhost:5341/ingest/otlp/v1/traces`). `AgentTraceHandler` gắn `traceparent` vào mọi request tới agent (chat và `/report`). Log HTTP của exporter hạ xuống Warning. Quyết định 54–55.
+- **Load test** (`loadtest/`): k6 20 phiên × 3 câu, script lấy token PKCE, script đếm kết nối Postgres của agent. Xem `loadtest/README.md`.
+- **Test**: unit `QuotaDayTests`; integration `QuotaTests`, `RedisTokenQuotaTests` (Redis thật + fail-open), `ChatRateLimitTests`, `AuditTests`, `TracePropagationTests`, `ReportTests` kiểm tra `traceparent` của Worker.
+
+### Đã kiểm chứng (2026-10-17)
+
+- `dotnet build -c Release`: 0 warning. `dotnet test`: **309/309 pass** (Unit 181, Architecture 9, Integration 119).
+- Load test chạy thật (compose + agent LLM giả + Identity + Api + Worker, dataset "Ban le mau"): 60/60 câu có `done`, 0% lỗi, **p95 3,61 s**, trung vị 0,51 s. Agent dùng tối đa **15** kết nối Postgres, đúng bằng pool mặc định SQLAlchemy (5 + 10), không có lỗi pool.
+- Trace xuất sang Seq (OTLP trả 200); log agent có `trace=00-<trace id>-…` cho mỗi request.
+
+### Vấn đề đã biết
+
+- Pool kết nối của agent (15) là điểm nghẽn đầu tiên khi có trên 15 câu hỏi đồng thời: p95 cao gấp khoảng 7 lần trung vị. Cần nới pool phía agent hoặc giới hạn số câu đồng thời ở backend khi tải thật lớn hơn.
+- Quota chưa tính token của `/report` (agent không trả `usage` ở `/report`); một hạn mức cho mọi tenant, chưa theo gói.
+- Chưa có trang FE xem audit log.
+
+### Để lại
+
+| Hạng mục | Ghi chú |
+| --- | --- |
+| MFA, đăng nhập ngoài (Google/Microsoft) | Spec ghi là tuỳ chọn |
+| Rate limit `/connect/token` và trang login ở Identity, forgot/reset password, SMTP | Thuộc Identity |
+| `CleanupJob` dọn blob mồ côi, partition `fact_sales` | Load test 20 phiên chưa cho thấy cần partition |
+| FE-7 (Playwright, a11y, CSP, lazy route), trang audit log | Plan riêng |
 
 ---
 
 ## Bắt đầu lại ở phiên sau
 
 1. Đọc file này và [spec tích hợp agent](../docs/superpowers/specs/2026-10-16-agent-integration-design.md) mục 9.
-2. Hỏi người dùng đã review/merge Sprint 5 chưa.
+2. Hỏi người dùng đã review/merge Sprint 6 chưa.
 3. `docker compose up -d` (postgres, redis, rabbitmq, rustfs, seq). **Chạy Identity trước**: ở Development nó migrate DB, tạo role `profitbrain_app` và `profitbrain_agent`. Rồi `docker compose --profile agent up -d --build` nếu cần chat.
-4. `dotnet build` và `dotnet test` trong `backend/`, rồi bắt đầu Sprint 6 và cập nhật file này. Api và Worker đều cần `Agent__*` (báo cáo AI chạy ở Worker).
+4. `dotnet build` và `dotnet test` trong `backend/`. Sprint 1–6 đã xong; việc tiếp theo nằm ở bảng "Để lại" của Sprint 6 và FE-7. Api và Worker đều cần `Agent__*` (báo cáo AI chạy ở Worker).
 
 ## Lệnh hay dùng
 
