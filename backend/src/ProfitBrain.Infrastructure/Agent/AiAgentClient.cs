@@ -23,9 +23,25 @@ internal sealed class AiAgentClient(HttpClient http, IOptions<AgentOptions> opti
 
     public async Task<IAsyncEnumerable<AgentEvent>> StreamChatAsync(AgentChatRequest request, CancellationToken ct)
     {
-        using var message = new HttpRequestMessage(HttpMethod.Post, "chat/stream")
+        var response = await SendAsync("chat/stream", request, HttpCompletionOption.ResponseHeadersRead, ct);
+        return ReadEventsAsync(response, options.Value.StreamTimeout, ct);
+    }
+
+    public async Task<JsonElement> ReportAsync(AgentReportRequest request, CancellationToken ct)
+    {
+        using var response = await SendAsync("report", request, HttpCompletionOption.ResponseContentRead, ct);
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    /// <summary>Trả response 2xx; mọi lỗi khác ánh xạ theo spec agent-integration mục 5.3.</summary>
+    private async Task<HttpResponseMessage> SendAsync<T>(string path, T payload, HttpCompletionOption completion,
+        CancellationToken ct)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, path)
         {
-            Content = JsonContent.Create(request, options: Json)
+            Content = JsonContent.Create(payload, options: Json)
         };
         if (Activity.Current is { } activity)
             message.Headers.Add("X-Request-Id", activity.TraceId.ToString()); // agent log kèm id này
@@ -33,7 +49,7 @@ internal sealed class AiAgentClient(HttpClient http, IOptions<AgentOptions> opti
         HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
+            response = await http.SendAsync(message, completion, ct);
         }
         catch (Exception e) when (e is HttpRequestException or BrokenCircuitException ||
                                   (e is TaskCanceledException && !ct.IsCancellationRequested))
@@ -43,7 +59,7 @@ internal sealed class AiAgentClient(HttpClient http, IOptions<AgentOptions> opti
         }
 
         if (response.IsSuccessStatusCode)
-            return ReadEventsAsync(response, options.Value.StreamTimeout, ct);
+            return response;
 
         using (response)
         {

@@ -39,7 +39,8 @@ public static class AgentSetup
             {
                 client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
                 client.DefaultRequestHeaders.Add("X-API-Key", options.ApiKey);
-                client.Timeout = TimeSpan.FromSeconds(30); // chỉ tới khi nhận header; luồng SSE dùng StreamTimeout
+                // /report mất tới ~30 giây; với chat chỉ tính tới khi nhận header, luồng SSE dùng StreamTimeout.
+                client.Timeout = TimeSpan.FromMinutes(2);
             })
             .AddResilienceHandler("agent", pipeline => pipeline
                 .AddRetry(new HttpRetryStrategyOptions

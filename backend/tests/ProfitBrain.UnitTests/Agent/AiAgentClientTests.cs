@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProfitBrain.Application.Abstractions;
@@ -75,6 +76,40 @@ public class AiAgentClientTests
         _agent.Script(Dataset, FakeAgent.Status(HttpStatusCode.ServiceUnavailable));
         await FluentActions.Awaiting(SendAsync).Should().ThrowAsync<ServiceUnavailableException>();
         _agent.CallsFor(Dataset).Should().Be(1);
+    }
+
+    private Task<JsonElement> ReportAsync() => Client().ReportAsync(
+        new AgentReportRequest(new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31), null, new AgentScope(Tenant, [Dataset])),
+        CancellationToken.None);
+
+    [Fact]
+    public async Task Report_sends_dates_and_scope()
+    {
+        var report = await ReportAsync();
+
+        var request = _agent.Requests.Single();
+        request.Path.Should().Be("/report");
+        request.Body.GetProperty("from").GetString().Should().Be("2025-01-01");
+        request.Body.GetProperty("to").GetString().Should().Be("2025-12-31");
+        request.Body.GetProperty("region").ValueKind.Should().Be(JsonValueKind.Null);
+        request.Body.GetProperty("scope").GetProperty("dataset_ids")[0].GetGuid().Should().Be(Dataset);
+        report.GetProperty("kpis").GetProperty("revenue").GetDecimal().Should().Be(3000);
+        _agent.ReportCallsFor(Dataset).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Report_llm_error_is_unavailable()
+    {
+        _agent.ScriptReport(Dataset, FakeAgent.Status(HttpStatusCode.BadGateway));
+        await FluentActions.Awaiting(ReportAsync).Should().ThrowAsync<ServiceUnavailableException>();
+        _agent.ReportCallsFor(Dataset).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Report_bad_request_is_programming_error()
+    {
+        _agent.ScriptReport(Dataset, FakeAgent.Status(HttpStatusCode.BadRequest));
+        await FluentActions.Awaiting(ReportAsync).Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact]

@@ -13,20 +13,38 @@ public sealed class FakeAgent : HttpMessageHandler
 {
     public delegate Task<HttpResponseMessage> Scenario(CancellationToken ct);
 
-    public sealed record Received(JsonElement Body, string? ApiKey);
+    public sealed record Received(string Path, JsonElement Body, string? ApiKey);
 
     public const string DefaultAnswer = "Theo dữ liệu: 3 đơn";
 
     public const string ChartJson = """{"type":"bar","title":"T","x":"k","y":"v","data":[{"k":"A","v":1}]}""";
 
-    private readonly ConcurrentDictionary<Guid, Scenario> _scripts = new();
+    /// <summary>Kết quả /report mẫu: đủ 7 KPI, 2 section, summary Markdown.</summary>
+    public const string SampleReport = """
+        {"period":{"from":"2025-01-01","to":"2025-12-31","region":null},
+         "kpis":{"revenue":3000,"gross_profit":1500,"gross_margin_pct":50,"orders":4,"units":7,"discount":30,"avg_order_value":750},
+         "sections":[
+           {"title":"Theo danh mục","table":[{"category":"X","revenue":2900,"gross_profit":1400,"orders":3},{"category":"Y","revenue":500,"gross_profit":500,"orders":1}],
+            "chart":{"type":"bar","title":"Theo danh mục","x":"category","y":"revenue","data":[{"category":"X","revenue":2900,"gross_profit":1400,"orders":3},{"category":"Y","revenue":500,"gross_profit":500,"orders":1}]}},
+           {"title":"Doanh thu theo tháng","table":[{"month":"2025-01","revenue":1500,"gross_profit":900,"orders":2},{"month":"2025-02","revenue":1500,"gross_profit":600,"orders":1}],
+            "chart":{"type":"line","title":"Doanh thu theo tháng","x":"month","y":"revenue","data":[{"month":"2025-01","revenue":1500,"gross_profit":900,"orders":2},{"month":"2025-02","revenue":1500,"gross_profit":600,"orders":1}]}}],
+         "summary":"## Nhận xét\n- Doanh thu **tăng**.\n## Đề xuất\n- Giữ giá."}
+        """;
 
-    /// <summary>Mọi request /chat/stream đã nhận (kể cả lần retry).</summary>
+    private readonly ConcurrentDictionary<Guid, Scenario> _scripts = new();
+    private readonly ConcurrentDictionary<Guid, Scenario> _reportScripts = new();
+
+    /// <summary>Mọi request /chat/stream và /report đã nhận (kể cả lần retry).</summary>
     public ConcurrentQueue<Received> Requests { get; } = new();
 
     public void Script(Guid datasetId, Scenario scenario) => _scripts[datasetId] = scenario;
 
+    public void ScriptReport(Guid datasetId, Scenario scenario) => _reportScripts[datasetId] = scenario;
+
     public int CallsFor(Guid datasetId) => Requests.Count(r => DatasetOf(r.Body) == datasetId);
+
+    public int ReportCallsFor(Guid datasetId) =>
+        Requests.Count(r => r.Path == "/report" && DatasetOf(r.Body) == datasetId);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
@@ -34,9 +52,11 @@ public sealed class FakeAgent : HttpMessageHandler
             return Json(HttpStatusCode.OK, """{"status":"ok","db":"ok"}""");
 
         var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct)).RootElement.Clone();
-        Requests.Enqueue(new Received(body,
+        var path = request.RequestUri.AbsolutePath;
+        Requests.Enqueue(new Received(path, body,
             request.Headers.TryGetValues("X-API-Key", out var keys) ? keys.Single() : null));
-        var scenario = DatasetOf(body) is { } id && _scripts.TryGetValue(id, out var s) ? s : Answer(DefaultAnswer);
+        var (scripts, fallback) = path == "/report" ? (_reportScripts, Report(SampleReport)) : (_scripts, Answer(DefaultAnswer));
+        var scenario = DatasetOf(body) is { } id && scripts.TryGetValue(id, out var s) ? s : fallback;
         return await scenario(ct);
     }
 
@@ -65,6 +85,8 @@ public sealed class FakeAgent : HttpMessageHandler
         Content = new StreamContent(new HangingStream(
             Encoding.UTF8.GetBytes("event: step\ndata: {\"tool\":\"run_sql\",\"sql\":\"SELECT 1\"}\n\n"), started))
     });
+
+    public static Scenario Report(string json) => _ => Task.FromResult(Json(HttpStatusCode.OK, json));
 
     public static Scenario Unreachable() => _ => throw new HttpRequestException("Connection refused");
 

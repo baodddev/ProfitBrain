@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ProfitBrain.Application.Abstractions;
 
 namespace ProfitBrain.Identity;
@@ -30,6 +31,9 @@ internal sealed class UnavailableBlobStorage : IBlobStorage
 internal sealed class UnavailableAiAgentClient : IAiAgentClient
 {
     public Task<IAsyncEnumerable<AgentEvent>> StreamChatAsync(AgentChatRequest request, CancellationToken ct) =>
+        throw new InvalidOperationException("IAiAgentClient không khả dụng trên Authorization Server.");
+
+    public Task<JsonElement> ReportAsync(AgentReportRequest request, CancellationToken ct) =>
         throw new InvalidOperationException("IAiAgentClient không khả dụng trên Authorization Server.");
 
     public Task<bool> IsHealthyAsync(CancellationToken ct) => Task.FromResult(false);

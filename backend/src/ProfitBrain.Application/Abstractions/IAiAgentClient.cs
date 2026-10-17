@@ -11,8 +11,13 @@ public interface IAiAgentClient
     /// </summary>
     Task<IAsyncEnumerable<AgentEvent>> StreamChatAsync(AgentChatRequest request, CancellationToken ct);
 
+    /// <summary><c>POST /report</c> (5–30 giây). Lỗi như <see cref="StreamChatAsync"/>; trả nguyên JSON của agent.</summary>
+    Task<JsonElement> ReportAsync(AgentReportRequest request, CancellationToken ct);
+
     Task<bool> IsHealthyAsync(CancellationToken ct);
 }
+
+public sealed record AgentReportRequest(DateOnly From, DateOnly To, string? Region, AgentScope Scope);
 
 public sealed record AgentChatRequest(string Message, IReadOnlyList<AgentTurn> History, AgentScope Scope);
 
