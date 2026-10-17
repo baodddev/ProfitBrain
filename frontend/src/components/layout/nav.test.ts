@@ -26,6 +26,11 @@ describe('visibleNav', () => {
     expect(firstAllowedPath([Permissions.DatasetRead])).toBe('/datasets');
   });
 
+  it('user.manage thấy Thành viên và Vai trò', () => {
+    expect(visibleNav([Permissions.UserManage]).map((i) => i.label)).toEqual(['Thành viên', 'Vai trò']);
+    expect(firstAllowedPath([Permissions.UserManage])).toBe('/admin/users');
+  });
+
   it('report.read thấy Báo cáo, kpi.manage thấy Mục tiêu KPI', () => {
     expect(visibleNav([Permissions.ReportRead]).map((i) => i.label)).toEqual(['Báo cáo']);
     expect(visibleNav([Permissions.KpiManage]).map((i) => i.label)).toEqual(['Mục tiêu KPI']);

@@ -15,6 +15,7 @@ import { RequirePermission } from '@/features/me/RequirePermission';
 import { SessionsPage } from '@/features/me/SessionsPage';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import { KpiTargetsPage } from '@/features/targets/KpiTargetsPage';
+import { UsersPage } from '@/features/users/UsersPage';
 
 /** Task 8, 9, 11, 12, 14, 16 thêm route con vào `children`. */
 export const appRoutes: RouteObject[] = [
@@ -81,6 +82,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={Permissions.KpiManage}>
             <KpiTargetsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/users',
+        element: (
+          <RequirePermission permission={Permissions.UserManage}>
+            <UsersPage />
           </RequirePermission>
         ),
       },
