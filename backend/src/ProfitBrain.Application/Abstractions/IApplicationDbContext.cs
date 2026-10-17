@@ -4,6 +4,7 @@ using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Analytics;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
+using ProfitBrain.Domain.Audit;
 using ProfitBrain.Domain.Notifications;
 using ProfitBrain.Domain.Reports;
 using ProfitBrain.Domain.Tenants;
@@ -27,6 +28,7 @@ public interface IApplicationDbContext
     DbSet<AnalysisSession> AnalysisSessions { get; }
     DbSet<AnalysisMessage> AnalysisMessages { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<AuditLog> AuditLogs { get; }
     DbSet<Report> Reports { get; }
     DbSet<KpiTarget> KpiTargets { get; }
 

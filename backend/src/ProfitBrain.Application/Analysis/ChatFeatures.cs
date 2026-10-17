@@ -9,11 +9,14 @@ using Microsoft.Extensions.Options;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Application.Common.Exceptions;
 using ProfitBrain.Domain.Analysis;
+using ProfitBrain.Domain.Audit;
 
 namespace ProfitBrain.Application.Analysis;
 
 /// <summary>Lượt chat đã mở: câu trả lời đang Streaming và luồng event của agent (đã nhận header 200).</summary>
-public sealed record ChatTurn(Guid AssistantMessageId, IAsyncEnumerable<AgentEvent> Events);
+/// <remarks>Phiên, dataset và câu hỏi đi kèm để ghi audit khi agent trả <c>done</c>.</remarks>
+public sealed record ChatTurn(Guid AssistantMessageId, Guid SessionId, IReadOnlyList<Guid> DatasetIds, string Question,
+    IAsyncEnumerable<AgentEvent> Events);
 
 public sealed record StartChatTurnCommand(Guid SessionId, string Content) : IRequest<ChatTurn>;
 
@@ -73,7 +76,7 @@ internal sealed class StartChatTurnHandler(IApplicationDbContext db, ICurrentUse
         {
             var events = await agent.StreamChatAsync(
                 new AgentChatRequest(content, history, new AgentScope(user.TenantId, session.DatasetIds)), ct);
-            return new ChatTurn(assistant.Id, events);
+            return new ChatTurn(assistant.Id, session.Id, session.DatasetIds, content, events);
         }
         catch (Exception e)
         {
@@ -86,7 +89,8 @@ internal sealed class StartChatTurnHandler(IApplicationDbContext db, ICurrentUse
 }
 
 /// <summary>Chuyển tiếp event của agent và lưu kết quả cuối (done / error / huỷ) vào câu trả lời.</summary>
-public sealed class ChatTurnRelay(IApplicationDbContext db, ITokenQuota quota, TimeProvider clock, ILogger<ChatTurnRelay> logger)
+public sealed class ChatTurnRelay(IApplicationDbContext db, ICurrentUser user, ITokenQuota quota, TimeProvider clock,
+    ILogger<ChatTurnRelay> logger)
 {
     private const string InternalError = "INTERNAL_ERROR";
 
@@ -116,7 +120,7 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, ITokenQuota quota, T
 
                 if (current.Name == "done")
                 {
-                    yield return await CompleteAsync(message, current.Data);
+                    yield return await CompleteAsync(turn, message, current.Data);
                     yield break;
                 }
                 if (current.Name == "error")
@@ -147,7 +151,7 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, ITokenQuota quota, T
         }
     }
 
-    private async Task<AgentEvent> CompleteAsync(AnalysisMessage message, JsonElement done)
+    private async Task<AgentEvent> CompleteAsync(ChatTurn turn, AnalysisMessage message, JsonElement done)
     {
         var usage = done.TryGetProperty("usage", out var u) ? u : default;
         var artifacts = new JsonObject
@@ -162,6 +166,15 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, ITokenQuota quota, T
             artifacts.ToJsonString(),
             Usage(usage, "input_tokens"), Usage(usage, "output_tokens"), Usage(usage, "latency_ms"),
             now);
+        // "AI đã đọc dữ liệu gì": ghi cùng SaveChanges để câu trả lời hoàn tất luôn có audit.
+        db.AuditLogs.Add(AuditLog.Record(message.TenantId, user.UserId, AuditActions.AnalysisQuery, "analysis_message",
+            message.Id, new JsonObject
+            {
+                ["session_id"] = turn.SessionId,
+                ["dataset_ids"] = new JsonArray(turn.DatasetIds.Select(id => (JsonNode)id).ToArray()),
+                ["question"] = turn.Question,
+                ["sql"] = artifacts["sql"]?.DeepClone()
+            }.ToJsonString(), now));
         await db.SaveChangesAsync(CancellationToken.None);
         await quota.AddAsync(message.TenantId, QuotaDay.Of(now), tokens, CancellationToken.None);
 

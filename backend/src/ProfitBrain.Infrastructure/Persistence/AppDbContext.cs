@@ -8,6 +8,7 @@ using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Analytics;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
+using ProfitBrain.Domain.Audit;
 using ProfitBrain.Domain.Notifications;
 using ProfitBrain.Domain.Reports;
 using ProfitBrain.Domain.Tenants;
@@ -29,6 +30,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<AnalysisSession> AnalysisSessions => Set<AnalysisSession>();
     public DbSet<AnalysisMessage> AnalysisMessages => Set<AnalysisMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<KpiTarget> KpiTargets => Set<KpiTarget>();
 
