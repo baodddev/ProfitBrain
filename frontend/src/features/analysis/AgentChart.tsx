@@ -39,7 +39,7 @@ export function AgentChart({ spec }: { spec: AgentChartSpec }) {
   const rows = spec.data.map((r) => ({ name: String(r[spec.x] ?? ''), value: Number(r[spec.y]) || 0 }));
   return (
     <figure className="rounded-panel border-rule bg-paper mt-3 border p-4">
-      <figcaption className="text-ink text-sm font-semibold">{spec.title}</figcaption>
+      {spec.title && <figcaption className="text-ink text-sm font-semibold">{spec.title}</figcaption>}
       {rows.length > 0 && <div className="mt-2 h-56">{chart(spec.type, rows, spec.y)}</div>}
       <details className="mt-2">
         <summary className="text-muted cursor-pointer text-sm">Xem bảng số liệu</summary>

@@ -17,4 +17,9 @@ describe('visibleNav', () => {
     expect(visibleNav([Permissions.AnalysisUse]).map((i) => i.label)).toContain('Phân tích AI');
     expect(visibleNav([Permissions.KpiRead]).map((i) => i.label)).not.toContain('Phân tích AI');
   });
+
+  it('report.read thấy Báo cáo, kpi.manage thấy Mục tiêu KPI', () => {
+    expect(visibleNav([Permissions.ReportRead]).map((i) => i.label)).toEqual(['Báo cáo']);
+    expect(visibleNav([Permissions.KpiManage]).map((i) => i.label)).toEqual(['Mục tiêu KPI']);
+  });
 });

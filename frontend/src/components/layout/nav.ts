@@ -1,4 +1,4 @@
-import { LayoutDashboard, MessageSquareText, type LucideIcon } from 'lucide-react';
+import { FileText, LayoutDashboard, MessageSquareText, Target, type LucideIcon } from 'lucide-react';
 import { Permissions, type Permission } from '@/auth/permissions';
 
 export interface NavItem {
@@ -12,6 +12,8 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard, permission: Permissions.KpiRead },
   { to: '/analysis', label: 'Phân tích AI', icon: MessageSquareText, permission: Permissions.AnalysisUse },
+  { to: '/reports', label: 'Báo cáo', icon: FileText, permission: Permissions.ReportRead },
+  { to: '/kpi-targets', label: 'Mục tiêu KPI', icon: Target, permission: Permissions.KpiManage },
 ];
 
 export const visibleNav = (permissions: readonly string[]) =>
