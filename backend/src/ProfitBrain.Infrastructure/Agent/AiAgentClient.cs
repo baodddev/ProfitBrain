@@ -4,13 +4,15 @@ using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Polly.CircuitBreaker;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Application.Common.Exceptions;
 
 namespace ProfitBrain.Infrastructure.Agent;
 
-internal sealed class AiAgentClient(HttpClient http, ILogger<AiAgentClient> logger) : IAiAgentClient
+internal sealed class AiAgentClient(HttpClient http, IOptions<AgentOptions> options, ILogger<AiAgentClient> logger)
+    : IAiAgentClient
 {
     private const string Unavailable = "AI Agent đang không khả dụng, vui lòng thử lại sau.";
 
@@ -41,7 +43,7 @@ internal sealed class AiAgentClient(HttpClient http, ILogger<AiAgentClient> logg
         }
 
         if (response.IsSuccessStatusCode)
-            return ReadEventsAsync(response, ct);
+            return ReadEventsAsync(response, options.Value.StreamTimeout, ct);
 
         using (response)
         {
@@ -74,16 +76,30 @@ internal sealed class AiAgentClient(HttpClient http, ILogger<AiAgentClient> logg
         }
     }
 
-    private static async IAsyncEnumerable<AgentEvent> ReadEventsAsync(HttpResponseMessage response,
+    /// <summary>HttpClient.Timeout không áp dụng sau khi đã nhận header, nên tự giới hạn cả luồng: agent treo → TimeoutException.</summary>
+    private static async IAsyncEnumerable<AgentEvent> ReadEventsAsync(HttpResponseMessage response, TimeSpan timeout,
         [EnumeratorCancellation] CancellationToken ct)
     {
         using (response)
         {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(timeout);
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            await foreach (var (name, data) in SseReader.ReadAsync(stream, ct))
+            await using var events = SseReader.ReadAsync(stream, deadline.Token).GetAsyncEnumerator(deadline.Token);
+            while (true)
             {
-                using var document = JsonDocument.Parse(data);
-                yield return new AgentEvent(name, document.RootElement.Clone());
+                try
+                {
+                    if (!await events.MoveNextAsync())
+                        yield break;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    throw new TimeoutException($"AI Agent không trả lời xong sau {timeout}.");
+                }
+
+                using var document = JsonDocument.Parse(events.Current.Data);
+                yield return new AgentEvent(events.Current.Event, document.RootElement.Clone());
             }
         }
     }

@@ -58,9 +58,11 @@ services:
     profiles: [agent]
     build: ${AGENT_REPO_PATH:-../../business-analytics-agent}
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_AGENT_USER:?cần khai báo trong .env}:${POSTGRES_AGENT_PASSWORD:?cần khai báo trong .env}@postgres:5432/${POSTGRES_DB}
+      # ":-" thay vì ":?": compose nội suy cả service của profile chưa bật, .env cũ không có các biến này vẫn chạy được
+      # hạ tầng. Thiếu key thì agent từ chối mọi request (fail closed), thiếu role thì /health báo lỗi DB.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_AGENT_USER:-}:${POSTGRES_AGENT_PASSWORD:-}@postgres:5432/${POSTGRES_DB}
       ALLOWED_TABLES: fact_sales
-      AGENT_API_KEY: ${AGENT_API_KEY:?cần khai báo trong .env}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
       LLM_PROVIDER: ${AGENT_LLM_PROVIDER:-fake}
     env_file:
       - path: .env.agent # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL cho LLM thật; không commit

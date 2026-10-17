@@ -142,6 +142,26 @@ public class AnalysisChatTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [DockerFact]
+    public async Task Stalled_agent_stream_times_out_as_failed()
+    {
+        var (datasetId, sessionId) = await SessionAsync();
+        factory.Agent.Script(datasetId, FakeAgent.Hang(new TaskCompletionSource()));
+        await using var shortTimeout = factory.WithWebHostBuilder(b => b.UseSetting("Agent:StreamTimeout", "00:00:02"));
+        var client = shortTimeout.CreateClient();
+        foreach (var header in Admin.DefaultRequestHeaders)
+            client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
+
+        var (response, events) = await AnalysisApi.SendAsync(client, sessionId, "hỏi").WaitAsync(TimeSpan.FromSeconds(30));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        events[^1].Event.Should().Be("error");
+        events[^1].Data.GetProperty("code").GetString().Should().Be("TIMEOUT");
+        var saved = await AssistantAsync(sessionId);
+        saved.Status.Should().Be(AnalysisMessageStatus.Failed);
+        saved.ErrorCode.Should().Be("TIMEOUT");
+    }
+
+    [DockerFact]
     public async Task Agent_stream_error_marks_failed()
     {
         var (datasetId, sessionId) = await SessionAsync();

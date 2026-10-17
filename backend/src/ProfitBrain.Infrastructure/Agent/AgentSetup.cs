@@ -17,6 +17,9 @@ public sealed class AgentOptions
 
     /// <summary>Shared secret, khớp AGENT_API_KEY của agent.</summary>
     public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>Thời gian tối đa của cả luồng SSE (agent tự dừng sau ~90 giây + 1 lượt LLM).</summary>
+    public TimeSpan StreamTimeout { get; set; } = TimeSpan.FromMinutes(4);
 }
 
 public static class AgentSetup
@@ -27,6 +30,8 @@ public static class AgentSetup
         if (string.IsNullOrWhiteSpace(options.BaseUrl) || string.IsNullOrWhiteSpace(options.ApiKey))
             throw new InvalidOperationException("Thiếu cấu hình Agent:BaseUrl hoặc Agent:ApiKey.");
 
+        services.Configure<AgentOptions>(configuration.GetSection(AgentOptions.SectionName));
+
         // Chỉ lỗi kết nối mới retry/đếm vào circuit breaker: chưa có byte nào của luồng SSE nên gửi lại an toàn.
         var connectionFailure = new PredicateBuilder<HttpResponseMessage>().Handle<HttpRequestException>();
 
@@ -34,7 +39,7 @@ public static class AgentSetup
             {
                 client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
                 client.DefaultRequestHeaders.Add("X-API-Key", options.ApiKey);
-                client.Timeout = TimeSpan.FromMinutes(4); // agent tự dừng sau ~90 giây + 1 lượt LLM
+                client.Timeout = TimeSpan.FromSeconds(30); // chỉ tới khi nhận header; luồng SSE dùng StreamTimeout
             })
             .AddResilienceHandler("agent", pipeline => pipeline
                 .AddRetry(new HttpRetryStrategyOptions

@@ -11,7 +11,7 @@
 | **1**  | Khung solution, PostgreSQL + migration, Authorization Server (OpenIddict + Identity), Auth Code + PKCE, tenant, user/role/permission, CI, logging | ✅ Xong, đã kiểm chứng trên Docker (51/51 test pass, OAuth chạy thật); **chờ review** |
 | **2**  | Upload dataset, Worker import, mapping schema                                                                                                     | ✅ Xong, đã kiểm chứng trên Docker (186/186 test pass, chạy thật E2E cả bằng image Worker); **chờ review** |
 | **3**  | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định | ✅ Xong (221/221 test pass, chạy thật trên docker-compose); **chờ review** |
-| **4**  | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ✅ Xong (252/252 test pass, chạy thật với agent trong docker-compose); **chờ review** |
+| **4**  | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ✅ Xong (254/254 test pass, chạy thật với agent trong docker-compose); **chờ review** |
 | 5      | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ⏳ Chưa bắt đầu |
 | 6      | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ⏳ Chưa bắt đầu |
 
@@ -212,7 +212,7 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5, 
 
 ### Đã kiểm chứng (2026-10-17)
 
-- `dotnet build -c Release`: 0 warning. `dotnet test`: **252/252 pass** (Unit 156, Architecture 9, Integration 87). `has-pending-model-changes`: không đổi.
+- `dotnet build -c Release`: 0 warning. `dotnet test`: **254/254 pass** (Unit 156, Architecture 9, Integration 89). `has-pending-model-changes`: không đổi.
 - Chạy thật: Identity trên DB dev gỡ client `profitbrain-ai-agent` + scope `internal.data` (log "Đã gỡ…"); `docker compose --profile agent up -d --build` (LLM giả) → `/health` ok qua role agent; Api `/health/ready` Healthy; token PKCE thật (scope `api analysis`) → tạo phiên trên dataset `sales.csv` → `curl -N` thấy `step, token, done`: 31.605 đơn, doanh thu 492.167.988.000 (khớp KPI Sprint 3); GET messages: assistant `Completed` kèm SQL.
 - **Chưa** chạy với LLM thật (chưa có khoá) và **chưa** xem trang Phân tích AI bằng trình duyệt.
 
@@ -221,7 +221,8 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5, 
 - Huỷ giữa chừng: agent vẫn chạy cho xong lượt LLM đang dở (spec mục 6, việc A6 phía agent).
 - Event chuyển tiếp được serialize lại nên ký tự tiếng Việt thành dạng escape `\uXXXX` (JSON vẫn hợp lệ, FE đọc đúng).
 - `AgentClientTests`, `Chat_with_real_agent` tự skip trên CI (không có repo agent).
-- File `.env` cũ thiếu `AGENT_API_KEY` thì `docker compose` báo lỗi (compose nội suy cả service trong profile chưa bật); Api thiếu `Agent__BaseUrl`/`Agent__ApiKey` thì không khởi động.
+- Api thiếu `Agent__BaseUrl`/`Agent__ApiKey` thì không khởi động (fail fast); `.env` cũ phải thêm 4 dòng Agent từ `.env.example`.
+- Luồng SSE giới hạn `Agent:StreamTimeout` (mặc định 4 phút) → message `Failed` `TIMEOUT`; `HttpClient.Timeout` 30 giây chỉ tính tới lúc nhận header.
 
 ### Để lại cho sprint sau
 

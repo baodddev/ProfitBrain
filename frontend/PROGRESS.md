@@ -12,7 +12,7 @@
 | FE-2     | Quản trị thành viên và vai trò                                          | Sprint 1 ✅    | ⏳ Chưa bắt đầu                                    |
 | FE-3     | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa         | Sprint 2 ✅    | ⏳ Chưa bắt đầu                                    |
 | **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt** |
-| **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                   | Sprint 4 ✅    | ✅ Code xong (109 test), **chưa xem bằng trình duyệt** |
+| **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                   | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt** |
 | FE-6     | Báo cáo AI PDF/Excel, cảnh báo, thông báo (polling 30 giây)              | Sprint 5       | ⏳ Chưa bắt đầu                                    |
 | FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF         | Sprint 6       | ⏳ Chưa bắt đầu                                    |
 
@@ -106,7 +106,7 @@ Làm cùng backend Sprint 3 (plan `docs/superpowers/plans/2026-10-17-sprint3-kpi
 
 Làm cùng backend Sprint 4 (plan `docs/superpowers/plans/2026-10-17-sprint4-ai-chat.md`, Task 6), theo spec agent mục 5–6, 8 (SSE qua `fetch`, không SignalR, không `/cancel`, không `/insights`).
 
-- `src/features/analysis`: `AnalysisPage` (`/analysis/:sessionId?`, `analysis.use`, mục nav **Phân tích AI** sau "Tổng quan"): danh sách phiên + form tạo phiên (chọn một dataset có dữ liệu); `ChatPanel`: tin nhắn (assistant render `react-markdown`, không bật HTML thô), biểu đồ `AgentChart` (bar/line/pie theo `x`/`y` của agent, màu series, kèm "Xem bảng số liệu"), "Xem SQL" (`artifacts.sql`), 👍/👎 (`aria-pressed`), `Failed` → "Không trả lời được." + "Thử lại" (gửi lại câu hỏi liền trước), `Cancelled` → "Đã huỷ.", ô nhập (Enter gửi, Shift+Enter xuống dòng, tối đa 2000 ký tự), nút "Huỷ" khi đang stream.
+- `src/features/analysis`: `AnalysisPage` (`/analysis/:sessionId?`, `analysis.use`, mục nav **Phân tích AI** sau "Tổng quan"): danh sách phiên + form tạo phiên (chọn một dataset có dữ liệu); `ChatPanel`: tin nhắn (assistant render `react-markdown`, không bật HTML thô, bỏ ảnh để chặn rò dữ liệu qua URL ảnh, link mở `noopener noreferrer`), biểu đồ `AgentChart` (bar/line/pie theo `x`/`y` của agent, màu series, kèm "Xem bảng số liệu"), "Xem SQL" (`artifacts.sql`), 👍/👎 (`aria-pressed`), `Failed` → "Không trả lời được." + "Thử lại" (gửi lại câu hỏi liền trước), `Cancelled` → "Đã huỷ.", ô nhập (Enter gửi, Shift+Enter xuống dòng, tối đa 2000 ký tự), nút "Huỷ" khi đang stream.
 - `useChat`: `apiStream` (mới trong `api/client.ts`, dùng chung retry 401 của `apiFetch`) + `readSse` (`sse.ts`, cùng quy tắc với `SseReader` của backend, huỷ reader khi abort); `step` → "Đang truy vấn dữ liệu…" / "Đang vẽ biểu đồ…", `token` nối chữ, `chart` vẽ ngay; kết thúc (done/error/huỷ) thì tải lại tin nhắn đã lưu — bản lưu thay toàn bộ chữ đã stream. Lỗi trước stream (409, 503…) hiện `role="alert"` theo `errorMessage`.
 - Thêm package `react-markdown`.
 - Rời trang khi đang stream: **không huỷ** — câu trả lời chạy tiếp và được lưu, quay lại phiên là thấy.

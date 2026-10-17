@@ -88,6 +88,7 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, TimeProvider clock, 
     {
         var message = await db.AnalysisMessages.FirstAsync(m => m.Id == turn.AssistantMessageId, CancellationToken.None);
         await using var events = turn.Events.GetAsyncEnumerator(ct);
+        var failure = InternalError;
         try
         {
             while (true)
@@ -102,6 +103,8 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, TimeProvider clock, 
                 catch (Exception e) when (!ct.IsCancellationRequested)
                 {
                     logger.LogError(e, "Luồng SSE của AI Agent bị lỗi");
+                    if (e is TimeoutException)
+                        failure = "TIMEOUT";
                     break;
                 }
 
@@ -121,11 +124,11 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, TimeProvider clock, 
                 yield return current;
             }
 
-            // Luồng kết thúc mà không có done/error.
-            message.Fail(InternalError, clock.GetUtcNow());
+            // Luồng kết thúc, lỗi hoặc quá hạn mà không có done/error.
+            message.Fail(failure, clock.GetUtcNow());
             await db.SaveChangesAsync(CancellationToken.None);
             yield return new AgentEvent("error", JsonSerializer.SerializeToElement(
-                new { code = InternalError, message = "Xử lý thất bại, vui lòng thử lại." }));
+                new { code = failure, message = "Xử lý thất bại, vui lòng thử lại." }));
         }
         finally
         {

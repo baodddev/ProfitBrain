@@ -1,6 +1,6 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import Markdown from 'react-markdown';
+import Markdown, { type Components } from 'react-markdown';
 import { Button } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
@@ -11,6 +11,15 @@ import type { AnalysisMessage } from './types';
 import { useChat } from './useChat';
 
 const MAX_QUESTION = 2000;
+
+// Ảnh trong Markdown tự tải từ URL lạ: dữ liệu bị cài prompt injection có thể khiến LLM chèn ảnh để rò dữ liệu.
+const markdownComponents: Components = {
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
 
 // Không có plugin typography: định dạng tối thiểu cho Markdown của agent (tiêu đề, danh sách, bảng).
 const markdownClass =
@@ -44,25 +53,28 @@ export function ChatPanel({ sessionId }: { sessionId: string }) {
             Không tải được tin nhắn.
           </p>
         )}
-        {list.map((m, i) => (
-          <li key={m.id}>
-            {m.role === 'user' ? (
-              <p className="bg-paper-3 text-ink ml-auto w-fit max-w-[80%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
-                {m.content}
-              </p>
-            ) : (
-              <Answer
-                message={m}
-                sessionId={sessionId}
-                busy={chat.busy}
-                onRetry={() => {
-                  const prev = list[i - 1];
-                  if (prev?.role === 'user') void chat.send(prev.content);
-                }}
-              />
-            )}
-          </li>
-        ))}
+        {list.map((m, i) =>
+          // Câu trả lời đang stream của chính lượt này đã hiện ở khối live bên dưới.
+          chat.live && m.status === 'Streaming' ? null : (
+            <li key={m.id}>
+              {m.role === 'user' ? (
+                <p className="bg-paper-3 text-ink ml-auto w-fit max-w-[80%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
+                  {m.content}
+                </p>
+              ) : (
+                <Answer
+                  message={m}
+                  sessionId={sessionId}
+                  busy={chat.busy}
+                  onRetry={() => {
+                    const prev = list[i - 1];
+                    if (prev?.role === 'user') void chat.send(prev.content);
+                  }}
+                />
+              )}
+            </li>
+          ),
+        )}
         {chat.live && (
           <li>
             <article className="space-y-2">
@@ -154,7 +166,9 @@ function Answer({
   return (
     <article className="space-y-2">
       <div className={markdownClass}>
-        <Markdown>{message.content}</Markdown>
+        <Markdown disallowedElements={['img']} unwrapDisallowed components={markdownComponents}>
+          {message.content}
+        </Markdown>
       </div>
       {(message.artifacts?.charts ?? []).map((c, k) => (
         <AgentChart key={k} spec={c} />

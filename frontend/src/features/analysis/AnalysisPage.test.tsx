@@ -205,3 +205,41 @@ describe('AnalysisPage', () => {
     await waitFor(() => expect(feedback).toEqual({ value: 1 }));
   });
 });
+
+describe('AnalysisPage safety and live state', () => {
+  it('markdown images are not loaded and links open safely', async () => {
+    mockBase([
+      msg({}),
+      msg({
+        id: 'm2',
+        role: 'assistant',
+        content: 'Xem ![x](https://evil.test/leak.png?d=1) và [nguồn](https://example.test)',
+      }),
+    ]);
+    renderApp(<AnalysisPage />, { route: '/analysis/s1', path: PATH });
+
+    const link = await screen.findByRole('link', { name: 'nguồn' });
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('saved Streaming placeholder is hidden while the live answer is shown', async () => {
+    let saved: unknown[] = [];
+    mockBase();
+    server.use(http.get(`${API}/analysis/sessions/s1/messages`, () => HttpResponse.json(saved)));
+    server.use(
+      http.post(`${API}/analysis/sessions/s1/messages`, () => {
+        saved = [msg({}), msg({ id: 'm2', role: 'assistant', content: '', status: 'Streaming' })];
+        return new HttpResponse(sseStream(sse(['step', { tool: 'run_sql', sql: 'x' }])).body, sseHeaders);
+      }),
+    );
+    renderApp(<AnalysisPage />, { route: '/analysis/s1', path: PATH });
+
+    await userEvent.type(await screen.findByLabelText('Câu hỏi'), 'Doanh thu?');
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi' }));
+    await screen.findByText('Đang truy vấn dữ liệu…');
+    await screen.findByText('Doanh thu?', { selector: 'p' });
+
+    expect(screen.queryByText('Đang trả lời…')).not.toBeInTheDocument();
+  });
+});
