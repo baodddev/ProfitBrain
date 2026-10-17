@@ -91,7 +91,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Storage:Bucket"] = "profitbrain-test",
         ["Storage:EnsureBucket"] = "true",
         ["Agent:BaseUrl"] = "http://agent.test/",
-        ["Agent:ApiKey"] = AgentContainer.ApiKey
+        ["Agent:ApiKey"] = AgentContainer.ApiKey,
+        // Các test khác gửi nhiều câu bằng một user/tenant: hạn mức đủ lớn để không chặn nhầm.
+        ["Quota:DailyTokensPerTenant"] = "1000000000",
+        ["RateLimiting:ChatPerMinute"] = "1000"
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

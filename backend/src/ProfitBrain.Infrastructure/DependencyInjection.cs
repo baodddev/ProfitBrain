@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProfitBrain.Application.Abstractions;
+using ProfitBrain.Application.Analysis;
+using ProfitBrain.Infrastructure.Quota;
+using StackExchange.Redis;
 using ProfitBrain.Infrastructure.Authorization;
 using ProfitBrain.Infrastructure.Configuration;
 using ProfitBrain.Infrastructure.Email;
@@ -32,12 +35,17 @@ public static class DependencyInjection
         });
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
+        services.Configure<QuotaOptions>(configuration.GetSection(QuotaOptions.SectionName));
         if (string.IsNullOrWhiteSpace(redis))
         {
             services.AddDistributedMemoryCache();
+            services.AddSingleton<ITokenQuota, InMemoryTokenQuota>();
         }
         else
         {
+            // abortConnect=false: Redis chưa lên lúc khởi động thì vẫn chạy, quota fail-open và tự nối lại.
+            services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redis + ",abortConnect=false"));
+            services.AddSingleton<ITokenQuota, RedisTokenQuota>();
             services.AddStackExchangeRedisCache(o =>
             {
                 o.Configuration = redis;

@@ -5,6 +5,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Application.Common.Exceptions;
 using ProfitBrain.Domain.Analysis;
@@ -31,12 +32,17 @@ internal static class ChatLimits
 }
 
 internal sealed class StartChatTurnHandler(IApplicationDbContext db, ICurrentUser user, IAiAgentClient agent,
-    TimeProvider clock) : IRequestHandler<StartChatTurnCommand, ChatTurn>
+    ITokenQuota quota, IOptions<QuotaOptions> quotaOptions, TimeProvider clock) : IRequestHandler<StartChatTurnCommand, ChatTurn>
 {
+    private const string QuotaExceeded = "Tổ chức đã dùng hết hạn mức AI hôm nay. Hạn mức được làm mới lúc 00:00.";
+
     public async Task<ChatTurn> Handle(StartChatTurnCommand request, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var session = await db.FindOwnedSessionAsync(request.SessionId, user.UserId, ct);
+        // Kiểm tra trước khi lưu câu hỏi và gọi agent. Hạn mức "mềm": các câu đang trả lời dở vẫn được cộng sau.
+        if (await quota.GetUsedAsync(user.TenantId, QuotaDay.Of(now), ct) >= quotaOptions.Value.DailyTokensPerTenant)
+            throw new TooManyRequestsException(QuotaExceeded, QuotaDay.SecondsUntilNextDay(now));
         await db.ReleaseStaleAsync(session.Id, now, ct);
 
         var ready = await db.Datasets.CountAsync(d => session.DatasetIds.Contains(d.Id) && d.CurrentVersionId != null, ct);
@@ -80,7 +86,7 @@ internal sealed class StartChatTurnHandler(IApplicationDbContext db, ICurrentUse
 }
 
 /// <summary>Chuyển tiếp event của agent và lưu kết quả cuối (done / error / huỷ) vào câu trả lời.</summary>
-public sealed class ChatTurnRelay(IApplicationDbContext db, TimeProvider clock, ILogger<ChatTurnRelay> logger)
+public sealed class ChatTurnRelay(IApplicationDbContext db, ITokenQuota quota, TimeProvider clock, ILogger<ChatTurnRelay> logger)
 {
     private const string InternalError = "INTERNAL_ERROR";
 
@@ -149,12 +155,15 @@ public sealed class ChatTurnRelay(IApplicationDbContext db, TimeProvider clock, 
             ["charts"] = done.TryGetProperty("charts", out var charts) ? JsonNode.Parse(charts.GetRawText()) : new JsonArray(),
             ["sql"] = done.TryGetProperty("sql", out var sql) ? JsonNode.Parse(sql.GetRawText()) : new JsonArray()
         };
+        var now = clock.GetUtcNow();
+        var tokens = Usage(usage, "input_tokens") + Usage(usage, "output_tokens");
         message.Complete(
             done.TryGetProperty("answer", out var answer) ? answer.GetString() ?? "" : "",
             artifacts.ToJsonString(),
             Usage(usage, "input_tokens"), Usage(usage, "output_tokens"), Usage(usage, "latency_ms"),
-            clock.GetUtcNow());
+            now);
         await db.SaveChangesAsync(CancellationToken.None);
+        await quota.AddAsync(message.TenantId, QuotaDay.Of(now), tokens, CancellationToken.None);
 
         var forwarded = JsonNode.Parse(done.GetRawText())!.AsObject();
         forwarded["message_id"] = message.Id;

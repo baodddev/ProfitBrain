@@ -27,6 +27,7 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
             ConflictException => (StatusCodes.Status409Conflict, "conflict", exception.Message),
             PayloadTooLargeException => (StatusCodes.Status413PayloadTooLarge, "payload-too-large", exception.Message),
             ServiceUnavailableException => (StatusCodes.Status503ServiceUnavailable, "service-unavailable", exception.Message),
+            TooManyRequestsException => (StatusCodes.Status429TooManyRequests, "too-many-requests", exception.Message),
             // Hai request ghi cùng lúc: vi phạm unique (vd. upload đồng thời) hoặc xmin đã đổi (vd. xác nhận mapping trùng).
             DbUpdateConcurrencyException or DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 (StatusCodes.Status409Conflict, "conflict", ConcurrentWriteMessage),
@@ -43,6 +44,9 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
                 .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
         }
+
+        if (exception is TooManyRequestsException tooMany)
+            httpContext.Response.Headers.RetryAfter = tooMany.RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         httpContext.Response.StatusCode = status;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
