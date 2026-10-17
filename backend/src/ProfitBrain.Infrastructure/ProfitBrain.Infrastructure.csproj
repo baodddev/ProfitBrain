@@ -20,12 +20,15 @@
     <PackageReference Include="CsvHelper" />
     <PackageReference Include="ExcelDataReader" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="QuestPDF" />
+    <PackageReference Include="ClosedXML" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ProfitBrain.Application\ProfitBrain.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Persistence\Sql\agent-role.sql" LogicalName="agent-role.sql" />
+    <EmbeddedResource Include="Reports/Fonts/*.ttf" LogicalName="fonts.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ProfitBrain.UnitTests" />
