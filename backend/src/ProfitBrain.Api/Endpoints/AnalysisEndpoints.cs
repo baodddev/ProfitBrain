@@ -1,0 +1,48 @@
+using MediatR;
+using ProfitBrain.Api.Authorization;
+using ProfitBrain.Application.Analysis;
+using ProfitBrain.Domain.Authorization;
+
+namespace ProfitBrain.Api.Endpoints;
+
+internal sealed record CreateAnalysisSessionRequest(string? Title, Guid[]? DatasetIds);
+
+internal sealed record MessageFeedbackRequest(short Value);
+
+internal static class AnalysisEndpoints
+{
+    public static void MapAnalysisEndpoints(this RouteGroupBuilder api)
+    {
+        var analysis = api.MapGroup("/analysis").WithTags("Analysis")
+            .RequirePermission(Permissions.AnalysisUse)
+            .RequireScope(Scopes.Analysis);
+
+        analysis.MapPost("/sessions", async (CreateAnalysisSessionRequest body, ISender sender, CancellationToken ct) =>
+            {
+                var session = await sender.Send(new CreateAnalysisSessionCommand(body.Title, body.DatasetIds ?? []), ct);
+                return TypedResults.Created($"/api/v1/analysis/sessions/{session.Id}", session);
+            })
+            .WithSummary("Tạo phiên chat trên đúng một dataset đã có dữ liệu");
+
+        analysis.MapGet("/sessions", ([AsParameters] ListAnalysisSessionsQuery query, ISender sender, CancellationToken ct) =>
+                sender.Send(query, ct))
+            .WithSummary("Phiên của người dùng hiện tại, mới hoạt động trước");
+
+        analysis.MapDelete("/sessions/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(new DeleteAnalysisSessionCommand(id), ct);
+                return Results.NoContent();
+            });
+
+        analysis.MapGet("/sessions/{id:guid}/messages", (Guid id, ISender sender, CancellationToken ct) =>
+            sender.Send(new ListAnalysisMessagesQuery(id), ct));
+
+        analysis.MapPost("/messages/{id:guid}/feedback",
+                async (Guid id, MessageFeedbackRequest body, ISender sender, CancellationToken ct) =>
+                {
+                    await sender.Send(new SetMessageFeedbackCommand(id, body.Value), ct);
+                    return Results.NoContent();
+                })
+            .WithSummary("Đánh giá câu trả lời: 1 (hữu ích) hoặc -1");
+    }
+}
