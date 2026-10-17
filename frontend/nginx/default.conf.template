@@ -1,0 +1,22 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    # Giữ khớp frontend/csp.ts. Không đặt add_header trong location: nginx sẽ bỏ hết header khai báo ở đây.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${API_ORIGIN} ${IDENTITY_ORIGIN}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # File có hash trong tên: cache lâu.
+    location /assets/ {
+        expires max;
+        try_files $uri =404;
+    }
+
+    # Route của SPA trả index.html; không cache để tab mới luôn lấy bản deploy mới nhất.
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

@@ -18,3 +18,18 @@ SPA React + Tailwind cho ProfitBrain. Kế hoạch và quyết định: [`fronte
 | `npm run typecheck` · `npm run lint` · `npm run build` | Kiểm tra kiểu, lint, build production |
 
 Biến môi trường nằm trong `.env.development` (chỉ là URL, không có secret).
+
+## Triển khai (image nginx)
+
+```bash
+docker build -t profitbrain-frontend \
+  --build-arg VITE_OIDC_AUTHORITY=https://auth.example.com/ \
+  --build-arg VITE_API_BASE_URL=https://api.example.com/api/v1 \
+  --build-arg VITE_APP_URL=https://app.example.com .
+docker run -p 8080:80 -e API_ORIGIN=https://api.example.com -e IDENTITY_ORIGIN=https://auth.example.com profitbrain-frontend
+```
+
+- `VITE_*` được nhúng vào bundle lúc build; `API_ORIGIN`, `IDENTITY_ORIGIN` đi vào `connect-src` của CSP lúc chạy.
+- CSP (`script-src 'self'`, `connect-src` chỉ API/Identity, `frame-ancestors 'none'`) nằm ở `nginx/default.conf.template`
+  và `csp.ts` (dùng cho `vite preview`); sửa thì sửa cả hai. Font tự host qua `@fontsource`, không gọi Google Fonts.
+- `index.html` không cache, `/assets/*` (tên có hash) cache lâu; route lạ trả `index.html`.

@@ -12,6 +12,10 @@ import { AuthProvider } from '@/auth/AuthProvider';
 import { userManager } from '@/auth/oidc';
 import { currentPath } from '@/auth/returnTo';
 import { createTokenSession } from '@/auth/tokenSession';
+// Font tự host (có subset tiếng Việt) để CSP chỉ cần font-src 'self'.
+import '@fontsource-variable/inter';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
 import './index.css';
 
 const session = createTokenSession(userManager);

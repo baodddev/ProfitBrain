@@ -41,7 +41,7 @@
   /* Chữ: Space Grotesk (tiêu đề, số lớn) · Inter (nội dung; số trong bảng dùng tabular-nums).
    * Mono chỉ cho mã thật (SQL) trong <pre>/<code>, lấy font hệ thống. */
   --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --text-title: clamp(2rem, 1.4rem + 1.8vw, 2.75rem);
