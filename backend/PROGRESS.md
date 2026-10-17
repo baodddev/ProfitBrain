@@ -12,7 +12,7 @@
 | **2**  | Upload dataset, Worker import, mapping schema                                                                                                     | ✅ Xong, đã kiểm chứng trên Docker (186/186 test pass, chạy thật E2E cả bằng image Worker); **chờ review** |
 | **3**  | View `current_sales`, role agent chỉ đọc, KPI cố định, metrics API, cache theo version, dashboard cố định | ✅ Xong (221/221 test pass, chạy thật trên docker-compose); **chờ review** |
 | **4**  | Chat với AI Agent: session, message, SSE chuyển tiếp, `IAiAgentClient` + Polly | ✅ Xong (254/254 test pass, chạy thật với agent trong docker-compose); **chờ review** |
-| 5      | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ⏳ Chưa bắt đầu |
+| **5**  | Báo cáo AI (agent `/report`) PDF/Excel, thông báo polling, `kpi_targets` + alert | ✅ Xong (293/293 test pass, chạy thật với agent trong docker-compose); **chờ review** |
 | 6      | Hardening: quota, rate limit, audit, OpenTelemetry, load test; (tuỳ chọn) MFA, đăng nhập ngoài | ⏳ Chưa bắt đầu |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
@@ -45,7 +45,7 @@
 | 20  | Đọc Excel bằng **ExcelDataReader** (stream); ClosedXML chỉ dùng trong test và để xuất Excel (Sprint 5)                           | ClosedXML nạp cả workbook vào RAM                                                                                                                                                              |
 | 21  | Import: **COPY vào bảng tạm rồi `INSERT … SELECT`** sang `fact_sales`, trong transaction của outbox + savepoint                  | Postgres không cho `COPY FROM` vào bảng có RLS. File có dòng lỗi → rollback savepoint, cả version `Failed`                                                                                     |
 | 22  | Upload mới khi có version `AwaitingMapping` → version đó `Failed` ("Bị thay thế bởi lần upload mới"); chỉ `Pending/Analyzing/Importing` mới `409` | Tránh người dùng bị kẹt khi không muốn map file cũ                                                                                                                                              |
-| 23  | Consumer nằm trong `Infrastructure/Datasets/Consumers`; Worker chỉ là host gọi `AddDatasetWorker()`                              | Integration test dựng Worker host thật cạnh API bằng cùng cách đăng ký                                                                                                                         |
+| 23  | Consumer nằm trong Infrastructure (`Datasets/Consumers`, `Reports`, `Alerts`); Worker chỉ là host gọi `AddWorker()` (Sprint 5 thay `AddDatasetWorker()`) | Integration test dựng Worker host thật cạnh API bằng cùng cách đăng ký                                                                                                                         |
 | 24  | Blob storage dev/test dùng **RustFS** (S3-compatible, Apache 2.0) thay MinIO                                                     | Image MinIO không còn pull được (Docker Hub từ chối, quay.io 401). Code dùng API S3 chuẩn (AWSSDK.S3) nên đổi sang S3/R2 thật chỉ cần cấu hình                                               |
 | 25  | Identity đăng ký `UnavailableEventPublisher` / `UnavailableBlobStorage`                                                          | MediatR quét cả assembly Application nên handler dataset cũng được đăng ký ở Identity; Identity không có bus/blob                                                                             |
 | 26  | Image runtime dùng **`aspnet:9.0-noble-chiseled-extra`** (có ICU); host dừng ngay khi khởi động nếu thiếu culture `vi-VN` (`GlobalizationGuard`) | Bản chiseled thường chạy globalization-invariant → `CultureInfo("vi-VN")` ném lỗi, mọi import thất bại. Có test chặn Dockerfile quay lại bản thường |
@@ -62,6 +62,15 @@
 | 37  | Event SSE gửi FE giữ nguyên **snake_case** của agent (`message_id`, `latency_ms`); JSON REST vẫn camelCase | Backend chuyển tiếp nguyên `data`, chỉ thêm `message_id` vào `done` |
 | 38  | Phiên thuộc **người tạo** (user khác cùng tenant nhận 404); endpoint analysis cần thêm scope OAuth **`analysis`** | Lịch sử chat là dữ liệu riêng của người hỏi; SPA đã được cấp scope `analysis` từ Sprint 1 |
 | 39  | Chỉ **lỗi kết nối** mới retry (2 lần, 0,5 s rồi 1 s) và đếm vào circuit breaker (5 lỗi trong 30 s → ngắt 15 s); mã HTTP lỗi không retry | Chưa có byte SSE nào nên gửi lại an toàn; 4xx/5xx của agent gửi lại cũng không khác |
+| 40  | `kpi_targets` có thêm **`dataset_id`** (unique `tenant, dataset, kpi_code, month`) | KPI luôn tính trên đúng 1 dataset (spec 5.1); không có dataset thì không biết so với dữ liệu nào |
+| 41  | Chỉ đặt mục tiêu cho KPI cộng dồn: `revenue`, `gross_profit`, `orders`, `units`. Mức cần đạt = mục tiêu × số ngày **trọn** đã qua (`today.Day - 1`) / số ngày của tháng; ngày 1 không cảnh báo. Mỗi mục tiêu cảnh báo tối đa **1 lần/ngày** (`last_alerted_on`), gửi cho người đặt/sửa gần nhất | Tỉ lệ (biên LN, giá trị đơn) không chia theo ngày được; chiết khấu cao mới là xấu. Job chạy mỗi giờ nên cần chống lặp |
+| 42  | `AlertScheduler` (Worker) mỗi giờ publish `AlertEvaluationRequested(TenantId, Today)` cho **từng tenant** thẳng qua bus (không qua outbox); consumer so KPI trong tenant đó | Giữ RLS: việc đọc dữ liệu chạy trong consumer đã gắn tenant. Trigger gửi trùng vô hại. "Hôm nay" theo giờ máy Worker |
+| 43  | `reports` dùng cột riêng `dataset_id, from_date, to_date, region` (không `parameters jsonb`), 2 key file `pdf_key`, `xlsx_key`; `result jsonb` là JSON nguyên bản của agent | Kiểu rõ ràng, validate/query dễ; mỗi báo cáo có 2 file |
+| 44  | Tải file báo cáo: API **stream từ blob** (`Content-Disposition: attachment`), không dùng pre-signed URL | RustFS chỉ ở mạng nội bộ/loopback; FE đã có bearer token |
+| 45  | Báo cáo **dùng chung trong tenant** (`report.read` xem, `report.export` tạo + tải); thông báo của riêng từng người | Báo cáo là sản phẩm cho cả tổ chức; khác phiên chat |
+| 46  | `HttpClient` của agent: timeout **2 phút** (trước 30 giây) | `/report` mất tới ~30 giây; với chat timeout chỉ tính tới lúc có header, luồng SSE vẫn theo `StreamTimeout` |
+| 47  | PDF bằng **QuestPDF 2026.8.0** (`LicenseType.Community`, miễn phí khi doanh thu < 1 triệu USD), biểu đồ là **SVG tự vẽ** (`SvgChart`), font **Noto Sans** nhúng (OFL); Excel bằng ClosedXML | Không thêm thư viện vẽ biểu đồ; container Linux không có font tiếng Việt. Dùng thương mại lớn hơn ngưỡng thì phải mua giấy phép QuestPDF |
+| 48  | Không có header `Idempotency-Key` cho `POST /reports` | Mỗi lần bấm là một báo cáo mới, không hại dữ liệu |
 
 **Câu hỏi còn mở** (mục 16 của thiết kế): hạ tầng (cloud hay on-prem). Đã chốt 2026-10-16: giao thức với agent là **REST + SSE**, agent viết bằng **Python** (spec agent). Đã chốt: nguồn dữ liệu Sprint 2 **chỉ upload file**.
 
@@ -222,7 +231,7 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5, 
 - Event chuyển tiếp được serialize lại nên ký tự tiếng Việt thành dạng escape `\uXXXX` (JSON vẫn hợp lệ, FE đọc đúng).
 - `AgentClientTests`, `Chat_with_real_agent` tự skip trên CI (không có repo agent).
 - Api thiếu `Agent__BaseUrl`/`Agent__ApiKey` thì không khởi động (fail fast); `.env` cũ phải thêm 4 dòng Agent từ `.env.example`.
-- Luồng SSE giới hạn `Agent:StreamTimeout` (mặc định 4 phút) → message `Failed` `TIMEOUT`; `HttpClient.Timeout` 30 giây chỉ tính tới lúc nhận header.
+- Luồng SSE giới hạn `Agent:StreamTimeout` (mặc định 4 phút) → message `Failed` `TIMEOUT`; `HttpClient.Timeout` (2 phút từ Sprint 5) chỉ tính tới lúc nhận header.
 
 ### Để lại cho sprint sau
 
@@ -233,12 +242,47 @@ Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5, 
 
 ---
 
+## Sprint 5: chi tiết
+
+Spec: `docs/superpowers/specs/2026-10-16-agent-integration-design.md` (mục 5.2, 7, 8, 9); plan: `docs/superpowers/plans/2026-10-17-sprint5-reports-alerts.md`.
+
+### Đã làm
+
+- **`IAiAgentClient.ReportAsync`**: `POST /report` `{from, to, region, scope}`, trả nguyên JSON; cùng mapping lỗi với chat (tách `SendAsync` dùng chung).
+- **Thông báo** (bảng `notifications`, RLS): `GET /notifications?unread=true` (50 cái mới nhất + `unreadCount`), `PUT /notifications/{id}/read`, `POST /notifications/read-all`. Chỉ cần đăng nhập; mỗi người chỉ thấy của mình.
+- **Báo cáo AI** (bảng `reports`, RLS): `POST /reports {type: "ai_summary", from, to, region?, datasetIds}` → `202 {id}` + outbox `ReportRequested`; `GET /reports`, `GET /reports/{id}` (kèm `result` khi xong), `GET /reports/{id}/download?format=pdf|xlsx` (409 khi chưa xong). Worker: `ReportGenerationConsumer` gọi agent → `ReportPdfRenderer` (QuestPDF: 7 KPI, mỗi section biểu đồ SVG + bảng, nhận xét/đề xuất từ Markdown) + `ReportExcelRenderer` (sheet "Tổng quan" + mỗi section một sheet) → blob `tenants/{t}/reports/{id}.pdf|xlsx` → `Completed` + notification. Idempotent (giao lại khi đã xong thì bỏ qua). Hết retry (1/5/15 s) → message vào queue `report-requested_error`, `ReportFaultConsumer` chuyển `Failed` + notification.
+- **Mục tiêu KPI + cảnh báo** (bảng `kpi_targets`, RLS): `GET /kpi-targets?datasetId&month` (`kpi.read`), `PUT /kpi-targets` upsert, `DELETE /kpi-targets/{id}` (`kpi.manage`). `AlertScheduler` + `AlertEvaluationConsumer` (quyết định 40–42). Tách `KpiQueries.TotalsAsync` dùng chung với KPI summary.
+- `WorkerSetup.AddWorker` thay `AddDatasetWorker`: Worker giờ cần thêm `Agent__BaseUrl`, `Agent__ApiKey` (đọc từ `backend/.env` như Api).
+- **Test**: unit `AiAgentClientTests` (report), `SvgChartTests`, `MarkdownLiteTests`, `AgentReportTests`, `ReportPdfRendererTests` (bật kiểm tra glyph), `ReportExcelRendererTests`, `ReportTests` (domain), `AlertRuleTests`; integration `NotificationApiTests`, `ReportTests` (tạo → file + thông báo, agent lỗi → retry 3 lần → `Failed`, giao lại không tạo lại, validate, quyền, 409/404), `KpiTargetTests` (upsert, validate, cảnh báo khi chậm/không chậm, 1 lần/ngày, scheduler), `AgentParityTests.Report_2025_has_six_sections_and_renders` (agent thật).
+
+### Đã kiểm chứng (2026-10-17)
+
+- `dotnet build -c Release`: 0 warning. `dotnet test`: **293/293 pass** (Unit 179, Architecture 9, Integration 105).
+- Chạy thật: compose + agent (LLM giả, cổng 8001 vì 8000 đang bận) + Identity + Api + Worker; token PKCE → `POST /reports` năm 2025 trên dataset "Ban le mau" → `Completed` sau vài giây, đủ 6 section, doanh thu 259.069.714.000 / 16.701 đơn; tải PDF (4 trang, tiếng Việt và 3 loại biểu đồ hiển thị đúng) và Excel; `GET /notifications?unread=true` có "Báo cáo đã sẵn sàng". Khi xem PDF phát hiện và đã sửa: tiêu đề section rơi một mình cuối trang; thứ tự cột phụ thuộc thứ tự key JSON (jsonb sắp lại key).
+- **Chưa** chạy với LLM thật (phần nhận xét đang là câu cố định của LLM giả) và **chưa** xem các trang mới bằng trình duyệt.
+
+### Vấn đề đã biết
+
+- Worker thiếu `Agent__BaseUrl`/`Agent__ApiKey` thì không khởi động (fail fast, giống Api).
+- Consumer báo cáo giữ transaction của outbox trong lúc chờ agent (5–30 giây).
+- Báo cáo của dataset đã xoá mềm vẫn xem/tải được (file nằm ngoài prefix dataset nên không bị dọn).
+- "Hôm nay" của job cảnh báo theo giờ máy Worker, chưa có múi giờ theo tenant.
+
+### Để lại cho sprint sau
+
+| Hạng mục | Sprint |
+| --- | --- |
+| Quota token theo tenant, rate limit chat, audit `analysis.query`, `traceparent` sang agent, load test | 6 |
+| Job dọn file/blob mồ côi (`CleanupJob`) | 6 |
+
+---
+
 ## Bắt đầu lại ở phiên sau
 
 1. Đọc file này và [spec tích hợp agent](../docs/superpowers/specs/2026-10-16-agent-integration-design.md) mục 9.
-2. Hỏi người dùng đã review/merge Sprint 4 chưa.
+2. Hỏi người dùng đã review/merge Sprint 5 chưa.
 3. `docker compose up -d` (postgres, redis, rabbitmq, rustfs, seq). **Chạy Identity trước**: ở Development nó migrate DB, tạo role `profitbrain_app` và `profitbrain_agent`. Rồi `docker compose --profile agent up -d --build` nếu cần chat.
-4. `dotnet build` và `dotnet test` trong `backend/`, rồi bắt đầu Sprint 5 và cập nhật file này.
+4. `dotnet build` và `dotnet test` trong `backend/`, rồi bắt đầu Sprint 6 và cập nhật file này. Api và Worker đều cần `Agent__*` (báo cáo AI chạy ở Worker).
 
 ## Lệnh hay dùng
 

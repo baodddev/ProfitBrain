@@ -56,7 +56,7 @@ Superuser luôn bỏ qua Row-Level Security, nên ứng dụng **không** kết 
 Không có secret nào trong `appsettings*.json`. Mọi secret nằm trong **`backend/.env`**, file này đã được git ignore. Danh sách biến xem ở `.env.example`.
 
 - `docker compose` tự đọc `.env` để lấy credential cho Postgres, RabbitMQ, RustFS. Thiếu biến nào thì compose báo lỗi ngay.
-- AI Agent: API gọi agent bằng `Agent__BaseUrl` + `Agent__ApiKey` (= `AGENT_API_KEY` của agent; agent không có client OAuth). Khoá LLM thật (`OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`) đặt trong `backend/.env.agent`, file này cũng bị git ignore.
+- AI Agent: API (chat) và Worker (báo cáo AI) gọi agent bằng `Agent__BaseUrl` + `Agent__ApiKey` (= `AGENT_API_KEY` của agent; agent không có client OAuth). Khoá LLM thật (`OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`) đặt trong `backend/.env.agent`, file này cũng bị git ignore.
 - Các host .NET nạp `.env` qua DotNetEnv, **chỉ khi** `ASPNETCORE_ENVIRONMENT`/`DOTNET_ENVIRONMENT=Development`. Biến môi trường đã có sẵn không bị ghi đè.
 - Tên biến theo quy ước .NET: `ConnectionStrings__Postgres` tương ứng với `ConnectionStrings:Postgres`.
 - Production và staging không dùng `.env`: truyền biến môi trường cùng tên qua Key Vault/Vault/Docker secrets. `.dockerignore` đã loại `.env` khỏi image.

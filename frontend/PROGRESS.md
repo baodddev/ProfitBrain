@@ -13,7 +13,7 @@
 | FE-3     | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa         | Sprint 2 ✅    | ⏳ Chưa bắt đầu                                    |
 | **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt** |
 | **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                   | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt** |
-| FE-6     | Báo cáo AI PDF/Excel, cảnh báo, thông báo (polling 30 giây)              | Sprint 5       | ⏳ Chưa bắt đầu                                    |
+| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)          | Sprint 5 ✅    | ✅ Code xong (122 test), **chưa xem bằng trình duyệt** |
 | FE-7     | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF         | Sprint 6       | ⏳ Chưa bắt đầu                                    |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
@@ -112,6 +112,17 @@ Làm cùng backend Sprint 4 (plan `docs/superpowers/plans/2026-10-17-sprint4-ai-
 - Rời trang khi đang stream: **không huỷ** — câu trả lời chạy tiếp và được lưu, quay lại phiên là thấy.
 
 **Chưa kiểm chứng:** chưa mở bằng trình duyệt (bố cục 2 cột ở các breakpoint, dark mode, Markdown dài/bảng). Chưa tự cuộn xuống cuối khung chat; chưa có nút xoá phiên (API đã có `DELETE /analysis/sessions/{id}`).
+
+## Sprint FE-6: chi tiết
+
+Làm cùng backend Sprint 5 (plan `docs/superpowers/plans/2026-10-17-sprint5-reports-alerts.md`, Task 6–7).
+
+- `src/features/notifications`: `NotificationBell` cạnh nút đổi giao diện (cả thanh mobile và đầu sidebar): số chưa đọc (9+), popover (đóng bằng Esc/bấm ngoài), bấm một thông báo → đánh dấu đã đọc + mở `link`, "Đánh dấu đã đọc hết". Poll `GET /notifications?unread=true` mỗi **30 giây** (không poll khi tab ẩn).
+- `src/features/reports`: `ReportsPage` (`/reports/:reportId?`, `report.read`, mục nav **Báo cáo**): form tạo (chỉ khi có `report.export`: dữ liệu, từ/đến ngày mặc định năm trước, khu vực lấy từ breakdown như Dashboard) + danh sách có trạng thái; `ReportDetail` poll 3 giây khi `Pending`, xong thì 7 KPI, mỗi section một `AgentChart` (kèm bảng), nhận xét Markdown, nút "Tải PDF"/"Tải Excel" (`apiBlob` + `downloadBlob`).
+- `src/features/targets`: `KpiTargetsPage` (`/kpi-targets`, `kpi.manage`, mục nav **Mục tiêu KPI**): chọn dataset + tháng, 4 ô (doanh thu, lợi nhuận gộp, số đơn, số lượng bán); "Lưu" PUT ô đã đổi, DELETE ô xoá trống.
+- Dùng chung: `components/ui/Markdown` (chuyển từ `ChatPanel`, cùng quy tắc chặn ảnh/HTML thô), `apiBlob` trong `api/client.ts`, `lib/download.ts`. `AgentChart` chỉ hiện tiêu đề khi có.
+
+**Chưa kiểm chứng:** chưa mở bằng trình duyệt (popover thông báo trên sidebar tối/mobile, bố cục trang Báo cáo, tải file thật).
 
 ---
 

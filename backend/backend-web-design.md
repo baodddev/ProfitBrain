@@ -251,13 +251,15 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 
 **current_sales** (view, Sprint 3) — dữ liệu version hiện hành của dataset chưa xoá, `security_invoker = true` nên RLS vẫn áp dụng; dùng chung cho dashboard và AI Agent (spec agent D3, mục 4.1).
 
-**kpi_targets** (Sprint 5) — `id, tenant_id, kpi_code, month date, target numeric`. Bộ KPI cố định (spec agent D5), **bỏ** `kpi_definitions` và `kpi_snapshots`.
+**kpi_targets** (Sprint 5) — `id, tenant_id, dataset_id, kpi_code, month date, target numeric, created_by, last_alerted_on`; chỉ `revenue/gross_profit/orders/units` (PROGRESS quyết định 40–41). Bộ KPI cố định (spec agent D5), **bỏ** `kpi_definitions` và `kpi_snapshots`.
 
 **analysis_sessions**, **analysis_messages** — xem spec agent mục 7 (bỏ `status` của session, bỏ role `tool` và `agent_run_id`).
 
 **insights** — hoãn (spec agent D6).
 
-**reports** — `id, tenant_id, type, parameters (jsonb), status, file_path, created_by, created_at`.
+**reports** (Sprint 5) — `id, tenant_id, dataset_id, type, from_date, to_date, region, status, result (jsonb), pdf_key, xlsx_key, error, created_by, created_at, completed_at` (PROGRESS quyết định 43).
+
+**notifications** (Sprint 5) — `id, tenant_id, user_id, type, title, body, link, created_at, read_at`.
 
 **dashboards / dashboard_widgets** — hoãn; dashboard cố định (spec agent D5).
 
@@ -359,16 +361,17 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 **Reports & Dashboards**
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| POST | `/reports` | Tạo báo cáo (PDF/Excel) → `202` |
-| GET | `/reports/{id}` | Trạng thái |
-| GET | `/reports/{id}/download` | URL tải có thời hạn (pre-signed) |
+| POST | `/reports` | `{type: "ai_summary", from, to, region?, datasetIds}` → `202 {id}` (`report.export`) |
+| GET | `/reports`, `/reports/{id}` | Danh sách / trạng thái + kết quả (`report.read`) |
+| GET | `/reports/{id}/download?format=pdf\|xlsx` | Stream file qua API (`report.export`), không pre-signed |
 
 **Alerts & Notifications**
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET/POST | `/alerts` | Quy tắc cảnh báo KPI |
-| GET | `/notifications` | Danh sách thông báo |
+| GET/PUT/DELETE | `/kpi-targets` | Mục tiêu KPI tháng (`kpi.read` / `kpi.manage`); job mỗi giờ cảnh báo khi chậm tiến độ |
+| GET | `/notifications?unread=true` | 50 thông báo mới nhất + số chưa đọc |
 | PUT | `/notifications/{id}/read` | Đánh dấu đã đọc |
+| POST | `/notifications/read-all` | Đánh dấu đã đọc hết |
 
 **Internal Data API** — đã bỏ (spec agent D1): agent đọc thẳng Postgres bằng role chỉ đọc.
 
@@ -390,9 +393,8 @@ Không dùng SignalR. Chat stream bằng SSE ngay trên response của `POST /an
 |---|---|---|
 | `DatasetImportConsumer` | `DatasetUploaded` | Đọc file (ClosedXML / CsvHelper, stream theo lô), validate, bulk insert (`COPY` / EFCore.BulkExtensions), cập nhật trạng thái |
 | `KpiRecomputeConsumer` | `DatasetVersionReady` | Tính lại KPI snapshot, xóa cache liên quan |
-| `ReportGenerationConsumer` | `ReportRequested` | Sinh PDF (QuestPDF) / Excel, lưu blob |
-| `AutoInsightConsumer` | `AutoReportRequested` | Gọi AI Agent sinh báo cáo tổng quan |
-| `AlertEvaluationJob` | Cron mỗi giờ | So KPI với ngưỡng, sinh cảnh báo |
+| `ReportGenerationConsumer` | `ReportRequested` | Gọi AI Agent `POST /report`, sinh PDF (QuestPDF) / Excel (ClosedXML), lưu blob, gửi thông báo (thay cả `AutoInsightConsumer`) |
+| `AlertScheduler` → `AlertEvaluationConsumer` | Mỗi giờ, publish theo tenant | So KPI tháng với `kpi_targets` theo tiến độ, sinh thông báo |
 | `CleanupJob` | Cron hằng ngày | Xóa file tạm, token hết hạn |
 
 - Dùng **Outbox pattern** (MassTransit EF Outbox) để đảm bảo lưu DB và publish message nhất quán.
