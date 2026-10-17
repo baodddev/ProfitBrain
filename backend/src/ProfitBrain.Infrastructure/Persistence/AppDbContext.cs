@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
 using ProfitBrain.Application.Abstractions;
+using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Tenants;
@@ -22,6 +23,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<DatasetVersion> DatasetVersions => Set<DatasetVersion>();
     public DbSet<FactSale> FactSales => Set<FactSale>();
     public DbSet<CurrentSale> CurrentSales => Set<CurrentSale>();
+    public DbSet<AnalysisSession> AnalysisSessions => Set<AnalysisSession>();
+    public DbSet<AnalysisMessage> AnalysisMessages => Set<AnalysisMessage>();
 
     // EF Core tham số hóa các thành viên của DbContext trong query filter theo từng instance.
     private bool TenantFilterEnabled => tenantContext.IsFilterEnabled;
@@ -47,6 +50,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
         builder.Entity<DatasetVersion>().HasQueryFilter(v => !TenantFilterEnabled || v.TenantId == CurrentTenantId);
         builder.Entity<FactSale>().HasQueryFilter(f => !TenantFilterEnabled || f.TenantId == CurrentTenantId);
         builder.Entity<CurrentSale>().HasQueryFilter(c => !TenantFilterEnabled || c.TenantId == CurrentTenantId);
+        builder.Entity<AnalysisSession>().HasQueryFilter(s =>
+            s.DeletedAt == null && (!TenantFilterEnabled || s.TenantId == CurrentTenantId));
+        builder.Entity<AnalysisMessage>().HasQueryFilter(m => !TenantFilterEnabled || m.TenantId == CurrentTenantId);
 
         // Identity/OpenIddict tự đặt tên bảng tường minh nên naming convention không đổi được — đặt lại theo snake_case.
         builder.Entity<IdentityUserRole<Guid>>().ToTable("asp_net_user_roles");

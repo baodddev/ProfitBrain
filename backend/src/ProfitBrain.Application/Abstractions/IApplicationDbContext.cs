@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Tenants;
@@ -20,6 +21,8 @@ public interface IApplicationDbContext
     DbSet<DatasetVersion> DatasetVersions { get; }
     DbSet<FactSale> FactSales { get; }
     DbSet<CurrentSale> CurrentSales { get; }
+    DbSet<AnalysisSession> AnalysisSessions { get; }
+    DbSet<AnalysisMessage> AnalysisMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
