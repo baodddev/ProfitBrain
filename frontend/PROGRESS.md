@@ -2,15 +2,15 @@
 
 > File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`frontend-plan.md`](frontend-plan.md) (kế hoạch chi tiết) và [`README.md`](README.md) (cách chạy).
 >
-> Cập nhật lần cuối: 2026-10-17 (giao diện Cobalt v2 + FE-3)
+> Cập nhật lần cuối: 2026-10-17 (giao diện Cobalt v2, FE-3, FE-2)
 
 ## Tổng quan
 
 | Sprint   | Nội dung                                                                   | Backend cần có | Trạng thái                                              |
 | -------- | -------------------------------------------------------------------------- | -------------- | ------------------------------------------------------- |
 | **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập    | Sprint 1 ✅    | ✅ Code xong, **chờ kiểm chứng thủ công + review**      |
-| FE-2     | Quản trị thành viên và vai trò                                             | Sprint 1 ✅    | ⏳ Chưa bắt đầu                                         |
-| **FE-3** | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa            | Sprint 2 ✅    | ✅ Code xong (168 test), **chưa chạy với backend thật** |
+| **FE-2** | Quản trị thành viên và vai trò                                             | Sprint 1 ✅    | ✅ Code xong (184 test), **chưa chạy với backend thật** |
+| **FE-3** | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa            | Sprint 2 ✅    | ✅ Code xong, **chưa chạy với backend thật**            |
 | **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt**   |
 | **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                     | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt**  |
 | **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)            | Sprint 5 ✅    | ✅ Code xong (123 test), **chưa xem bằng trình duyệt**  |
@@ -134,6 +134,17 @@ Làm cùng backend Sprint 5 (plan `docs/superpowers/plans/2026-10-17-sprint5-rep
 
 **Chưa kiểm chứng:** chưa mở bằng trình duyệt (popover thông báo trên sidebar tối/mobile, bố cục trang Báo cáo, tải file thật).
 
+## Sprint FE-2: chi tiết
+
+Theo `frontend-plan.md` Task 9–11, DTO đối chiếu với backend (khớp, luật tên vai trò 2–100 ký tự).
+
+- `/admin/users` (`user.manage`, mục nav **Thành viên**): bảng tên/email, vai trò, trạng thái (Hoạt động / Đã khóa / Chờ nhận lời mời), tìm kiếm + phân trang trên URL. "Mời thành viên" (email + vai trò, mặc định Viewer; 409 email đã có tài khoản hiện dưới ô email; toast báo hạn lời mời). Mỗi dòng: "Gán vai trò" (checkbox theo vai trò, phải chọn ít nhất một) và "Khóa"/"Mở khóa" có xác nhận; không tự khóa chính mình.
+- `/admin/roles`, `/admin/roles/new`, `/admin/roles/:id` (mục nav **Vai trò**): danh sách (nhãn "Hệ thống", số quyền), form tên + mô tả + quyền nhóm theo tiền tố (`dataset.*` → Dữ liệu…); vai trò hệ thống chỉ xem; 409 trùng tên hiện dưới ô tên.
+- Mục **Thành viên**, **Vai trò** đứng cuối nav (sau Mục tiêu KPI).
+- `Field`: dòng nhãn cao cố định để ô có dấu `*` không lệch với ô bên cạnh.
+
+**Chưa kiểm chứng:** chưa chạy với backend thật (các bước "Checkpoint FE-2" trong `frontend-plan.md`: mời → đăng ký qua link email, khóa → bị đăng xuất khi renew, vai trò tùy chỉnh).
+
 ## Sprint FE-3: chi tiết
 
 Theo `frontend-plan.md` Task 12–16, đối chiếu lại với DTO backend (khớp), đổi class theo Cobalt v2.
@@ -152,4 +163,4 @@ Theo `frontend-plan.md` Task 12–16, đối chiếu lại với DTO backend (kh
 1. Đọc file này và `frontend-plan.md` (Phần A, rồi sprint kế tiếp ở Phần B).
 2. Hỏi người dùng đã kiểm chứng thủ công, review và commit FE-1 chưa.
 3. Chạy backend (xem `backend/PROGRESS.md`: Identity trước, rồi Api), rồi `npm install` và `npm run dev` trong `frontend/`.
-4. `npm run test && npm run typecheck && npm run lint && npm run build`, rồi bắt đầu FE-2 (Task 9–11; `useListParams`/`SearchInput` đã có) và cập nhật file này.
+4. `npm run test && npm run typecheck && npm run lint && npm run build`. FE-1 → FE-6 đã code xong; việc còn lại là kiểm chứng thủ công với backend thật (checkpoint của từng sprint) và FE-7 (hardening).

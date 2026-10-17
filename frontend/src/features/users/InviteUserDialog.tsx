@@ -30,7 +30,10 @@ export function InviteUserDialog({
 }) {
   const queryClient = useQueryClient();
   const roles = useRoles(open);
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { email: '', roleId: '' } });
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: '', roleId: '' },
+  });
 
   // Vai trò mặc định: Viewer (ít quyền nhất) khi danh sách vai trò đã tải.
   useEffect(() => {

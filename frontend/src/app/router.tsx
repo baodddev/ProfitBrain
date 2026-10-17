@@ -16,8 +16,10 @@ import { SessionsPage } from '@/features/me/SessionsPage';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import { KpiTargetsPage } from '@/features/targets/KpiTargetsPage';
 import { UsersPage } from '@/features/users/UsersPage';
+import { RoleFormPage } from '@/features/roles/RoleFormPage';
+import { RolesPage } from '@/features/roles/RolesPage';
 
-/** Task 8, 9, 11, 12, 14, 16 thêm route con vào `children`. */
+/** Route của SPA; trang cần quyền bọc `RequirePermission`. */
 export const appRoutes: RouteObject[] = [
   { path: '/callback', element: <CallbackPage /> },
   {
@@ -90,6 +92,30 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={Permissions.UserManage}>
             <UsersPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/roles',
+        element: (
+          <RequirePermission permission={Permissions.UserManage}>
+            <RolesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/roles/new',
+        element: (
+          <RequirePermission permission={Permissions.UserManage}>
+            <RoleFormPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/roles/:id',
+        element: (
+          <RequirePermission permission={Permissions.UserManage}>
+            <RoleFormPage />
           </RequirePermission>
         ),
       },

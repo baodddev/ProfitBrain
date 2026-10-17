@@ -37,7 +37,9 @@ const users = [
 describe('UsersPage', () => {
   it('hiện danh sách với trạng thái tiếng Việt', async () => {
     server.use(
-      http.get(`${API}/users`, () => HttpResponse.json({ items: users, page: 1, pageSize: 20, totalCount: 3 })),
+      http.get(`${API}/users`, () =>
+        HttpResponse.json({ items: users, page: 1, pageSize: 20, totalCount: 3 }),
+      ),
       http.get(`${API}/roles`, () => HttpResponse.json([])),
     );
     renderApp(<UsersPage />);

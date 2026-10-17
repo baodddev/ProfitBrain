@@ -8,7 +8,14 @@ import { renderApp } from '@/test/render';
 import type { UserItem } from './types';
 import { UserActions } from './UserActions';
 
-const lan: UserItem = { id: 'u2', email: 'lan@demo.vn', fullName: 'Trần Lan', status: 'Active', roles: ['Analyst'], createdAt: '2026-09-24T02:00:00Z' };
+const lan: UserItem = {
+  id: 'u2',
+  email: 'lan@demo.vn',
+  fullName: 'Trần Lan',
+  status: 'Active',
+  roles: ['Analyst'],
+  createdAt: '2026-09-24T02:00:00Z',
+};
 const roles = [
   { id: 'r-analyst', name: 'Analyst', description: null, isSystem: true, permissions: [] },
   { id: 'r-viewer', name: 'Viewer', description: null, isSystem: true, permissions: [] },

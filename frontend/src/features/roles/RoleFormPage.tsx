@@ -1,0 +1,157 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
+import { Controller, useForm } from 'react-hook-form';
+import { Link, useNavigate, useParams } from 'react-router';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { ApiError, errorMessage } from '@/api/errors';
+import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Panel } from '@/components/ui/Panel';
+import { Spinner } from '@/components/ui/Spinner';
+import { applyServerErrors } from '@/lib/formErrors';
+import { createRole, getRole, listPermissions, roleKeys, updateRole } from './api';
+import { groupPermissions } from './permissionGroups';
+import type { PermissionItem, Role } from './types';
+
+const schema = z.object({
+  name: z.string().trim().min(2, 'Tên vai trò dài 2–100 ký tự').max(100, 'Tên vai trò dài 2–100 ký tự'),
+  description: z.string().trim().max(300, 'Mô tả tối đa 300 ký tự'),
+  permissions: z.array(z.string()),
+});
+type FormValues = z.infer<typeof schema>;
+
+/** `/admin/roles/new` và `/admin/roles/:id` — tạo/sửa vai trò; vai trò hệ thống chỉ xem. */
+export function RoleFormPage() {
+  const { id } = useParams();
+  const permissions = useQuery({
+    queryKey: roleKeys.permissions,
+    queryFn: ({ signal }) => listPermissions(signal),
+    staleTime: Infinity,
+  });
+  const role = useQuery({
+    queryKey: roleKeys.detail(id ?? 'new'),
+    queryFn: ({ signal }) => getRole(id!, signal),
+    enabled: !!id,
+  });
+
+  if (permissions.isPending || (id && role.isPending)) return <Spinner />;
+  if (permissions.isError || role.isError)
+    return (
+      <p role="alert" className="bg-danger-wash text-danger rounded-panel px-4 py-3 text-sm">
+        {errorMessage(permissions.error ?? role.error)}
+      </p>
+    );
+  return <RoleForm role={id ? role.data : undefined} permissions={permissions.data} />;
+}
+
+function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionItem[] }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const readOnly = role?.isSystem ?? false;
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: role?.name ?? '',
+      description: role?.description ?? '',
+      permissions: role?.permissions ?? [],
+    },
+  });
+
+  const save = useMutation({
+    mutationFn: (v: FormValues) => {
+      const body = { name: v.name, description: v.description || null, permissions: v.permissions };
+      return role ? updateRole(role.id, body) : createRole(body);
+    },
+    onSuccess: async (saved) => {
+      toast.success(role ? `Đã lưu vai trò ${saved.name}` : `Đã tạo vai trò ${saved.name}`);
+      await queryClient.invalidateQueries({ queryKey: roleKeys.all });
+      void navigate('/admin/roles');
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409)
+        return form.setError('name', { message: errorMessage(e) });
+      if (!applyServerErrors(e, form.setError, ['name', 'description', 'permissions']))
+        toast.error(errorMessage(e));
+    },
+  });
+
+  const { errors } = form.formState;
+  return (
+    <>
+      <PageHeader
+        title={role ? role.name : 'Tạo vai trò'}
+        actions={
+          <Link
+            to="/admin/roles"
+            className="text-accent hover:text-accent-strong inline-flex items-center gap-1.5 self-center text-sm font-medium underline-offset-4 hover:underline"
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+            Danh sách vai trò
+          </Link>
+        }
+      />
+      {readOnly && (
+        <p className="bg-warning-wash text-warning rounded-panel mb-6 px-5 py-4">
+          Vai trò hệ thống không sửa được.
+        </p>
+      )}
+      <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-6" noValidate>
+        <fieldset disabled={readOnly} className="space-y-6">
+          <Panel>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Tên vai trò" htmlFor="role-name" error={errors.name?.message} required>
+                <Input id="role-name" aria-invalid={!!errors.name} {...form.register('name')} />
+              </Field>
+              <Field label="Mô tả" htmlFor="role-description" error={errors.description?.message}>
+                <Input id="role-description" {...form.register('description')} />
+              </Field>
+            </div>
+          </Panel>
+          <Panel title="Quyền">
+            <Controller
+              control={form.control}
+              name="permissions"
+              render={({ field }) => (
+                <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+                  {groupPermissions(permissions).map((group) => (
+                    <fieldset key={group.key} className="space-y-3">
+                      <legend className="text-ink mb-2 font-semibold">{group.label}</legend>
+                      {group.items.map((p) => (
+                        <Checkbox
+                          key={p.code}
+                          label={
+                            <>
+                              {p.description} <span className="text-muted text-label">({p.code})</span>
+                            </>
+                          }
+                          checked={field.value.includes(p.code)}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.checked
+                                ? [...field.value, p.code]
+                                : field.value.filter((c) => c !== p.code),
+                            )
+                          }
+                        />
+                      ))}
+                    </fieldset>
+                  ))}
+                </div>
+              )}
+            />
+          </Panel>
+        </fieldset>
+        {!readOnly && (
+          <Button type="submit" loading={save.isPending}>
+            {role ? 'Lưu thay đổi' : 'Tạo vai trò'}
+          </Button>
+        )}
+      </form>
+    </>
+  );
+}
