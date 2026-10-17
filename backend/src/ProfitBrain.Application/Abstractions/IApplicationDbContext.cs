@@ -4,6 +4,7 @@ using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Notifications;
+using ProfitBrain.Domain.Reports;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
 
@@ -25,6 +26,7 @@ public interface IApplicationDbContext
     DbSet<AnalysisSession> AnalysisSessions { get; }
     DbSet<AnalysisMessage> AnalysisMessages { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<Report> Reports { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -152,7 +152,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.SaveChangesAsync();
 
         // Worker tạo bucket (EnsureBucket) trước khi API được khởi động lazy ở request đầu tiên.
-        Worker = await WorkerHost.StartAsync(Settings);
+        Worker = await WorkerHost.StartAsync(Settings, Agent);
     }
 
     public new async Task DisposeAsync()

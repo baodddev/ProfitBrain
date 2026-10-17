@@ -8,6 +8,7 @@ using ProfitBrain.Domain.Analysis;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Notifications;
+using ProfitBrain.Domain.Reports;
 using ProfitBrain.Domain.Tenants;
 using ProfitBrain.Domain.Users;
 
@@ -27,6 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<AnalysisSession> AnalysisSessions => Set<AnalysisSession>();
     public DbSet<AnalysisMessage> AnalysisMessages => Set<AnalysisMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Report> Reports => Set<Report>();
 
     // EF Core tham số hóa các thành viên của DbContext trong query filter theo từng instance.
     private bool TenantFilterEnabled => tenantContext.IsFilterEnabled;
@@ -56,6 +58,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             s.DeletedAt == null && (!TenantFilterEnabled || s.TenantId == CurrentTenantId));
         builder.Entity<AnalysisMessage>().HasQueryFilter(m => !TenantFilterEnabled || m.TenantId == CurrentTenantId);
         builder.Entity<Notification>().HasQueryFilter(n => !TenantFilterEnabled || n.TenantId == CurrentTenantId);
+        builder.Entity<Report>().HasQueryFilter(r => !TenantFilterEnabled || r.TenantId == CurrentTenantId);
 
         // Identity/OpenIddict tự đặt tên bảng tường minh nên naming convention không đổi được — đặt lại theo snake_case.
         builder.Entity<IdentityUserRole<Guid>>().ToTable("asp_net_user_roles");

@@ -3,6 +3,7 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using ProfitBrain.Contracts;
 using ProfitBrain.Contracts.Datasets;
+using ProfitBrain.Contracts.Reports;
 using ProfitBrain.Infrastructure.Persistence;
 using ProfitBrain.Infrastructure.Tenancy;
 
@@ -37,6 +38,7 @@ internal sealed class TenantConsumeFilter<T>(
         ITenantMessage m => m.TenantId,
         Fault<DatasetUploaded> f => f.Message.TenantId,
         Fault<DatasetImportRequested> f => f.Message.TenantId,
+        Fault<ReportRequested> f => f.Message.TenantId,
         _ => null
     };
 }

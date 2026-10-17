@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClosedXML.Excel;
 using ProfitBrain.Domain.Authorization;
+using ProfitBrain.Infrastructure.Reports;
 using ProfitBrain.IntegrationTests.Support;
 
 namespace ProfitBrain.IntegrationTests;
@@ -86,6 +88,23 @@ public class AgentParityTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
                 .Should().BeLessThan(0.01m, key);
             row.GetProperty("orders").GetInt32().Should().Be(expected[key].GetProperty("orders").GetInt32(), key);
         }
+    }
+
+    /// <summary>Tiêu chí xong của Sprint 5: báo cáo năm 2025 của dataset mẫu đủ 6 section, PDF/Excel render được.</summary>
+    [AgentFact]
+    public async Task Report_2025_has_six_sections_and_renders()
+    {
+        var report = await ReportAsync("2025-01-01", "2025-12-31", null);
+
+        report.GetProperty("sections").EnumerateArray().Select(s => s.GetProperty("title").GetString()).Should().Equal(
+            "Theo danh mục", "Theo khu vực", "Theo kênh bán", "Theo phân khúc khách hàng", "Top 10 sản phẩm",
+            "Doanh thu theo tháng");
+
+        var parsed = AgentReport.Parse(report);
+        var pdf = ReportPdfRenderer.Render(parsed, "sales");
+        System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
+        using var workbook = new XLWorkbook(new MemoryStream(ReportExcelRenderer.Render(parsed, "sales")));
+        workbook.Worksheets.Should().HaveCount(7);
     }
 
     private async Task<JsonElement> ReportAsync(string from, string to, string? region)

@@ -2,22 +2,26 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Application.Datasets.Parsing;
+using ProfitBrain.Infrastructure.Agent;
+using ProfitBrain.Infrastructure.Datasets;
 using ProfitBrain.Infrastructure.Datasets.Consumers;
 using ProfitBrain.Infrastructure.Datasets.Files;
 using ProfitBrain.Infrastructure.Messaging;
+using ProfitBrain.Infrastructure.Reports;
 using ProfitBrain.Infrastructure.Tenancy;
 
-namespace ProfitBrain.Infrastructure.Datasets;
+namespace ProfitBrain.Infrastructure;
 
-public static class DatasetWorkerSetup
+public static class WorkerSetup
 {
-    /// <summary>Service của Worker xử lý dataset: tenant theo message, reader file, consumer.</summary>
-    public static IServiceCollection AddDatasetWorker(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>Service của Worker: tenant theo message, xử lý dataset, báo cáo AI (gọi agent), mọi consumer.</summary>
+    public static IServiceCollection AddWorker(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<MessageTenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<MessageTenantContext>());
         services.AddSingleton<ITabularFileReaderFactory, TabularFileReaderFactory>();
         services.AddScoped<FactSalesBulkWriter>();
+        services.AddAiAgent(configuration);
 
         services.AddMessaging(configuration, x =>
         {
@@ -25,6 +29,8 @@ public static class DatasetWorkerSetup
             x.AddConsumer<DatasetImportRequestedConsumer>();
             x.AddConsumer<DatasetFaultConsumer>();
             x.AddConsumer<DatasetDeletedConsumer>();
+            x.AddConsumer<ReportGenerationConsumer>();
+            x.AddConsumer<ReportFaultConsumer>();
         });
         return services;
     }

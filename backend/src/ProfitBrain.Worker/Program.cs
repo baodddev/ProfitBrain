@@ -1,6 +1,5 @@
 using ProfitBrain.Infrastructure;
 using ProfitBrain.Infrastructure.Configuration;
-using ProfitBrain.Infrastructure.Datasets;
 using ProfitBrain.Infrastructure.Storage;
 using Serilog;
 
@@ -17,7 +16,7 @@ builder.Services.AddSerilog((services, logger) => logger
 builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddBlobStorage(builder.Configuration)
-    .AddDatasetWorker(builder.Configuration);
+    .AddWorker(builder.Configuration);
 
 var host = builder.Build();
 host.Run();
