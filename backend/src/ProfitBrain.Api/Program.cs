@@ -14,6 +14,8 @@ using ProfitBrain.Infrastructure;
 using ProfitBrain.Infrastructure.Agent;
 using ProfitBrain.Infrastructure.Configuration;
 using ProfitBrain.Infrastructure.Messaging;
+using ProfitBrain.Infrastructure.Observability;
+using OpenTelemetry.Trace;
 using ProfitBrain.Infrastructure.Storage;
 using Scalar.AspNetCore;
 using Serilog;
@@ -33,7 +35,9 @@ builder.Services
     .AddBlobStorage(builder.Configuration)
     .AddMessaging(builder.Configuration) // Api chỉ publish qua outbox; consumer chạy ở Worker
     .AddIdentityStores()
-    .AddAiAgent(builder.Configuration);
+    .AddAiAgent(builder.Configuration)
+    .AddTelemetry(builder.Configuration, "ProfitBrain.Api", tracing => tracing.AddAspNetCoreInstrumentation(o =>
+        o.Filter = http => !http.Request.Path.StartsWithSegments("/health")));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<HttpCurrentUser>();

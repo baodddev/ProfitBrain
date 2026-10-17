@@ -66,6 +66,7 @@ public class ReportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         request.Body.GetProperty("from").GetString().Should().Be("2025-01-01");
         request.Body.GetProperty("to").GetString().Should().Be("2025-12-31");
         request.Body.GetProperty("scope").GetProperty("tenant_id").GetGuid().Should().Be(ApiFactory.TenantA);
+        request.TraceParent.Should().MatchRegex("^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$", "Worker gửi traceparent sang agent");
 
         var pdf = await Admin.GetAsync($"/api/v1/reports/{id}/download?format=pdf");
         pdf.StatusCode.Should().Be(HttpStatusCode.OK);

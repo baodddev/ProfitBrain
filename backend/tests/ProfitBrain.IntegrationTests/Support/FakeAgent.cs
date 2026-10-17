@@ -13,7 +13,7 @@ public sealed class FakeAgent : HttpMessageHandler
 {
     public delegate Task<HttpResponseMessage> Scenario(CancellationToken ct);
 
-    public sealed record Received(string Path, JsonElement Body, string? ApiKey);
+    public sealed record Received(string Path, JsonElement Body, string? ApiKey, string? TraceParent);
 
     public const string DefaultAnswer = "Theo dữ liệu: 3 đơn";
 
@@ -54,7 +54,8 @@ public sealed class FakeAgent : HttpMessageHandler
         var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct)).RootElement.Clone();
         var path = request.RequestUri.AbsolutePath;
         Requests.Enqueue(new Received(path, body,
-            request.Headers.TryGetValues("X-API-Key", out var keys) ? keys.Single() : null));
+            request.Headers.TryGetValues("X-API-Key", out var keys) ? keys.Single() : null,
+            request.Headers.TryGetValues("traceparent", out var trace) ? trace.Single() : null));
         var (scripts, fallback) = path == "/report" ? (_reportScripts, Report(SampleReport)) : (_scripts, Answer(DefaultAnswer));
         var scenario = DatasetOf(body) is { } id && scripts.TryGetValue(id, out var s) ? s : fallback;
         return await scenario(ct);

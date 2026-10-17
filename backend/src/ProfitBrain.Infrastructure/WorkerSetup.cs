@@ -8,6 +8,7 @@ using ProfitBrain.Infrastructure.Datasets;
 using ProfitBrain.Infrastructure.Datasets.Consumers;
 using ProfitBrain.Infrastructure.Datasets.Files;
 using ProfitBrain.Infrastructure.Messaging;
+using ProfitBrain.Infrastructure.Observability;
 using ProfitBrain.Infrastructure.Reports;
 using ProfitBrain.Infrastructure.Tenancy;
 
@@ -23,6 +24,8 @@ public static class WorkerSetup
         services.AddSingleton<ITabularFileReaderFactory, TabularFileReaderFactory>();
         services.AddScoped<FactSalesBulkWriter>();
         services.AddAiAgent(configuration);
+        // Ở đây (không ở Program.cs của Worker) để host Worker trong test cũng có tracing như chạy thật.
+        services.AddTelemetry(configuration, "ProfitBrain.Worker");
         services.Configure<AlertOptions>(configuration.GetSection(AlertOptions.SectionName));
         services.AddSingleton<AlertScheduler>();
         services.AddHostedService(sp => sp.GetRequiredService<AlertScheduler>());

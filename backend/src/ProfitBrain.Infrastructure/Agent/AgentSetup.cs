@@ -35,6 +35,7 @@ public static class AgentSetup
         // Chỉ lỗi kết nối mới retry/đếm vào circuit breaker: chưa có byte nào của luồng SSE nên gửi lại an toàn.
         var connectionFailure = new PredicateBuilder<HttpResponseMessage>().Handle<HttpRequestException>();
 
+        services.AddTransient<AgentTraceHandler>();
         services.AddHttpClient<IAiAgentClient, AiAgentClient>(client =>
             {
                 client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
@@ -42,6 +43,7 @@ public static class AgentSetup
                 // /report mất tới ~30 giây; với chat chỉ tính tới khi nhận header, luồng SSE dùng StreamTimeout.
                 client.Timeout = TimeSpan.FromMinutes(2);
             })
+            .AddHttpMessageHandler<AgentTraceHandler>()
             .AddResilienceHandler("agent", pipeline => pipeline
                 .AddRetry(new HttpRetryStrategyOptions
                 {
