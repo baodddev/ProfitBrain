@@ -1,11 +1,13 @@
 import { Database } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
 import { ApiError } from '@/api/errors';
+import { Permissions } from '@/auth/permissions';
+import { Can } from '@/features/me/Can';
 import { formatDateOnly } from '@/lib/format';
 import { useBreakdown, useDatasetOptions, useKpiSummary, useTimeseries, useTopProducts } from './api';
 import { ChannelPieChart, RevenueBarChart, RevenueTrendChart } from './DashboardCharts';
@@ -85,7 +87,17 @@ export function DashboardPage() {
         <EmptyState
           icon={Database}
           title="Chưa có dữ liệu để phân tích"
-          description="Upload một file dữ liệu bán hàng và chờ nhập xong để xem KPI."
+          description="Tải một file dữ liệu bán hàng lên và chờ nhập xong để xem KPI."
+          action={
+            <Can permission={Permissions.DatasetRead}>
+              <Link
+                to="/datasets"
+                className="bg-accent text-accent-ink hover:bg-accent-strong rounded-control inline-flex h-10 items-center px-4 text-sm font-medium transition-colors duration-150"
+              >
+                Tải dữ liệu lên
+              </Link>
+            </Can>
+          }
         />
       </>
     );

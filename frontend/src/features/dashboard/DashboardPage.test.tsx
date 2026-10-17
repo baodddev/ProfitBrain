@@ -114,6 +114,7 @@ describe('DashboardPage', () => {
     renderApp(<DashboardPage />, { route: '/dashboard', path: '/dashboard' });
 
     expect(await screen.findByText('Chưa có dữ liệu để phân tích')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Tải dữ liệu lên' })).toHaveAttribute('href', '/datasets');
     expect(called).toBe(false);
   });
 

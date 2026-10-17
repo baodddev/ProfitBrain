@@ -18,6 +18,14 @@ describe('visibleNav', () => {
     expect(visibleNav([Permissions.KpiRead]).map((i) => i.label)).not.toContain('Phân tích AI');
   });
 
+  it('dataset.read thấy Dữ liệu ngay sau Tổng quan', () => {
+    expect(visibleNav([Permissions.KpiRead, Permissions.DatasetRead]).map((i) => i.label)).toEqual([
+      'Tổng quan',
+      'Dữ liệu',
+    ]);
+    expect(firstAllowedPath([Permissions.DatasetRead])).toBe('/datasets');
+  });
+
   it('report.read thấy Báo cáo, kpi.manage thấy Mục tiêu KPI', () => {
     expect(visibleNav([Permissions.ReportRead]).map((i) => i.label)).toEqual(['Báo cáo']);
     expect(visibleNav([Permissions.KpiManage]).map((i) => i.label)).toEqual(['Mục tiêu KPI']);
