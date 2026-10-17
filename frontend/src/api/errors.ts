@@ -12,12 +12,20 @@ export class ApiError extends Error {
   readonly status: number;
   readonly problem: ProblemDetails;
   readonly retryAfterSeconds?: number;
+  /** Header `X-Correlation-ID` của backend; vẫn có khi body không phải ProblemDetails (lỗi từ proxy/middleware). */
+  readonly correlationId?: string;
 
-  constructor(status: number, problem: ProblemDetails = {}, retryAfterSeconds?: number) {
+  constructor(
+    status: number,
+    problem: ProblemDetails = {},
+    retryAfterSeconds?: number,
+    correlationId?: string,
+  ) {
     super(problem.title ?? `HTTP ${status}`);
     this.status = status;
     this.problem = problem;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.correlationId = correlationId;
     this.name = 'ApiError';
   }
 
@@ -41,6 +49,7 @@ export async function toApiError(res: Response): Promise<ApiError> {
     res.status,
     problem,
     Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    res.headers.get('X-Correlation-ID') ?? undefined,
   );
 }
 
@@ -56,9 +65,9 @@ export function errorMessage(err: unknown): string {
   if (status === 413) return 'File vượt quá giới hạn 50 MB.';
   if (status === 503)
     return `Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau ${err.retryAfterSeconds ?? 30} giây.`;
-  if (status >= 500)
-    return problem.traceId
-      ? `Lỗi hệ thống (mã tra cứu: ${problem.traceId}).`
-      : 'Lỗi hệ thống. Vui lòng thử lại sau.';
+  if (status >= 500) {
+    const ref = problem.traceId ?? err.correlationId;
+    return ref ? `Lỗi hệ thống (mã tra cứu: ${ref}).` : 'Lỗi hệ thống. Vui lòng thử lại sau.';
+  }
   return problem.title ?? `Yêu cầu thất bại (HTTP ${status}).`;
 }

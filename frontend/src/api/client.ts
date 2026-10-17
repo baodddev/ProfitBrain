@@ -91,6 +91,7 @@ interface XhrResult {
   status: number;
   text: string;
   retryAfter: string | null;
+  correlationId: string | null;
 }
 
 /** Upload multipart có báo tiến độ (fetch không hỗ trợ upload progress). */
@@ -114,6 +115,7 @@ export async function apiUpload<T>(
           status: xhr.status,
           text: xhr.responseText,
           retryAfter: xhr.getResponseHeader('Retry-After'),
+          correlationId: xhr.getResponseHeader('X-Correlation-ID'),
         });
       // Kestrel có thể cắt kết nối khi body quá lớn → trình duyệt chỉ thấy lỗi mạng.
       xhr.onerror = () => reject(new ApiError(0, { title: 'Không kết nối được máy chủ' }));
@@ -124,7 +126,9 @@ export async function apiUpload<T>(
 
   const res = await withAuthRetry(attempt);
   if (res.status < 200 || res.status >= 300) {
-    const headers = res.retryAfter ? { 'Retry-After': res.retryAfter } : undefined;
+    const headers = new Headers();
+    if (res.retryAfter) headers.set('Retry-After', res.retryAfter);
+    if (res.correlationId) headers.set('X-Correlation-ID', res.correlationId);
     throw await toApiError(new Response(res.text || null, { status: res.status, headers }));
   }
   return (res.text ? JSON.parse(res.text) : undefined) as T;

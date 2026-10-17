@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, errorMessage } from './errors';
+import { ApiError, errorMessage, toApiError } from './errors';
 
 describe('errorMessage', () => {
   it('lỗi mạng', () => {
@@ -30,6 +30,19 @@ describe('errorMessage', () => {
     expect(errorMessage(new ApiError(500, { title: 'Lỗi hệ thống', traceId: '00-ab' }))).toBe(
       'Lỗi hệ thống (mã tra cứu: 00-ab).',
     );
+  });
+  it('5xx không có traceId (lỗi từ proxy/middleware) dùng X-Correlation-ID; có traceId thì ưu tiên traceId', async () => {
+    const noBody = await toApiError(
+      new Response('', { status: 502, headers: { 'X-Correlation-ID': 'abc123' } }),
+    );
+    expect(errorMessage(noBody)).toBe('Lỗi hệ thống (mã tra cứu: abc123).');
+    const withTrace = await toApiError(
+      new Response(JSON.stringify({ traceId: '00-ab' }), {
+        status: 500,
+        headers: { 'X-Correlation-ID': 'abc123' },
+      }),
+    );
+    expect(errorMessage(withTrace)).toBe('Lỗi hệ thống (mã tra cứu: 00-ab).');
   });
   it('409/404/400 dùng title của server', () => {
     expect(errorMessage(new ApiError(409, { title: 'Đã có dataset tên này.' }))).toBe(
