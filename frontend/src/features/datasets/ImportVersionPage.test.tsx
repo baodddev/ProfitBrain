@@ -71,6 +71,24 @@ describe('ImportVersionPage', () => {
     expect(screen.getByText(/Dữ liệu đang dùng không thay đổi/)).toBeInTheDocument();
   });
 
+  it('AwaitingMapping → hiện form ghép cột', async () => {
+    server.use(
+      http.get(`${API}/datasets/fields`, () =>
+        HttpResponse.json([{ key: 'txn_date', type: 'Date', required: true, label: 'Ngày giao dịch' }]),
+      ),
+    );
+    serveSequence({
+      status: 'AwaitingMapping',
+      detectedColumns: {
+        headers: ['Ngày'],
+        suggestedMapping: { culture: 'vi-VN', dateFormat: null, columns: {}, extraColumns: [] },
+        sampleRows: [],
+      },
+    });
+    renderApp(<ImportVersionPage />, route);
+    expect(await screen.findByRole('button', { name: 'Xác nhận và nhập dữ liệu' })).toBeInTheDocument();
+  });
+
   it('Failed lỗi cấp file: hiện message', async () => {
     serveSequence({
       status: 'Failed',

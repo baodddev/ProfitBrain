@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format';
 import { datasetKeys } from './api';
 import { ErrorReport } from './ErrorReport';
+import { MappingForm } from './MappingForm';
 import { useDatasetVersion } from './useDatasetVersion';
 import { VersionStatusBadge } from './VersionStatusBadge';
 
@@ -79,7 +80,7 @@ export function ImportVersionPage() {
           {BUSY_TEXT[v.status]}
         </div>
       )}
-      {v.status === 'AwaitingMapping' && <p className="text-ink-2">Chờ ghép cột.</p>}
+      {v.status === 'AwaitingMapping' && <MappingForm datasetId={id} version={v} />}
       {v.status === 'Ready' && (
         <div className="rounded-panel bg-success-wash flex items-center gap-4 px-6 py-6">
           <CheckCircle2 aria-hidden className="text-success size-7 shrink-0" />
