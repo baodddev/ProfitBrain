@@ -8,6 +8,7 @@ import { Permissions } from '@/auth/permissions';
 import { AnalysisPage } from '@/features/analysis/AnalysisPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { DatasetsPage } from '@/features/datasets/DatasetsPage';
+import { ImportVersionPage } from '@/features/datasets/ImportVersionPage';
 import { ProfilePage } from '@/features/me/ProfilePage';
 import { RequirePermission } from '@/features/me/RequirePermission';
 import { SessionsPage } from '@/features/me/SessionsPage';
@@ -39,6 +40,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={Permissions.DatasetRead}>
             <DatasetsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'datasets/:id/versions/:versionId',
+        element: (
+          <RequirePermission permission={Permissions.DatasetRead}>
+            <ImportVersionPage />
           </RequirePermission>
         ),
       },
