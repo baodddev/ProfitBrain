@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ProfitBrain.Domain.Analysis;
+using ProfitBrain.Domain.Analytics;
 using ProfitBrain.Domain.Authorization;
 using ProfitBrain.Domain.Datasets;
 using ProfitBrain.Domain.Notifications;
@@ -27,6 +28,7 @@ public interface IApplicationDbContext
     DbSet<AnalysisMessage> AnalysisMessages { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<Report> Reports { get; }
+    DbSet<KpiTarget> KpiTargets { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

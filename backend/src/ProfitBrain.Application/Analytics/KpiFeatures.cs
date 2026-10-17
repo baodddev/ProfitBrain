@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using ProfitBrain.Domain.Datasets;
 
 namespace ProfitBrain.Application.Analytics;
 
@@ -58,8 +59,15 @@ internal sealed class GetKpiSummaryHandler(AnalyticsScope scope) : IRequestHandl
         }, cancellationToken);
     }
 
-    private async Task<KpiTotals> TotalsAsync(IAnalyticsFilter filter, DateOnly from, DateOnly to, CancellationToken ct) =>
-        await scope.Sales(filter, from, to)
+    private Task<KpiTotals> TotalsAsync(IAnalyticsFilter filter, DateOnly from, DateOnly to, CancellationToken ct) =>
+        KpiQueries.TotalsAsync(scope.Sales(filter, from, to), ct);
+}
+
+public static class KpiQueries
+{
+    /// <summary>Tổng để tính 7 KPI (cùng công thức với agent); không có dòng nào → toàn 0.</summary>
+    public static async Task<KpiTotals> TotalsAsync(IQueryable<CurrentSale> sales, CancellationToken ct) =>
+        await sales
             .GroupBy(_ => 1)
             .Select(g => new KpiTotals(
                 g.Sum(s => s.Revenue),

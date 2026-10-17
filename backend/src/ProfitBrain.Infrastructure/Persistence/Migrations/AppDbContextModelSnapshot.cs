@@ -758,6 +758,60 @@ namespace ProfitBrain.Infrastructure.Persistence.Migrations
                     b.ToTable("analysis_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("ProfitBrain.Domain.Analytics.KpiTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DatasetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dataset_id");
+
+                    b.Property<string>("KpiCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("kpi_code");
+
+                    b.Property<DateOnly?>("LastAlertedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("last_alerted_on");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<decimal>("Target")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("target");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kpi_targets");
+
+                    b.HasIndex("DatasetId")
+                        .HasDatabaseName("ix_kpi_targets_dataset_id");
+
+                    b.HasIndex("TenantId", "DatasetId", "KpiCode", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_kpi_targets_tenant_id_dataset_id_kpi_code_month");
+
+                    b.ToTable("kpi_targets", (string)null);
+                });
+
             modelBuilder.Entity("ProfitBrain.Domain.Authorization.Permission", b =>
                 {
                     b.Property<short>("Id")
@@ -1816,6 +1870,23 @@ namespace ProfitBrain.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_analysis_sessions_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("ProfitBrain.Domain.Analytics.KpiTarget", b =>
+                {
+                    b.HasOne("ProfitBrain.Domain.Datasets.Dataset", null)
+                        .WithMany()
+                        .HasForeignKey("DatasetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kpi_targets_datasets_dataset_id");
+
+                    b.HasOne("ProfitBrain.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kpi_targets_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("ProfitBrain.Domain.Authorization.RolePermission", b =>

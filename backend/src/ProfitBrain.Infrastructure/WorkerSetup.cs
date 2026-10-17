@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ProfitBrain.Application.Abstractions;
 using ProfitBrain.Application.Datasets.Parsing;
 using ProfitBrain.Infrastructure.Agent;
+using ProfitBrain.Infrastructure.Alerts;
 using ProfitBrain.Infrastructure.Datasets;
 using ProfitBrain.Infrastructure.Datasets.Consumers;
 using ProfitBrain.Infrastructure.Datasets.Files;
@@ -14,7 +15,7 @@ namespace ProfitBrain.Infrastructure;
 
 public static class WorkerSetup
 {
-    /// <summary>Service của Worker: tenant theo message, xử lý dataset, báo cáo AI (gọi agent), mọi consumer.</summary>
+    /// <summary>Service của Worker: tenant theo message, xử lý dataset, báo cáo AI (gọi agent), cảnh báo KPI, mọi consumer.</summary>
     public static IServiceCollection AddWorker(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<MessageTenantContext>();
@@ -22,6 +23,9 @@ public static class WorkerSetup
         services.AddSingleton<ITabularFileReaderFactory, TabularFileReaderFactory>();
         services.AddScoped<FactSalesBulkWriter>();
         services.AddAiAgent(configuration);
+        services.Configure<AlertOptions>(configuration.GetSection(AlertOptions.SectionName));
+        services.AddSingleton<AlertScheduler>();
+        services.AddHostedService(sp => sp.GetRequiredService<AlertScheduler>());
 
         services.AddMessaging(configuration, x =>
         {
@@ -31,6 +35,7 @@ public static class WorkerSetup
             x.AddConsumer<DatasetDeletedConsumer>();
             x.AddConsumer<ReportGenerationConsumer>();
             x.AddConsumer<ReportFaultConsumer>();
+            x.AddConsumer<AlertEvaluationConsumer>();
         });
         return services;
     }
