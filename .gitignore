@@ -70,6 +70,5 @@ pnpm-debug.log*
 # Test output
 TestResults/
 
-docs/
 # Scratch của agent (ledger khi thực thi plan)
 .superpowers/
