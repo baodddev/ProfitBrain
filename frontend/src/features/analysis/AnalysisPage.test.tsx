@@ -204,6 +204,48 @@ describe('AnalysisPage', () => {
 
     await waitFor(() => expect(feedback).toEqual({ value: 1 }));
   });
+
+  it('deletes a session after confirmation and navigates back to /analysis', async () => {
+    let deletedId = '';
+    mockBase();
+    server.use(
+      http.delete(`${API}/analysis/sessions/:id`, ({ params }) => {
+        deletedId = String(params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router } = renderApp(<AnalysisPage />, { route: '/analysis/s1', path: PATH });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa phiên Phân tích Bán lẻ 2025' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa phiên' }));
+
+    await waitFor(() => expect(deletedId).toBe('s1'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/analysis'));
+  });
+
+  it('sends a prompt starter when clicked in an empty session', async () => {
+    let sent: unknown;
+    mockBase([]);
+    server.use(
+      http.post(`${API}/analysis/sessions/s1/messages`, async ({ request }) => {
+        sent = await request.json();
+        return new HttpResponse(
+          sse(['done', { answer: 'Kết quả', charts: [], sql: [], message_id: 'm2' }]),
+          sseHeaders,
+        );
+      }),
+    );
+    renderApp(<AnalysisPage />, { route: '/analysis/s1', path: PATH });
+
+    const starter = await screen.findByRole('button', {
+      name: 'Tổng doanh thu và lợi nhuận gộp theo từng tháng?',
+    });
+    await userEvent.click(starter);
+
+    await waitFor(() =>
+      expect(sent).toEqual({ content: 'Tổng doanh thu và lợi nhuận gộp theo từng tháng?' }),
+    );
+  });
 });
 
 describe('AnalysisPage safety and live state', () => {
