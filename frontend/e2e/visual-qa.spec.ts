@@ -1,0 +1,784 @@
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { build } from 'vite';
+import { contentSecurityPolicy } from '../csp.ts';
+import { collectCspViolations } from './login.ts';
+
+const APP_ORIGIN = 'http://localhost:5173';
+const AUTHORITY = 'https://localhost:5001';
+const API = 'https://localhost:5002/api/v1';
+const DIST_DIR = join(process.cwd(), 'dist');
+const OUT_DIR = 'test-results/visual';
+const CSP_HEADER = contentSecurityPolicy([AUTHORITY, 'https://localhost:5002']);
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+const VIEWPORTS = [
+  { name: 'desktop-1440', width: 1440, height: 900 },
+  { name: 'tablet-768', width: 768, height: 1024 },
+  { name: 'mobile-390', width: 390, height: 844 },
+] as const;
+
+const THEMES = ['light', 'dark'] as const;
+
+async function installMockStack(page: Page) {
+  // Phục vụ trực tiếp bản build dist/ kèm đúng header CSP của nginx/vite preview qua CDP
+  await page.route(`${APP_ORIGIN}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const cleanPath = decodeURIComponent(url.pathname);
+    const candidate = join(DIST_DIR, cleanPath);
+    const isFile = existsSync(candidate) && statSync(candidate).isFile();
+
+    if (isFile) {
+      const ext = extname(candidate).toLowerCase();
+      return route.fulfill({
+        status: 200,
+        headers: {
+          'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
+          'Content-Security-Policy': CSP_HEADER,
+          'X-Content-Type-Options': 'nosniff',
+        },
+        body: readFileSync(candidate),
+      });
+    }
+
+    if (cleanPath.startsWith('/assets/')) {
+      return route.fulfill({ status: 404, body: 'Not Found' });
+    }
+
+    return route.fulfill({
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': CSP_HEADER,
+        'X-Content-Type-Options': 'nosniff',
+      },
+      body: readFileSync(join(DIST_DIR, 'index.html')),
+    });
+  });
+
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': APP_ORIGIN,
+    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  };
+
+  await page.route(`${AUTHORITY}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: corsHeaders });
+    }
+    if (url.pathname.endsWith('/openid-configuration')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: corsHeaders,
+        body: JSON.stringify({
+          issuer: `${AUTHORITY}/`,
+          authorization_endpoint: `${AUTHORITY}/connect/authorize`,
+          token_endpoint: `${AUTHORITY}/connect/token`,
+          end_session_endpoint: `${AUTHORITY}/connect/endsession`,
+          revocation_endpoint: `${AUTHORITY}/connect/revoke`,
+        }),
+      });
+    }
+    if (url.pathname.endsWith('/connect/authorize')) {
+      const state = url.searchParams.get('state') ?? '';
+      return route.fulfill({
+        status: 302,
+        headers: {
+          ...corsHeaders,
+          Location: `${APP_ORIGIN}/callback?code=qa-code&state=${encodeURIComponent(state)}`,
+        },
+      });
+    }
+    if (url.pathname.endsWith('/connect/token')) {
+      const now = Math.floor(Date.now() / 1000);
+      const b64 = (obj: unknown) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+      const idToken = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
+        iss: `${AUTHORITY}/`,
+        sub: 'u-admin',
+        aud: 'profitbrain-spa',
+        iat: now,
+        exp: now + 3600,
+      })}.sig`;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: corsHeaders,
+        body: JSON.stringify({
+          access_token: 'qa-access-token',
+          token_type: 'Bearer',
+          expires_in: 900,
+          id_token: idToken,
+          scope: 'openid profile email offline_access api analysis',
+        }),
+      });
+    }
+    return route.fulfill({ status: 200, headers: corsHeaders, body: '{}' });
+  });
+
+  await page.route(`${API}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace('/api/v1', '');
+    if (req.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: corsHeaders });
+    }
+    const json = (data: unknown, status = 200) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        headers: corsHeaders,
+        body: JSON.stringify(data),
+      });
+
+    if (path === '/me') {
+      return json({
+        id: 'u-admin',
+        email: 'admin@profitbrain.local',
+        fullName: 'Nguyễn Minh Quân',
+        tenant: { id: 't1', name: 'Công ty Cổ phần Bán lẻ Việt', plan: 'Enterprise' },
+        roles: ['Admin'],
+        permissions: [
+          'tenant.manage',
+          'user.manage',
+          'dataset.read',
+          'dataset.write',
+          'kpi.read',
+          'kpi.manage',
+          'analysis.use',
+          'report.read',
+          'report.export',
+          'dashboard.manage',
+          'audit.read',
+        ],
+      });
+    }
+    if (path === '/me/sessions') {
+      return json([
+        { id: 'sess-1', client: 'profitbrain-spa', createdAt: '2026-10-17T08:30:00Z' },
+        { id: 'sess-2', client: 'profitbrain-spa', createdAt: '2026-10-16T14:15:00Z' },
+      ]);
+    }
+    if (path === '/notifications') {
+      return json({
+        unreadCount: 2,
+        items: [
+          {
+            id: 'n1',
+            type: 'report.completed',
+            title: 'Báo cáo Quý 3 đã hoàn tất',
+            body: 'Báo cáo tổng hợp doanh thu Bán lẻ 2026 đã sẵn sàng tải PDF/Excel.',
+            link: '/reports/r1',
+            createdAt: '2026-10-17T08:00:00Z',
+            readAt: null,
+          },
+          {
+            id: 'n2',
+            type: 'kpi.alert',
+            title: 'KPI Doanh thu tháng 10 đạt 82%',
+            body: 'Tiến độ doanh thu đang bám sát mục tiêu tháng.',
+            link: '/kpi-targets',
+            createdAt: '2026-10-17T07:00:00Z',
+            readAt: null,
+          },
+        ],
+      });
+    }
+    if (path === '/datasets') {
+      return json({
+        page: 1,
+        pageSize: 20,
+        totalCount: 2,
+        items: [
+          {
+            id: 'd1',
+            name: 'Doanh thu Bán lẻ Toàn quốc 2026',
+            description: 'Dữ liệu bán hàng đa kênh từ hệ thống POS và TMĐT',
+            currentVersionId: 'v1',
+            rowCount: 148520,
+            minDate: '2026-01-01',
+            maxDate: '2026-09-30',
+            lastImportedAt: '2026-10-01T03:15:00Z',
+            createdAt: '2026-01-05T02:00:00Z',
+          },
+          {
+            id: 'd2',
+            name: 'Dữ liệu Chi nhánh Miền Trung Q4',
+            description: 'Đang chờ tải file đối soát tháng 10',
+            currentVersionId: null,
+            rowCount: null,
+            minDate: null,
+            maxDate: null,
+            lastImportedAt: null,
+            createdAt: '2026-10-15T04:00:00Z',
+          },
+        ],
+      });
+    }
+    if (path === '/datasets/d1') {
+      return json({
+        id: 'd1',
+        name: 'Doanh thu Bán lẻ Toàn quốc 2026',
+        description: 'Dữ liệu bán hàng đa kênh từ hệ thống POS và TMĐT',
+        sourceType: 'Upload',
+        currentVersionId: 'v1',
+        createdAt: '2026-01-05T02:00:00Z',
+        updatedAt: '2026-10-01T03:15:00Z',
+        schema: {
+          culture: 'vi-VN',
+          dateFormat: 'dd/MM/yyyy',
+          columns: {
+            txn_date: 'Ngày HĐ',
+            revenue: 'Thành tiền',
+            cost: 'Giá vốn',
+            quantity: 'Số lượng',
+            category: 'Nhóm hàng',
+            region: 'Vùng miền',
+            channel: 'Kênh bán',
+          },
+          extraColumns: ['Mã cửa hàng', 'Nhân viên'],
+        },
+      });
+    }
+    if (path === '/datasets/d1/versions') {
+      return json({
+        page: 1,
+        pageSize: 10,
+        totalCount: 2,
+        items: [
+          {
+            id: 'v1',
+            status: 'Ready',
+            originalFileName: 'ban-le-toan-quoc-q1-q3-2026.xlsx',
+            fileSize: 14582912,
+            format: 'Xlsx',
+            rowCount: 148520,
+            isCurrent: true,
+            createdAt: '2026-10-01T03:12:00Z',
+            completedAt: '2026-10-01T03:15:00Z',
+          },
+          {
+            id: 'v0',
+            status: 'Failed',
+            originalFileName: 'ban-le-ban-nhap-loi.csv',
+            fileSize: 2048576,
+            format: 'Csv',
+            rowCount: null,
+            isCurrent: false,
+            createdAt: '2026-09-28T02:00:00Z',
+            completedAt: '2026-09-28T02:01:00Z',
+          },
+        ],
+      });
+    }
+    if (path === '/datasets/d1/preview') {
+      return json({
+        versionId: 'v1',
+        rows: [
+          {
+            txnDate: '2026-09-28',
+            revenue: 48500000,
+            productCode: 'SP-101',
+            productName: 'Laptop Doanh nhân Pro 14',
+            category: 'Thiết bị số',
+            region: 'Miền Nam',
+            channel: 'Cửa hàng flagship',
+            customerSegment: 'Doanh nghiệp B2B',
+            quantity: 2,
+            cost: 36200000,
+            discount: 1500000,
+            extra: { 'Mã cửa hàng': 'HCM-01' },
+          },
+          {
+            txnDate: '2026-09-29',
+            revenue: 19200000,
+            productCode: 'SP-204',
+            productName: 'Màn hình Đồ họa 27 inch 4K',
+            category: 'Phụ kiện & Màn hình',
+            region: 'Miền Bắc',
+            channel: 'Thương mại điện tử',
+            customerSegment: 'Cá nhân VIP',
+            quantity: 3,
+            cost: 13500000,
+            discount: 600000,
+            extra: { 'Mã cửa hàng': 'HN-03' },
+          },
+        ],
+      });
+    }
+    if (path === '/kpis/summary') {
+      return json({
+        from: '2026-01-01',
+        to: '2026-09-30',
+        previousFrom: '2025-04-06',
+        previousTo: '2025-12-31',
+        kpis: [
+          { code: 'revenue', value: 259070000000, previous: 218400000000 },
+          { code: 'gross_profit', value: 84200000000, previous: 69800000000 },
+          { code: 'gross_margin_pct', value: 32.5, previous: 31.96 },
+          { code: 'orders', value: 148520, previous: 131200 },
+          { code: 'units', value: 412800, previous: 379000 },
+          { code: 'discount', value: 6450000000, previous: 7100000000 },
+          { code: 'avg_order_value', value: 1744344, previous: 1664634 },
+        ],
+      });
+    }
+    if (path === '/metrics/timeseries') {
+      return json([
+        { key: '2026-04', revenue: 26500000000, grossProfit: 8400000000, orders: 15200 },
+        { key: '2026-05', revenue: 28100000000, grossProfit: 9100000000, orders: 16100 },
+        { key: '2026-06', revenue: 29400000000, grossProfit: 9650000000, orders: 16900 },
+        { key: '2026-07', revenue: 31200000000, grossProfit: 10300000000, orders: 17800 },
+        { key: '2026-08', revenue: 33800000000, grossProfit: 11200000000, orders: 19400 },
+        { key: '2026-09', revenue: 36900000000, grossProfit: 12450000000, orders: 21100 },
+      ]);
+    }
+    if (path === '/metrics/breakdown') {
+      const dim = url.searchParams.get('dimension');
+      if (dim === 'region') {
+        return json([
+          { key: 'Miền Nam', revenue: 128000000000, grossProfit: 42500000000, orders: 72000 },
+          { key: 'Miền Bắc', revenue: 89000000000, grossProfit: 28900000000, orders: 51000 },
+          { key: 'Miền Trung', revenue: 42070000000, grossProfit: 12800000000, orders: 25520 },
+        ]);
+      }
+      if (dim === 'channel') {
+        return json([
+          { key: 'Cửa hàng bán lẻ', revenue: 115000000000, grossProfit: 38000000000, orders: 64000 },
+          { key: 'Thương mại điện tử', revenue: 86000000000, grossProfit: 27500000000, orders: 54000 },
+          { key: 'Đại lý B2B', revenue: 58070000000, grossProfit: 18700000000, orders: 30520 },
+        ]);
+      }
+      return json([
+        { key: 'Thiết bị số', revenue: 112000000000, grossProfit: 36800000000, orders: 48000 },
+        { key: 'Điện gia dụng', revenue: 84000000000, grossProfit: 27400000000, orders: 52000 },
+        { key: 'Phụ kiện', revenue: 63070000000, grossProfit: 20000000000, orders: 48520 },
+      ]);
+    }
+    if (path === '/metrics/top') {
+      return json([
+        { key: 'Laptop Doanh nhân Pro 14', revenue: 32500000000, grossProfit: 9800000000, orders: 1420 },
+        { key: 'Điện thoại Flagship X5', revenue: 28400000000, grossProfit: 8500000000, orders: 2150 },
+        { key: 'Màn hình Đồ họa 27 inch 4K', revenue: 19800000000, grossProfit: 6900000000, orders: 3100 },
+      ]);
+    }
+    if (path === '/analysis/sessions') {
+      return json({
+        page: 1,
+        pageSize: 50,
+        totalCount: 1,
+        items: [
+          {
+            id: 's1',
+            title: 'Phân tích Biên lợi nhuận Quý 3/2026',
+            datasetIds: ['d1'],
+            createdAt: '2026-10-17T07:00:00Z',
+            lastActivityAt: '2026-10-17T08:25:00Z',
+          },
+        ],
+      });
+    }
+    if (path === '/analysis/sessions/s1/messages') {
+      return json([
+        {
+          id: 'm1',
+          role: 'user',
+          content: 'So sánh doanh thu và biên lợi nhuận gộp giữa các khu vực trong Quý 3?',
+          artifacts: null,
+          status: 'Completed',
+          errorCode: null,
+          feedback: null,
+          createdAt: '2026-10-17T08:24:00Z',
+          completedAt: '2026-10-17T08:24:00Z',
+        },
+        {
+          id: 'm2',
+          role: 'assistant',
+          content:
+            '## Kết quả phân tích Quý 3/2026\n\n**Miền Nam** dẫn đầu với doanh thu **128 tỷ ₫** (chiếm 49,4% toàn hệ thống) và biên lợi nhuận gộp đạt **33,2%**.\n\n| Khu vực | Doanh thu | Lợi nhuận gộp | Biên LN |\n| --- | --- | --- | --- |\n| Miền Nam | 128.000.000.000 ₫ | 42.500.000.000 ₫ | 33,2% |\n| Miền Bắc | 89.000.000.000 ₫ | 28.900.000.000 ₫ | 32,5% |\n| Miền Trung | 42.070.000.000 ₫ | 12.800.000.000 ₫ | 30,4% |',
+          artifacts: {
+            charts: [
+              {
+                type: 'bar',
+                title: 'Doanh thu theo khu vực',
+                x: 'region',
+                y: 'revenue',
+                data: [
+                  { region: 'Miền Nam', revenue: 128000000000 },
+                  { region: 'Miền Bắc', revenue: 89000000000 },
+                  { region: 'Miền Trung', revenue: 42070000000 },
+                ],
+              },
+            ],
+            sql: [
+              'SELECT region, SUM(revenue) AS revenue, SUM(revenue - COALESCE(cost, 0)) AS gross_profit\nFROM current_sales\nGROUP BY region\nORDER BY revenue DESC;',
+            ],
+          },
+          status: 'Completed',
+          errorCode: null,
+          feedback: 1,
+          createdAt: '2026-10-17T08:24:02Z',
+          completedAt: '2026-10-17T08:24:12Z',
+        },
+      ]);
+    }
+    if (path === '/reports') {
+      return json({
+        page: 1,
+        pageSize: 50,
+        totalCount: 1,
+        items: [
+          {
+            id: 'r1',
+            type: 'ai_summary',
+            datasetId: 'd1',
+            datasetName: 'Doanh thu Bán lẻ Toàn quốc 2026',
+            from: '2026-01-01',
+            to: '2026-09-30',
+            region: null,
+            status: 'Completed',
+            error: null,
+            createdAt: '2026-10-17T08:00:00Z',
+            completedAt: '2026-10-17T08:00:25Z',
+            result: null,
+          },
+        ],
+      });
+    }
+    if (path === '/reports/r1') {
+      return json({
+        id: 'r1',
+        type: 'ai_summary',
+        datasetId: 'd1',
+        datasetName: 'Doanh thu Bán lẻ Toàn quốc 2026',
+        from: '2026-01-01',
+        to: '2026-09-30',
+        region: null,
+        status: 'Completed',
+        error: null,
+        createdAt: '2026-10-17T08:00:00Z',
+        completedAt: '2026-10-17T08:00:25Z',
+        result: {
+          period: { from: '2026-01-01', to: '2026-09-30', region: null },
+          kpis: {
+            revenue: 259070000000,
+            gross_profit: 84200000000,
+            gross_margin_pct: 32.5,
+            orders: 148520,
+            units: 412800,
+            discount: 6450000000,
+            avg_order_value: 1744344,
+          },
+          sections: [
+            {
+              title: 'Cơ cấu theo danh mục',
+              table: [
+                { category: 'Thiết bị số', revenue: 112000000000 },
+                { category: 'Điện gia dụng', revenue: 84000000000 },
+                { category: 'Phụ kiện', revenue: 63070000000 },
+              ],
+              chart: { type: 'bar', title: 'Cơ cấu theo danh mục', x: 'category', y: 'revenue', data: [] },
+            },
+          ],
+          summary:
+            '## Nhận xét tổng quan\n- Doanh thu 9 tháng đầu năm 2026 tăng trưởng **18,6%** so với cùng kỳ.\n- Nhóm **Thiết bị số** đóng góp tỷ trọng lớn nhất và duy trì biên lợi nhuận ổn định.',
+        },
+      });
+    }
+    if (path === '/kpi-targets') {
+      return json([
+        { id: 't1', datasetId: 'd1', kpiCode: 'revenue', month: '2026-11-01', target: 35000000000 },
+        { id: 't2', datasetId: 'd1', kpiCode: 'gross_profit', month: '2026-11-01', target: 11500000000 },
+        { id: 't3', datasetId: 'd1', kpiCode: 'orders', month: '2026-11-01', target: 20000 },
+      ]);
+    }
+    if (path === '/users') {
+      return json({
+        page: 1,
+        pageSize: 20,
+        totalCount: 3,
+        items: [
+          {
+            id: 'u-admin',
+            email: 'admin@profitbrain.local',
+            fullName: 'Nguyễn Minh Quân',
+            status: 'Active',
+            roles: ['Admin'],
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'u-2',
+            email: 'lan.tran@profitbrain.local',
+            fullName: 'Trần Hương Lan',
+            status: 'Active',
+            roles: ['Analyst'],
+            createdAt: '2026-03-10T02:00:00Z',
+          },
+          {
+            id: 'u-3',
+            email: 'minh.le@profitbrain.local',
+            fullName: '',
+            status: 'Invited',
+            roles: ['Viewer'],
+            createdAt: '2026-10-16T09:00:00Z',
+          },
+        ],
+      });
+    }
+    if (path === '/roles') {
+      return json([
+        {
+          id: 'r-admin',
+          name: 'Admin',
+          description: 'Toàn quyền quản trị tổ chức, thành viên và dữ liệu',
+          isSystem: true,
+          permissions: [
+            'user.manage',
+            'dataset.read',
+            'dataset.write',
+            'kpi.read',
+            'kpi.manage',
+            'audit.read',
+          ],
+        },
+        {
+          id: 'r-analyst',
+          name: 'Analyst',
+          description: 'Phân tích dữ liệu, đặt mục tiêu KPI và tạo báo cáo AI',
+          isSystem: true,
+          permissions: [
+            'dataset.read',
+            'dataset.write',
+            'kpi.read',
+            'kpi.manage',
+            'analysis.use',
+            'report.read',
+          ],
+        },
+        {
+          id: 'r-custom',
+          name: 'Trưởng vùng Kinh doanh',
+          description: 'Theo dõi KPI tổng quan và đọc báo cáo định kỳ',
+          isSystem: false,
+          permissions: ['dataset.read', 'kpi.read', 'report.read'],
+        },
+      ]);
+    }
+    if (path === '/roles/r-custom') {
+      return json({
+        id: 'r-custom',
+        name: 'Trưởng vùng Kinh doanh',
+        description: 'Theo dõi KPI tổng quan và đọc báo cáo định kỳ',
+        isSystem: false,
+        permissions: ['dataset.read', 'kpi.read', 'report.read'],
+      });
+    }
+    if (path === '/permissions') {
+      return json([
+        { code: 'dataset.read', description: 'Xem dữ liệu' },
+        { code: 'dataset.write', description: 'Tải lên, sửa và xóa dữ liệu' },
+        { code: 'kpi.read', description: 'Xem chỉ số KPI và biểu đồ tổng quan' },
+        { code: 'kpi.manage', description: 'Thiết lập mục tiêu KPI tháng' },
+        { code: 'analysis.use', description: 'Hỏi đáp với trợ lý phân tích AI' },
+        { code: 'report.read', description: 'Xem báo cáo kinh doanh' },
+        { code: 'report.export', description: 'Tạo và tải báo cáo PDF/Excel' },
+        { code: 'user.manage', description: 'Quản lý thành viên và vai trò' },
+        { code: 'audit.read', description: 'Xem nhật ký truy vấn AI' },
+      ]);
+    }
+    if (path === '/audit-logs') {
+      return json({
+        page: 1,
+        pageSize: 20,
+        totalCount: 2,
+        items: [
+          {
+            id: 'a1',
+            userId: 'u-admin',
+            userEmail: 'admin@profitbrain.local',
+            action: 'analysis.query',
+            entityType: 'analysis_message',
+            entityId: 'm2',
+            metadata: {
+              question: 'So sánh doanh thu và biên lợi nhuận gộp giữa các khu vực trong Quý 3?',
+              sql: ['SELECT region, SUM(revenue) AS revenue FROM current_sales GROUP BY region;'],
+            },
+            createdAt: '2026-10-17T08:24:12Z',
+          },
+          {
+            id: 'a2',
+            userId: 'u-2',
+            userEmail: 'lan.tran@profitbrain.local',
+            action: 'analysis.query',
+            entityType: 'analysis_message',
+            entityId: 'm9',
+            metadata: {
+              question: 'Top 10 sản phẩm có biên lợi nhuận cao nhất tháng 9?',
+              sql: [
+                'SELECT product_name, SUM(revenue - cost) AS profit FROM current_sales GROUP BY product_name LIMIT 10;',
+              ],
+            },
+            createdAt: '2026-10-17T06:10:00Z',
+          },
+        ],
+      });
+    }
+    return json({});
+  });
+}
+
+const QA_ROUTES = [
+  { slug: 'dashboard', path: '/dashboard', heading: 'Tổng quan' },
+  { slug: 'datasets', path: '/datasets', heading: 'Dữ liệu' },
+  { slug: 'dataset-detail', path: '/datasets/d1', heading: 'Doanh thu Bán lẻ Toàn quốc 2026' },
+  { slug: 'analysis', path: '/analysis/s1', heading: 'Phân tích AI' },
+  { slug: 'reports', path: '/reports/r1', heading: 'Báo cáo' },
+  { slug: 'kpi-targets', path: '/kpi-targets', heading: 'Mục tiêu KPI' },
+  { slug: 'users', path: '/admin/users', heading: 'Thành viên' },
+  { slug: 'roles', path: '/admin/roles', heading: 'Vai trò' },
+  { slug: 'role-form', path: '/admin/roles/r-custom', heading: 'Trưởng vùng Kinh doanh' },
+  { slug: 'audit', path: '/admin/audit', heading: 'Nhật ký' },
+  { slug: 'profile', path: '/me/profile', heading: 'Hồ sơ' },
+  { slug: 'sessions', path: '/me/sessions', heading: 'Phiên đăng nhập' },
+] as const;
+
+test.describe('Visual QA & Cross-Viewport Accessibility', () => {
+  test.skip(!process.env.VISUAL_QA, 'Chỉ chạy khi bật VISUAL_QA=1');
+
+  test.beforeAll(async () => {
+    await build({ mode: 'development', logLevel: 'error' });
+  });
+
+  test('duyệt toàn bộ 12 màn hình ở 3 viewport × 2 theme, không tràn ngang, 0 lỗi axe serious/critical, 0 lỗi CSP', async ({
+    page,
+  }) => {
+    mkdirSync(OUT_DIR, { recursive: true });
+    const csp = collectCspViolations(page);
+    await installMockStack(page);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${APP_ORIGIN}/dashboard`);
+    await expect(page.getByRole('heading', { name: 'Tổng quan', level: 1 })).toBeVisible({ timeout: 30_000 });
+
+    // Điều hướng nội bộ trong SPA (giữ nguyên access token trong bộ nhớ, đúng kiến trúc F3)
+    const navigateSpa = async (to: string) => {
+      await page.evaluate((path) => {
+        const g = globalThis as unknown as {
+          history: { pushState: (d: unknown, t: string, u: string) => void };
+          dispatchEvent: (e: unknown) => void;
+          PopStateEvent: new (type: string) => unknown;
+        };
+        g.history.pushState({}, '', path);
+        g.dispatchEvent(new g.PopStateEvent('popstate'));
+      }, to);
+    };
+
+    const allSerious: string[] = [];
+
+    for (const r of QA_ROUTES) {
+      await test.step(`Route ${r.path}`, async () => {
+        await navigateSpa(r.path);
+        await expect(page.getByRole('heading', { name: r.heading, level: 1 })).toBeVisible();
+
+        for (const theme of THEMES) {
+          await page.evaluate((t) => {
+            const g = globalThis as unknown as {
+              localStorage: { setItem: (k: string, v: string) => void };
+              document: { documentElement: { dataset: Record<string, string> } };
+            };
+            g.localStorage.setItem('pb-theme', t);
+            g.document.documentElement.dataset.theme = t;
+          }, theme);
+
+          // Quét axe WCAG 2 A/AA trên desktop cho cả giao diện sáng và tối
+          await page.setViewportSize({ width: 1440, height: 900 });
+          const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+          const serious = violations
+            .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+            .map(
+              (v) =>
+                `${r.path} [${theme}] ${v.id}: ${v.help} → ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary})`).join(' | ')}`,
+            );
+          allSerious.push(...serious);
+
+          for (const vp of VIEWPORTS) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            const overflow = await page.evaluate(() => {
+              const g = globalThis as unknown as {
+                document: { documentElement: { scrollWidth: number } };
+                innerWidth: number;
+              };
+              return g.document.documentElement.scrollWidth > g.innerWidth;
+            });
+            expect(overflow, `Overflow ngang tại ${r.path} (${vp.name}, ${theme})`).toBe(false);
+
+            // Chụp screenshot đại diện ở desktop/tablet/mobile cho các màn hình chính
+            if (
+              [
+                'dashboard',
+                'dataset-detail',
+                'import-version',
+                'analysis',
+                'reports',
+                'kpi-targets',
+                'users',
+                'role-form',
+                'audit',
+                'profile',
+              ].includes(r.slug) &&
+              (vp.name === 'desktop-1440' || vp.name === 'mobile-390' || r.slug === 'dashboard')
+            ) {
+              await page.screenshot({
+                path: `${OUT_DIR}/${r.slug}-${vp.name}-${theme}.png`,
+                fullPage: true,
+              });
+            }
+          }
+        }
+      });
+    }
+
+    // Kiểm tra và chụp màn hình cổng xác thực OAuth 2.0 PKCE (/callback khi từ chối/lỗi xác thực)
+    await test.step('Auth Gateway /callback error screen', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await navigateSpa('/callback?error=access_denied');
+      await expect(page.getByRole('heading', { name: 'Đăng nhập không thành công', level: 1 })).toBeVisible();
+      for (const theme of THEMES) {
+        await page.evaluate((t) => {
+          const g = globalThis as unknown as {
+            localStorage: { setItem: (k: string, v: string) => void };
+            document: { documentElement: { dataset: Record<string, string> } };
+          };
+          g.localStorage.setItem('pb-theme', t);
+          g.document.documentElement.dataset.theme = t;
+        }, theme);
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+        const serious = violations
+          .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+          .map((v) => `/callback [${theme}] ${v.id}: ${v.help}`);
+        allSerious.push(...serious);
+        await page.screenshot({
+          path: `${OUT_DIR}/auth-gateway-desktop-1440-${theme}.png`,
+          fullPage: true,
+        });
+      }
+    });
+
+    expect(allSerious).toEqual([]);
+    expect(csp).toEqual([]);
+  });
+});
