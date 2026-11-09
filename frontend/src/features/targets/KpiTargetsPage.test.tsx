@@ -76,4 +76,45 @@ describe('KpiTargetsPage', () => {
     expect(deletes).toEqual(['t2']);
     expect(await screen.findByText('Đã lưu mục tiêu')).toBeInTheDocument();
   });
+
+  it('compares targets with actual monthly KPIs and validates non-positive values', async () => {
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    server.use(
+      http.get(`${API}/datasets`, () =>
+        HttpResponse.json({ items: [dataset], page: 1, pageSize: 100, totalCount: 1 }),
+      ),
+      http.get(`${API}/kpi-targets`, () =>
+        HttpResponse.json([{ id: 't1', datasetId: 'd1', kpiCode: 'revenue', month, target: 2000 }]),
+      ),
+      http.get(`${API}/kpis/summary`, () =>
+        HttpResponse.json({
+          from: month,
+          to: month,
+          previousFrom: month,
+          previousTo: month,
+          kpis: [
+            { code: 'revenue', value: 1500, previous: 1000 },
+            { code: 'gross_profit', value: 500, previous: 400 },
+            { code: 'gross_margin_pct', value: 33.3, previous: 40 },
+            { code: 'orders', value: 10, previous: 8 },
+            { code: 'units', value: 20, previous: 15 },
+            { code: 'discount', value: 0, previous: 0 },
+            { code: 'avg_order_value', value: 150, previous: 125 },
+          ],
+        }),
+      ),
+    );
+    renderApp(<KpiTargetsPage />);
+
+    const revenue = await screen.findByLabelText('Doanh thu');
+    await waitFor(() => expect(revenue).toHaveValue(2000));
+    await userEvent.click(screen.getByRole('button', { name: 'Đối chiếu thực tế tháng' }));
+    expect(await screen.findByText('Đạt 75%')).toBeInTheDocument();
+
+    await userEvent.clear(revenue);
+    await userEvent.type(revenue, '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mục tiêu phải lớn hơn 0.');
+  });
 });
