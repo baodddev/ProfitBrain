@@ -49,7 +49,7 @@ function ImportStepper({ status }: { status: DatasetVersionStatus }) {
   const current = activeStepIndex(status);
   const isFailed = status === 'Failed';
   return (
-    <ol aria-label="Tiến trình nhập dữ liệu" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <ol aria-label="Tiến trình nhập dữ liệu" className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
       {STEPS.map((s, idx) => {
         const done = idx < current;
         const active = idx === current;
@@ -58,17 +58,18 @@ function ImportStepper({ status }: { status: DatasetVersionStatus }) {
             key={s.key}
             aria-current={active ? 'step' : undefined}
             className={cn(
-              'rounded-control px-3.5 py-2.5 text-sm font-medium transition-colors duration-150',
+              'rounded-panel shadow-lift flex items-center justify-between gap-2 border px-4 py-3 text-sm font-medium transition-colors duration-150',
               done
-                ? 'bg-accent-wash text-accent-strong'
+                ? 'border-accent/35 bg-accent-wash text-accent-strong'
                 : active && isFailed
-                  ? 'bg-danger-wash text-danger'
+                  ? 'border-danger/35 bg-danger-wash text-danger'
                   : active
-                    ? 'bg-paper-2 text-ink'
-                    : 'bg-paper-3 text-muted',
+                    ? 'border-accent bg-paper-2 text-ink font-semibold'
+                    : 'border-rule/70 bg-paper-3/70 text-muted',
             )}
           >
-            {s.label}
+            <span>{s.label}</span>
+            {done && <CheckCircle2 aria-hidden className="text-accent size-4 shrink-0" />}
           </li>
         );
       })}

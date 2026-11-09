@@ -68,9 +68,9 @@ export function AuditLogsPage() {
           logs.data ? [{ label: 'Tổng số bản ghi', value: formatNumber(logs.data.totalCount) }] : undefined
         }
       />
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted">Hoạt động</span>
+      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mb-5 flex flex-wrap items-center justify-between gap-3 border px-4 py-3">
+        <label className="flex items-center gap-2.5 text-sm">
+          <span className="text-muted font-medium">Hoạt động</span>
           <Select
             aria-label="Lọc theo hoạt động"
             value={action}
@@ -81,6 +81,9 @@ export function AuditLogsPage() {
             <option value="analysis.query">Hỏi AI</option>
           </Select>
         </label>
+        <span className="text-muted text-xs">
+          Lưu vết toàn bộ truy vấn SQL do AI Agent khởi tạo trên kho dữ liệu tổ chức
+        </span>
       </div>
       {logs.isPending ? (
         <TableSkeleton rows={5} columns={4} label="Đang tải nhật ký…" />
@@ -125,7 +128,10 @@ export function AuditLogsPage() {
                                 <span className="text-muted text-label">SQL</span>
                                 <CopyButton text={q} label="Sao chép SQL" />
                               </div>
-                              <pre className="text-ink-2 overflow-x-auto px-3 pb-3 font-mono text-[13px]">
+                              <pre
+                                tabIndex={0}
+                                className="text-ink-2 overflow-x-auto px-3 pb-3 font-mono text-[13px]"
+                              >
                                 {q}
                               </pre>
                             </div>

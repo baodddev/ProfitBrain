@@ -55,10 +55,10 @@ function ProfileContent({ me }: { me: Me }) {
         title="Quyền truy cập"
         description="Tổng hợp từ các vai trò của bạn. Chỉ Admin của tổ chức thay đổi được."
       >
-        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {PERMISSION_GROUPS.map((group) => (
-            <div key={group.title}>
-              <h3 className="text-ink mb-2 font-semibold">{group.title}</h3>
+            <div key={group.title} className="rounded-panel border-rule/80 bg-paper/55 border p-4">
+              <h3 className="text-ink border-rule/60 mb-2.5 border-b pb-2 font-semibold">{group.title}</h3>
               <ul className="space-y-1">
                 {group.items.map((item) => (
                   <PermissionRow
@@ -82,7 +82,7 @@ function IdentityCard({ me }: { me: Me }) {
   return (
     <section
       aria-label="Thông tin tài khoản"
-      className="rounded-panel bg-paper-2 grid gap-5 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
+      className="rounded-panel border-rule/80 bg-paper-2 shadow-lift grid gap-5 border p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
     >
       <span
         aria-hidden

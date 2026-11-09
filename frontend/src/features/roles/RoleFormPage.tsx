@@ -124,13 +124,16 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
             name="permissions"
             render={({ field }) => (
               <Panel title="Quyền" description={`Đã chọn ${field.value.length}/${permissions.length} quyền.`}>
-                <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {groups.map((group) => {
                     const groupCodes = group.items.map((p) => p.code);
                     const allInGroup = groupCodes.every((c) => field.value.includes(c));
                     return (
-                      <fieldset key={group.key} className="space-y-3">
-                        <div className="mb-2 flex items-center justify-between gap-2">
+                      <fieldset
+                        key={group.key}
+                        className="rounded-panel border-rule/80 bg-paper/55 space-y-3 border p-4 sm:p-5"
+                      >
+                        <div className="border-rule/60 mb-2 flex items-center justify-between gap-2 border-b pb-2.5">
                           <legend className="text-ink font-semibold">{group.label}</legend>
                           {!readOnly && (
                             <button
