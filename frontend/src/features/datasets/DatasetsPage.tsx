@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { SearchInput } from '@/components/ui/SearchInput';
-import { Spinner } from '@/components/ui/Spinner';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
 import { Can } from '@/features/me/Can';
 import { formatDateOnly, formatDateTime, formatNumber } from '@/lib/format';
@@ -32,22 +34,30 @@ export function DatasetsPage() {
     </Can>
   );
 
+  const readyOnPage = datasets.data?.items.filter((d) => d.currentVersionId).length ?? 0;
+
   return (
     <>
       <PageHeader
         title="Dữ liệu"
         description="Dataset bán hàng dùng cho tổng quan, báo cáo và phân tích AI. Tải file CSV hoặc Excel lên để nhập."
         actions={createButton}
+        stats={
+          datasets.data
+            ? [
+                { label: 'Tổng số dataset', value: formatNumber(datasets.data.totalCount) },
+                { label: 'Đã có dữ liệu (trang này)', value: formatNumber(readyOnPage) },
+              ]
+            : undefined
+        }
       />
       <div className="mb-5">
         <SearchInput value={search} onSearch={setSearch} label="Tìm dataset" placeholder="Tìm theo tên" />
       </div>
       {datasets.isPending ? (
-        <Spinner />
+        <TableSkeleton rows={5} columns={5} label="Đang tải danh sách dataset…" />
       ) : datasets.isError ? (
-        <p role="alert" className="bg-danger-wash text-danger rounded-panel px-4 py-3 text-sm">
-          {errorMessage(datasets.error)}
-        </p>
+        <ErrorBanner message={errorMessage(datasets.error)} onRetry={() => void datasets.refetch()} />
       ) : datasets.data.items.length === 0 ? (
         <EmptyState
           icon={Database}
@@ -61,6 +71,7 @@ export function DatasetsPage() {
             <THead>
               <Tr>
                 <Th>Tên</Th>
+                <Th>Trạng thái</Th>
                 <Th className="text-right">Số dòng</Th>
                 <Th>Khoảng thời gian</Th>
                 <Th>Nhập gần nhất</Th>
@@ -77,6 +88,13 @@ export function DatasetsPage() {
                       {d.name}
                     </Link>
                     {d.description && <div className="text-muted text-label">{d.description}</div>}
+                  </Td>
+                  <Td>
+                    {d.currentVersionId ? (
+                      <Badge tone="success">Sẵn sàng</Badge>
+                    ) : (
+                      <Badge tone="neutral">Mới tạo</Badge>
+                    )}
                   </Td>
                   <Td className="text-right">{formatNumber(d.rowCount)}</Td>
                   <Td className="whitespace-nowrap">

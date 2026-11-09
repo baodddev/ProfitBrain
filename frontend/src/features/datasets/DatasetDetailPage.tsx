@@ -1,16 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Panel } from '@/components/ui/Panel';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { Can } from '@/features/me/Can';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { datasetKeys, deleteDataset, getDataset, getPreview, listVersions } from './api';
 import { PreviewTable } from './PreviewTable';
 import { isBusy } from './types';
@@ -74,6 +79,9 @@ export function DatasetDetailPage() {
     );
 
   const pending = latest.data?.items.find((v) => v.status === 'AwaitingMapping' || isBusy(v.status));
+  const currentVersion = latest.data?.items.find((v) => v.isCurrent);
+  const schema = dataset.data.schema;
+  const mappedEntries = schema ? Object.entries(schema.columns).filter(([, col]) => col) : [];
 
   return (
     <div className="space-y-12">
@@ -81,6 +89,20 @@ export function DatasetDetailPage() {
         <PageHeader
           title={dataset.data.name}
           description={dataset.data.description}
+          stats={[
+            {
+              label: 'Số dòng hiện hành',
+              value: currentVersion?.rowCount != null ? formatNumber(currentVersion.rowCount) : '—',
+            },
+            {
+              label: 'Cột chuẩn đã ghép',
+              value: schema ? formatNumber(mappedEntries.length) : '—',
+            },
+            {
+              label: 'Cập nhật gần nhất',
+              value: formatDateTime(dataset.data.updatedAt),
+            },
+          ]}
           actions={
             <>
               <Link
@@ -90,6 +112,28 @@ export function DatasetDetailPage() {
                 <ArrowLeft aria-hidden className="size-4" />
                 Danh sách
               </Link>
+              {dataset.data.currentVersionId && (
+                <>
+                  <Can permission={Permissions.KpiRead}>
+                    <Link
+                      to={`/dashboard?dataset=${id}`}
+                      className="bg-paper-3 text-ink hover:bg-rule rounded-control inline-flex h-10 items-center gap-2 px-4 text-sm font-medium transition-colors duration-150"
+                    >
+                      <BarChart3 aria-hidden className="size-4" />
+                      Tổng quan
+                    </Link>
+                  </Can>
+                  <Can permission={Permissions.AnalysisUse}>
+                    <Link
+                      to={`/analysis?dataset=${id}`}
+                      className="bg-paper-3 text-ink hover:bg-rule rounded-control inline-flex h-10 items-center gap-2 px-4 text-sm font-medium transition-colors duration-150"
+                    >
+                      <MessageSquareText aria-hidden className="size-4" />
+                      Phân tích AI
+                    </Link>
+                  </Can>
+                </>
+              )}
               <Can permission={Permissions.DatasetWrite}>
                 <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
                   Xóa dataset
@@ -122,14 +166,32 @@ export function DatasetDetailPage() {
         </section>
       </Can>
 
+      {schema && mappedEntries.length > 0 && (
+        <Panel
+          title="Cấu hình ghép cột mặc định"
+          description={`Kiểu số & ngày: ${schema.culture} · Định dạng ngày: ${schema.dateFormat || 'Tự nhận'}. Các lần tải file sau có cùng tiêu đề sẽ tự động nhập theo cấu hình này.`}
+        >
+          <div className="flex flex-wrap gap-2">
+            {mappedEntries.map(([fieldKey, header]) => (
+              <Badge key={fieldKey} tone="neutral">
+                {fieldKey} ← {header}
+              </Badge>
+            ))}
+            {schema.extraColumns.map((extra) => (
+              <Badge key={`extra-${extra}`} tone="info">
+                + {extra}
+              </Badge>
+            ))}
+          </div>
+        </Panel>
+      )}
+
       <section>
         <SectionTitle>Xem trước 100 dòng đầu</SectionTitle>
         {preview.isPending ? (
-          <Spinner />
+          <TableSkeleton rows={4} columns={6} label="Đang tải dữ liệu xem trước…" />
         ) : preview.isError ? (
-          <p role="alert" className="text-danger text-sm">
-            {errorMessage(preview.error)}
-          </p>
+          <ErrorBanner message={errorMessage(preview.error)} onRetry={() => void preview.refetch()} />
         ) : preview.data.rows.length === 0 ? (
           <EmptyState title="Chưa có dữ liệu" description="Tải một file lên và chờ nhập xong để xem trước." />
         ) : (
