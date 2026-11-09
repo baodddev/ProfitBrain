@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Spinner } from '@/components/ui/Spinner';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { listSessions, meKeys, revokeSession } from './api';
@@ -37,14 +39,9 @@ export function SessionsPage() {
         description="Mỗi lần đăng nhập (kể cả tải lại trang) tạo một phiên. Thu hồi phiên sẽ chặn làm mới token của phiên đó; token đang dùng còn hiệu lực tối đa 15 phút."
       />
       {sessions.isPending ? (
-        <Spinner />
+        <TableSkeleton rows={3} columns={3} label="Đang tải danh sách phiên đăng nhập…" />
       ) : sessions.isError ? (
-        <p
-          role="alert"
-          className="rounded-panel border-danger/25 bg-danger-wash text-danger border px-4 py-3 text-sm"
-        >
-          {errorMessage(sessions.error)}
-        </p>
+        <ErrorBanner message={errorMessage(sessions.error)} onRetry={() => void sessions.refetch()} />
       ) : sessions.data.length === 0 ? (
         <EmptyState title="Không có phiên nào đang hoạt động" />
       ) : (
@@ -57,9 +54,14 @@ export function SessionsPage() {
             </Tr>
           </THead>
           <TBody>
-            {sessions.data.map((s) => (
+            {sessions.data.map((s, i) => (
               <Tr key={s.id}>
-                <Td className="text-ink whitespace-nowrap">{formatDateTime(s.createdAt)}</Td>
+                <Td className="text-ink whitespace-nowrap">
+                  <span className="inline-flex items-center gap-2">
+                    <span>{formatDateTime(s.createdAt)}</span>
+                    {i === 0 && <Badge tone="info">Mới nhất</Badge>}
+                  </span>
+                </Td>
                 <Td>{s.client ?? '—'}</Td>
                 <Td className="py-2 text-right">
                   <Button variant="secondary" size="sm" onClick={() => setTarget(s)}>
