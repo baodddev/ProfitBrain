@@ -14,8 +14,9 @@ import { Can } from '@/features/me/Can';
 import { cn } from '@/lib/cn';
 import { formatDateOnly } from '@/lib/format';
 import { useBreakdown, useDatasetOptions, useKpiSummary, useTimeseries, useTopProducts } from './api';
-import { CHART_METRICS, ChannelPieChart, RevenueBarChart, RevenueTrendChart } from './DashboardCharts';
+import { ChannelPieChart, RevenueBarChart, RevenueTrendChart } from './DashboardCharts';
 import { KpiCards } from './KpiCards';
+import { CHART_METRICS } from './kpiCatalog';
 import type { AnalyticsFilter, ChartMetric, TimeseriesGranularity } from './types';
 
 /** Giới hạn xem theo ngày của backend (`GetTimeseriesQuery.MaxDailyRangeDays`). */

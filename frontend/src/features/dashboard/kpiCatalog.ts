@@ -1,6 +1,12 @@
-import type { KpiCode } from './types';
+import type { ChartMetric, KpiCode } from './types';
 
 export type KpiFormat = 'currency' | 'percent' | 'count';
+
+export const CHART_METRICS: Record<ChartMetric, { label: string; unit: string }> = {
+  revenue: { label: 'Doanh thu', unit: ' ₫' },
+  grossProfit: { label: 'Lợi nhuận gộp', unit: ' ₫' },
+  orders: { label: 'Số đơn', unit: '' },
+};
 
 export interface KpiMeta {
   label: string;

@@ -19,17 +19,12 @@ import { Panel } from '@/components/ui/Panel';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
 import { formatNumber } from '@/lib/format';
+import { CHART_METRICS } from './kpiCatalog';
 import type { ChartMetric, MetricRow, TimeseriesGranularity } from './types';
 
 const SERIES = [1, 2, 3, 4, 5].map((i) => `var(--color-series-${i})`);
 const OTHER = 'var(--color-series-other)';
 const NO_VALUE = '(Không có)';
-
-export const CHART_METRICS: Record<ChartMetric, { label: string; unit: string }> = {
-  revenue: { label: 'Doanh thu', unit: ' ₫' },
-  grossProfit: { label: 'Lợi nhuận gộp', unit: ' ₫' },
-  orders: { label: 'Số đơn', unit: '' },
-};
 
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
 const axisTick = { fill: 'var(--color-muted)', fontSize: 13 };
