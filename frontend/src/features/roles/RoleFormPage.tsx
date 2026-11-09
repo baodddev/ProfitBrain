@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { ApiError, errorMessage } from '@/api/errors';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -42,9 +43,13 @@ export function RoleFormPage() {
   if (permissions.isPending || (id && role.isPending)) return <Spinner />;
   if (permissions.isError || role.isError)
     return (
-      <p role="alert" className="bg-danger-wash text-danger rounded-panel px-4 py-3 text-sm">
-        {errorMessage(permissions.error ?? role.error)}
-      </p>
+      <ErrorBanner
+        message={errorMessage(permissions.error ?? role.error)}
+        onRetry={() => {
+          if (permissions.isError) void permissions.refetch();
+          if (role.isError) void role.refetch();
+        }}
+      />
     );
   return <RoleForm role={id ? role.data : undefined} permissions={permissions.data} />;
 }
@@ -81,6 +86,8 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
   });
 
   const { errors } = form.formState;
+  const groups = groupPermissions(permissions);
+
   return (
     <>
       <PageHeader
@@ -112,39 +119,61 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
               </Field>
             </div>
           </Panel>
-          <Panel title="Quyền">
-            <Controller
-              control={form.control}
-              name="permissions"
-              render={({ field }) => (
+          <Controller
+            control={form.control}
+            name="permissions"
+            render={({ field }) => (
+              <Panel title="Quyền" description={`Đã chọn ${field.value.length}/${permissions.length} quyền.`}>
                 <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-                  {groupPermissions(permissions).map((group) => (
-                    <fieldset key={group.key} className="space-y-3">
-                      <legend className="text-ink mb-2 font-semibold">{group.label}</legend>
-                      {group.items.map((p) => (
-                        <Checkbox
-                          key={p.code}
-                          label={
-                            <>
-                              {p.description} <span className="text-muted text-label">({p.code})</span>
-                            </>
-                          }
-                          checked={field.value.includes(p.code)}
-                          onChange={(e) =>
-                            field.onChange(
-                              e.target.checked
-                                ? [...field.value, p.code]
-                                : field.value.filter((c) => c !== p.code),
-                            )
-                          }
-                        />
-                      ))}
-                    </fieldset>
-                  ))}
+                  {groups.map((group) => {
+                    const groupCodes = group.items.map((p) => p.code);
+                    const allInGroup = groupCodes.every((c) => field.value.includes(c));
+                    return (
+                      <fieldset key={group.key} className="space-y-3">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <legend className="text-ink font-semibold">{group.label}</legend>
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              aria-label={`${allInGroup ? 'Bỏ chọn nhóm' : 'Chọn nhóm'} ${group.label}`}
+                              onClick={() =>
+                                field.onChange(
+                                  allInGroup
+                                    ? field.value.filter((c) => !groupCodes.includes(c))
+                                    : [...new Set([...field.value, ...groupCodes])],
+                                )
+                              }
+                              className="text-accent hover:text-accent-strong text-label font-medium hover:underline"
+                            >
+                              {allInGroup ? 'Bỏ chọn nhóm' : 'Chọn nhóm'}
+                            </button>
+                          )}
+                        </div>
+                        {group.items.map((p) => (
+                          <Checkbox
+                            key={p.code}
+                            label={
+                              <>
+                                {p.description} <span className="text-muted text-label">({p.code})</span>
+                              </>
+                            }
+                            checked={field.value.includes(p.code)}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.checked
+                                  ? [...field.value, p.code]
+                                  : field.value.filter((c) => c !== p.code),
+                              )
+                            }
+                          />
+                        ))}
+                      </fieldset>
+                    );
+                  })}
                 </div>
-              )}
-            />
-          </Panel>
+              </Panel>
+            )}
+          />
         </fieldset>
         {!readOnly && (
           <Button type="submit" loading={save.isPending}>

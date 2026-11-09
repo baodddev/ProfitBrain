@@ -74,4 +74,17 @@ describe('RoleFormPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tạo vai trò' }));
     expect(await screen.findByText('Tên vai trò dài 2–100 ký tự')).toBeInTheDocument();
   });
+
+  it('chọn và bỏ chọn toàn bộ quyền trong một nhóm', async () => {
+    server.use(http.get(`${API}/permissions`, () => HttpResponse.json(permissions)));
+    renderApp(<RoleFormPage />, { route: '/admin/roles/new', path: '/admin/roles/new' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Chọn nhóm Dữ liệu' }));
+    expect(screen.getByRole('checkbox', { name: /Xem dữ liệu/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Upload, sửa, xóa dữ liệu/ })).toBeChecked();
+    expect(screen.getByText('Đã chọn 2/3 quyền.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ chọn nhóm Dữ liệu' }));
+    expect(screen.getByRole('checkbox', { name: /Xem dữ liệu/ })).not.toBeChecked();
+    expect(screen.getByText('Đã chọn 0/3 quyền.')).toBeInTheDocument();
+  });
 });

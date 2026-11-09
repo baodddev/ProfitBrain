@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ApiError, errorMessage } from '@/api/errors';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Dialog } from '@/components/ui/Dialog';
@@ -78,7 +79,13 @@ function AssignRolesForm({ user, roles, onDone }: { user: UserItem; roles: Role[
       <fieldset className="space-y-3">
         <legend className="sr-only">Vai trò</legend>
         {roles.map((r) => (
-          <Checkbox key={r.id} label={r.name} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+          <div key={r.id} className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <Checkbox label={r.name} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+              {r.isSystem && <Badge>Hệ thống</Badge>}
+            </div>
+            {r.description && <p className="text-muted text-label pl-6">{r.description}</p>}
+          </div>
         ))}
       </fieldset>
       {error && (

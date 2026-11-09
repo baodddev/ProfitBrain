@@ -5,13 +5,15 @@ import { errorMessage } from '@/api/errors';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { SearchInput } from '@/components/ui/SearchInput';
-import { Spinner } from '@/components/ui/Spinner';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
 import { useMe } from '@/features/me/api';
-import { formatDateTime } from '@/lib/format';
+import { initialsOf } from '@/features/me/permissionGroups';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { useListParams } from '@/lib/useListParams';
 import { listUsers, userKeys, USERS_PAGE_SIZE } from './api';
 import { InviteUserDialog } from './InviteUserDialog';
@@ -35,6 +37,9 @@ export function UsersPage() {
         title="Thành viên"
         description="Mời thành viên, gán vai trò và khóa tài khoản trong tổ chức."
         actions={<Button onClick={() => setInviting(true)}>Mời thành viên</Button>}
+        stats={
+          users.data ? [{ label: 'Tổng thành viên', value: formatNumber(users.data.totalCount) }] : undefined
+        }
       />
       <div className="mb-5">
         <SearchInput
@@ -45,11 +50,9 @@ export function UsersPage() {
         />
       </div>
       {users.isPending ? (
-        <Spinner />
+        <TableSkeleton rows={5} columns={5} label="Đang tải danh sách thành viên…" />
       ) : users.isError ? (
-        <p role="alert" className="bg-danger-wash text-danger rounded-panel px-4 py-3 text-sm">
-          {errorMessage(users.error)}
-        </p>
+        <ErrorBanner message={errorMessage(users.error)} onRetry={() => void users.refetch()} />
       ) : users.data.items.length === 0 ? (
         <EmptyState icon={Users} title="Không tìm thấy thành viên nào" />
       ) : (
@@ -68,8 +71,18 @@ export function UsersPage() {
               {users.data.items.map((u) => (
                 <Tr key={u.id}>
                   <Td>
-                    <div className="text-ink font-medium">{u.fullName || '—'}</div>
-                    <div className="text-muted text-label">{u.email}</div>
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="rounded-tag bg-accent-wash text-accent-strong font-display grid size-8 shrink-0 place-items-center text-xs font-semibold"
+                      >
+                        {initialsOf(u.fullName || u.email)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-ink truncate font-medium">{u.fullName || '—'}</div>
+                        <div className="text-muted text-label truncate">{u.email}</div>
+                      </div>
+                    </div>
                   </Td>
                   <Td>
                     <div className="flex flex-wrap gap-1">
