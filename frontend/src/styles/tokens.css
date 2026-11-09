@@ -54,10 +54,10 @@
   --text-label: 0.8125rem;
   --text-label--line-height: 1.25rem;
 
-  /* Gần vuông, một quyết định cho cả app */
-  --radius-tag: 3px;
-  --radius-control: 4px;
-  --radius-panel: 4px;
+  /* Bo góc sắc sảo, chuẩn SaaS tài chính hiện đại (Cobalt v3) */
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
 
   /* Màu series biểu đồ — gán theo thứ tự cố định, không xoay vòng; đã chạy validator dataviz (CVD/độ sáng).
    * Slot 3–5 dưới 3:1 trên nền sáng nên mọi biểu đồ có nhãn/legend và bảng số liệu đi kèm. */
@@ -111,13 +111,13 @@
   .theme-graphite {
     color-scheme: dark;
 
-    --color-paper: oklch(15.5% 0.012 260);
-    --color-paper-2: oklch(20% 0.014 260);
-    --color-paper-3: oklch(25.5% 0.016 260);
-    --color-ink: oklch(94.5% 0.006 255);
-    --color-ink-2: oklch(84% 0.012 255);
-    --color-muted: oklch(67% 0.016 257);
-    --color-rule: oklch(29% 0.016 260);
+    --color-paper: oklch(14.5% 0.013 260);
+    --color-paper-2: oklch(19.5% 0.015 260);
+    --color-paper-3: oklch(25% 0.017 260);
+    --color-ink: oklch(95% 0.006 255);
+    --color-ink-2: oklch(84.5% 0.012 255);
+    --color-muted: oklch(68% 0.016 257);
+    --color-rule: oklch(28.5% 0.016 260);
     --color-rule-2: oklch(38% 0.018 258);
 
     --color-accent: oklch(69% 0.16 256);

@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, Menu, X } from 'lucide-react';
+import { Building2, KeyRound, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { toast } from 'sonner';
@@ -14,13 +14,13 @@ import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { cn } from '@/lib/cn';
 import { visibleNav } from './nav';
 
-/** Mục đang chọn: tô một bậc nền sáng hơn, biểu tượng cobalt. */
+/** Mục đang chọn: tô nền nổi bật, viền chỉ báo cobalt bên trái và biểu tượng cobalt. */
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex items-center gap-3 rounded-control px-3 py-2.5 text-[15px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
+    'relative flex items-center gap-3 rounded-control px-3 py-2 text-sm whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
     isActive
-      ? 'bg-paper-3 font-medium text-ink [&_svg]:text-accent'
-      : 'text-ink-2 hover:bg-paper-3 hover:text-ink',
+      ? 'bg-paper-3 font-medium text-ink shadow-lift before:bg-accent before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full [&_svg]:text-accent'
+      : 'text-ink-2 hover:bg-paper-3/70 hover:text-ink',
   );
 
 export function AppShell() {
@@ -54,7 +54,7 @@ export function AppShell() {
   const handleSignOut = () => signOut().catch(() => toast.error('Không đăng xuất được. Vui lòng thử lại.'));
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-dvh md:grid md:grid-cols-[16.5rem_minmax(0,1fr)]">
       <a
         href="#main-content"
         className="bg-accent text-accent-ink rounded-control sr-only fixed top-3 left-3 z-50 px-4 py-2 text-sm font-medium focus:not-sr-only focus:outline-none"
@@ -63,7 +63,7 @@ export function AppShell() {
       </a>
 
       {/* Thanh trên cùng chỉ có ở mobile */}
-      <div className="theme-graphite bg-paper-2 text-ink-2 sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:hidden">
+      <div className="theme-graphite border-rule/80 bg-paper-2 text-ink-2 sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 md:hidden">
         <Wordmark />
         <div className="-mr-2 flex items-center gap-1">
           <NotificationBell />
@@ -90,11 +90,11 @@ export function AppShell() {
 
       <aside
         className={cn(
-          'theme-graphite bg-paper-2 text-ink-2 flex-col md:sticky md:top-0 md:z-auto md:flex md:h-dvh md:w-auto md:shadow-none',
+          'theme-graphite border-rule/80 bg-paper-2 text-ink-2 flex-col border-r md:sticky md:top-0 md:z-auto md:flex md:h-dvh md:w-auto md:shadow-none',
           menuOpen ? 'shadow-overlay fixed top-14 bottom-0 left-0 z-40 flex w-64 overflow-y-auto' : 'hidden',
         )}
       >
-        <div className="hidden h-14 items-center justify-between pr-3 pl-5 md:flex">
+        <div className="border-rule/60 hidden h-14 items-center justify-between border-b pr-3 pl-5 md:flex">
           <Wordmark />
           <div className="flex items-center gap-1">
             <NotificationBell />
@@ -102,37 +102,61 @@ export function AppShell() {
           </div>
         </div>
 
-        <div className="bg-paper-3 rounded-control mx-3 mt-3 px-3 py-3 md:mt-2">
-          <p className="text-ink truncate text-sm font-medium">{me.data.tenant.name}</p>
-          <p className="text-muted text-label">Gói {me.data.tenant.plan}</p>
+        <div className="border-rule/80 bg-paper-3/80 rounded-panel mx-3 mt-3 flex items-center gap-3 border px-3 py-2.5">
+          <div
+            aria-hidden
+            className="bg-accent-wash border-accent/25 text-accent rounded-control flex size-8 shrink-0 items-center justify-center border"
+          >
+            <Building2 className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-ink truncate text-sm font-semibold">{me.data.tenant.name}</p>
+            <p className="text-muted text-xs font-medium">Gói {me.data.tenant.plan}</p>
+          </div>
         </div>
 
         {nav.length > 0 && (
-          <nav aria-label="Điều hướng chính" className="px-3 pt-6">
+          <nav aria-label="Điều hướng chính" className="flex-1 overflow-y-auto px-3 pt-5">
             {workspaceNav.length > 0 && (
-              <div className="flex flex-col gap-0.5">
-                {workspaceNav.map((item) => (
-                  <NavLink key={item.to} to={item.to} onClick={closeMenu} className={navLinkClass}>
-                    <item.icon aria-hidden className="size-4 shrink-0" />
-                    {item.label}
-                  </NavLink>
-                ))}
+              <div>
+                <p
+                  aria-hidden
+                  className="text-muted mb-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase"
+                >
+                  Phân tích & Dữ liệu
+                </p>
+                <div className="flex flex-col gap-0.5">
+                  {workspaceNav.map((item) => (
+                    <NavLink key={item.to} to={item.to} onClick={closeMenu} className={navLinkClass}>
+                      <item.icon aria-hidden className="size-4 shrink-0" />
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
             )}
             {adminNav.length > 0 && (
-              <div className={cn('flex flex-col gap-0.5', workspaceNav.length > 0 && 'mt-5')}>
-                {adminNav.map((item) => (
-                  <NavLink key={item.to} to={item.to} onClick={closeMenu} className={navLinkClass}>
-                    <item.icon aria-hidden className="size-4 shrink-0" />
-                    {item.label}
-                  </NavLink>
-                ))}
+              <div className={cn(workspaceNav.length > 0 && 'mt-5')}>
+                <p
+                  aria-hidden
+                  className="text-muted mb-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase"
+                >
+                  Quản trị tổ chức
+                </p>
+                <div className="flex flex-col gap-0.5">
+                  {adminNav.map((item) => (
+                    <NavLink key={item.to} to={item.to} onClick={closeMenu} className={navLinkClass}>
+                      <item.icon aria-hidden className="size-4 shrink-0" />
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
             )}
           </nav>
         )}
 
-        <div className="mt-8 px-3 py-4 md:mt-auto">
+        <div className="border-rule/60 mt-6 border-t px-3 py-3.5 md:mt-auto">
           <div className="flex flex-col gap-0.5">
             <NavLink to="/me/profile" onClick={closeMenu} className={navLinkClass}>
               <span
@@ -148,11 +172,11 @@ export function AppShell() {
               Phiên đăng nhập
             </NavLink>
           </div>
-          <p className="text-muted text-label mt-2 truncate px-3">{me.data.email}</p>
+          <p className="text-muted text-label mt-1.5 truncate px-3">{me.data.email}</p>
           <Button
             variant="ghost"
             size="sm"
-            className="mt-3 w-full justify-start px-3"
+            className="mt-2 w-full justify-start px-3"
             onClick={() => void handleSignOut()}
           >
             <LogOut aria-hidden className="size-4" />
@@ -164,7 +188,7 @@ export function AppShell() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="min-w-0 px-4 py-8 focus:outline-none sm:px-6 md:px-10 md:py-12"
+        className="min-w-0 px-4 py-8 focus:outline-none sm:px-6 md:px-10 md:py-10"
       >
         <div className="mx-auto max-w-6xl">
           <Outlet />

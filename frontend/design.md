@@ -7,16 +7,15 @@ Nguồn token duy nhất: [`src/styles/tokens.css`](src/styles/tokens.css) (Tail
 
 ## Genre
 
-modern-minimal — theme **Cobalt v2** (bảng đồng hồ tài chính: bề mặt tách nhau bằng bậc nền, số lớn, một màu nhấn
-cobalt). v2 (2026-10-17) bỏ khỏi v1: nhãn mono in hoa giãn chữ, viền 1px quanh panel/thẻ, breadcrumb, bo 10px,
-font JetBrains Mono.
+modern-minimal — theme **Cobalt v3** (Executive Financial Intelligence Workbench: bề mặt tách nhau bằng bậc nền kết hợp viền kiến trúc mảnh `1px border-rule/80`, độ nổi tinh tế `shadow-lift`, số lớn `tabular-nums`, một màu nhấn cobalt). v3 (2026-11-24, quyết định `F24`–`F28`) nâng cấp từ v2 để khắc phục hiện tượng bề mặt phẳng thiếu chiều sâu trên màn hình lớn và thẻ KPI đảo màu chói trên Dark Mode:
 
-### Không dùng
+### Quyết định thiết kế Cobalt v3 (`F24`–`F28`)
 
-- Nhãn nhỏ in hoa giãn chữ, chữ mono ngoài mã thật (SQL trong `<pre>`/`<code>`).
-- Viền 1px quanh panel, thẻ, ô trống; đường kẻ ngăn khối. Ngoại lệ: dòng của bảng thật và ô nhập form.
-- Bóng trên vật đứng yên, gradient, glass, pill nav.
-- Chữ dưới 13px để đọc (trừ số đếm trên chuông thông báo); chữ màu series trong legend.
+- **F24 — Viền kiến trúc mảnh & phân tách khối (`border-rule/80` + `shadow-lift`):** Cho phép dùng viền `1px` tinh tế (`border-rule/80`) và độ nổi nhẹ (`shadow-lift`) trên `Panel`, `Table`, thẻ KPI, thẻ chỉ số `PageHeader`, và khung hội thoại AI để định hình cấu trúc rõ ràng ở cả giao diện Sáng và Tối. Header của `Panel` có đường phân tách `border-b border-rule/70`.
+- **F25 — Bo góc chuẩn SaaS tài chính hiện đại:** `rounded-tag` 4px · `rounded-control` 6px · `rounded-panel` 8px.
+- **F26 — Thẻ KPI dẫn dắt tương thích Dark Mode & giàu ngữ cảnh:** Thay thế kiểu đảo màu trắng chói (`bg-ink text-paper-2`) của thẻ Doanh thu bằng bề mặt Hero Cobalt (`border-accent/35 bg-accent-wash/35`), bổ sung biểu tượng ngữ nghĩa, pill biến động (`bg-success-wash text-success` / `bg-danger-wash text-danger`) và thanh tiến độ so với kỳ trước cho toàn bộ 7 thẻ KPI.
+- **F27 — Bộ phân tích bảng GFM gốc trong `Markdown.tsx`:** Tự động tách và render bảng Markdown dạng ống (`| Cột | Cột |`) của AI Agent thành bảng HTML `<table>` chuẩn Cobalt v3 có khung cuộn ngang và tiêu đề cột nổi bật.
+- **F28 — Cổng xác thực & trạng thái trống giàu thông tin:** `FullPageSpinner`, `FullPageMessage` và `EmptyState` sử dụng bố cục thẻ trung tâm có huy hiệu bảo mật OAuth 2.0 PKCE, thanh tiến trình 3 bước xác thực và khung biểu tượng ngữ nghĩa.
 
 ## Macrostructure family
 
