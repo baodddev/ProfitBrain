@@ -152,7 +152,30 @@ export function DashboardPage() {
   return (
     <>
       {header}
-      <section aria-label="Bộ lọc dữ liệu" className="rounded-panel bg-paper-2 mb-6 px-5 py-4">
+      <section
+        aria-label="Bộ lọc dữ liệu"
+        className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mb-6 border px-5 py-4"
+      >
+        <div className="border-rule/60 mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="bg-accent-wash text-accent-strong rounded-tag px-2 py-0.5 font-semibold">
+              Nguồn dữ liệu đang chọn
+            </span>
+            <span className="text-ink font-medium">{dataset.name}</span>
+            <span className="text-muted">
+              · {(dataset.rowCount ?? 0).toLocaleString('vi-VN')} dòng · Phạm vi {formatDateOnly(minDate)} –{' '}
+              {formatDateOnly(maxDate)}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to={`/analysis?dataset=${dataset.id}`}
+              className="text-accent hover:text-accent-strong font-medium underline-offset-4 hover:underline"
+            >
+              Phân tích AI trên bộ dữ liệu này →
+            </Link>
+          </div>
+        </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-44 flex-col gap-1 text-sm">
             <span className="text-muted">Dữ liệu</span>

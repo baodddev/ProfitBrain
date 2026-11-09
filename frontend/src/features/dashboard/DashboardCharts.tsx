@@ -1,13 +1,13 @@
 import type { QueryStatus } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
   Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -18,7 +18,7 @@ import {
 import { Panel } from '@/components/ui/Panel';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, formatShort } from '@/lib/format';
 import { CHART_METRICS } from './kpiCatalog';
 import type { ChartMetric, MetricRow, TimeseriesGranularity } from './types';
 
@@ -39,7 +39,7 @@ function makeTooltipStyle(metric: ChartMetric) {
       color: 'var(--color-ink)',
       fontSize: 13,
     },
-    labelStyle: { color: 'var(--color-ink)' },
+    labelStyle: { color: 'var(--color-ink)', fontWeight: 600 },
     itemStyle: { color: 'var(--color-ink-2)' },
     formatter: (v: unknown) => [`${formatNumber(Number(v))}${meta.unit}`, meta.label],
   };
@@ -47,20 +47,32 @@ function makeTooltipStyle(metric: ChartMetric) {
 
 const label = (r: MetricRow) => r.key ?? NO_VALUE;
 
-/** Khung chung: tiêu đề nêu tên chuỗi (một chuỗi → không cần legend) và bảng số liệu cho người không đọc được màu. */
+function formatSummaryMetric(value: number, metric: ChartMetric): string {
+  return metric === 'orders' ? formatNumber(value) : `${formatShort(value)} ₫`;
+}
+
+/** Khung chung: tiêu đề nêu tên chuỗi (một chuỗi → không cần legend), tóm tắt đỉnh/tổng và bảng số liệu cho người không đọc được màu. */
 function ChartPanel({
   title,
   rows,
   status,
+  metric = 'revenue',
   actions,
   children,
 }: {
   title: string;
   rows: MetricRow[];
   status: QueryStatus;
+  metric?: ChartMetric;
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const total = rows.reduce((sum, r) => sum + (r[metric] ?? 0), 0);
+  const topRow = rows.reduce<MetricRow | null>(
+    (best, r) => (!best || r[metric] > best[metric] ? r : best),
+    null,
+  );
+
   return (
     <Panel title={title} actions={actions}>
       {status === 'pending' ? (
@@ -73,9 +85,28 @@ function ChartPanel({
         <p className="text-muted text-sm">Không có dữ liệu trong kỳ này.</p>
       ) : (
         <>
+          <div className="border-rule/60 bg-paper/55 rounded-control mb-4 flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-muted">Tổng cộng ({rows.length} mục):</span>
+              <span className="font-display text-ink font-semibold tabular-nums">
+                {formatSummaryMetric(total, metric)}
+              </span>
+            </div>
+            {topRow && (
+              <div className="flex items-center gap-2">
+                <span className="text-muted">Dẫn đầu:</span>
+                <span className="text-ink font-medium">{label(topRow)}</span>
+                <span className="bg-accent-wash text-accent-strong rounded-tag px-1.5 py-0.5 font-semibold tabular-nums">
+                  {formatSummaryMetric(topRow[metric], metric)}
+                </span>
+              </div>
+            )}
+          </div>
           <div className="h-64">{children}</div>
-          <details className="mt-3">
-            <summary className="text-muted cursor-pointer text-sm">Xem bảng số liệu</summary>
+          <details className="border-rule/60 mt-3 border-t pt-2.5">
+            <summary className="text-muted hover:text-ink cursor-pointer text-xs font-medium">
+              Xem bảng số liệu
+            </summary>
             <div className="mt-2">
               <Table>
                 <THead>
@@ -120,10 +151,16 @@ export function RevenueTrendChart({
 }) {
   const title = `${CHART_METRICS[metric].label} theo ${granularity === 'day' ? 'ngày' : 'tháng'}`;
   return (
-    <ChartPanel title={title} rows={rows} status={status} actions={actions}>
+    <ChartPanel title={title} rows={rows} status={status} metric={metric} actions={actions}>
       <ResponsiveContainer>
-        <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="var(--color-rule)" vertical={false} />
+        <AreaChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id="pbTrendFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor={SERIES[0]} stopOpacity={0.25} />
+              <stop offset="95%" stopColor={SERIES[0]} stopOpacity={0.0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--color-rule)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="key"
             tick={axisTick}
@@ -139,19 +176,21 @@ export function RevenueTrendChart({
             width={56}
           />
           <Tooltip {...makeTooltipStyle(metric)} cursor={{ stroke: 'var(--color-rule-2)' }} />
-          <Line
+          <Area
+            type="monotone"
             dataKey={metric}
             stroke={SERIES[0]}
-            strokeWidth={2}
+            strokeWidth={2.25}
+            fill="url(#pbTrendFill)"
             dot={
               rows.length <= 36
-                ? { r: 4, strokeWidth: 2, stroke: 'var(--color-paper-2)', fill: SERIES[0] }
+                ? { r: 3.5, strokeWidth: 2, stroke: 'var(--color-paper-2)', fill: SERIES[0] }
                 : false
             }
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
     </ChartPanel>
   );
@@ -174,15 +213,20 @@ export function RevenueBarChart({
 }) {
   const data = rows.map((r) => ({ ...r, name: label(r) }));
   return (
-    <ChartPanel title={title} rows={rows} status={status} actions={actions}>
+    <ChartPanel title={title} rows={rows} status={status} metric={metric} actions={actions}>
       <ResponsiveContainer>
         <BarChart
           data={data}
           layout={horizontal ? 'vertical' : 'horizontal'}
           margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
-          barCategoryGap={2}
+          barCategoryGap={4}
         >
-          <CartesianGrid stroke="var(--color-rule)" horizontal={!horizontal} vertical={horizontal} />
+          <CartesianGrid
+            stroke="var(--color-rule)"
+            strokeDasharray="3 3"
+            horizontal={!horizontal}
+            vertical={horizontal}
+          />
           {horizontal ? (
             <>
               <XAxis
@@ -226,7 +270,7 @@ export function RevenueBarChart({
             dataKey={metric}
             fill={SERIES[0]}
             radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
-            maxBarSize={40}
+            maxBarSize={36}
             isAnimationActive={false}
           />
         </BarChart>
@@ -256,7 +300,7 @@ export function ChannelPieChart({
   );
   const title = `${CHART_METRICS[metric].label} theo kênh`;
   return (
-    <ChartPanel title={title} rows={rows} status={status}>
+    <ChartPanel title={title} rows={rows} status={status} metric={metric}>
       <ResponsiveContainer>
         <PieChart>
           <Pie
