@@ -1,9 +1,19 @@
-import { BarChart3, Target } from 'lucide-react';
+import {
+  BarChart3,
+  BellRing,
+  Package,
+  ShoppingBag,
+  Target,
+  TrendingUp,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
@@ -20,6 +30,20 @@ import { Can } from '@/features/me/Can';
 import { cn } from '@/lib/cn';
 import { formatNumber, formatShort } from '@/lib/format';
 import { TARGETABLE_KPIS, useKpiTargets, useSaveKpiTargets, type KpiTarget, type TargetableKpi } from './api';
+
+const TARGET_ICON: Record<TargetableKpi, LucideIcon> = {
+  revenue: TrendingUp,
+  gross_profit: Wallet,
+  orders: ShoppingBag,
+  units: Package,
+};
+
+const TARGET_UNIT: Record<TargetableKpi, string> = {
+  revenue: 'VND / tháng',
+  gross_profit: 'VND / tháng',
+  orders: 'Đơn hàng / tháng',
+  units: 'Sản phẩm / tháng',
+};
 
 function thisMonth() {
   const now = new Date();
@@ -182,36 +206,81 @@ function TargetForm({
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
+      <div className="border-rule/70 bg-paper/60 rounded-panel flex flex-wrap items-center justify-between gap-3 border px-4 py-3 text-xs">
+        <div className="flex items-center gap-2.5">
+          <BellRing aria-hidden className="text-accent size-4 shrink-0" />
+          <span className="text-ink-2">
+            Hệ thống tự động kiểm tra định kỳ mỗi giờ và gửi cảnh báo tới chuông thông báo nếu tiến độ thực tế
+            luỹ kế thấp hơn định mức thời gian trong tháng.
+          </span>
+        </div>
+        <Badge tone="info">
+          Đã đặt {TARGETABLE_KPIS.filter((c) => Number(values[c]) > 0).length}/{TARGETABLE_KPIS.length} chỉ
+          tiêu
+        </Badge>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         {TARGETABLE_KPIS.map((code) => {
           const meta = KPI_CATALOG[code];
+          const Icon = TARGET_ICON[code];
           const numVal = Number(values[code]);
           const actual = actualSummary?.kpis.find((k) => k.code === code)?.value;
           const pct = actual != null && numVal > 0 ? Math.round((actual / numVal) * 1000) / 10 : null;
           return (
-            <div key={code} className="space-y-2">
-              <Field
-                label={meta.label}
-                htmlFor={`target-${code}`}
-                error={errors[code]}
-                // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
-                hint={numVal > 0 ? `= ${formatShort(numVal)}` : undefined}
-              >
-                <Input
-                  id={`target-${code}`}
-                  type="number"
-                  min={1}
-                  step="any"
-                  inputMode="decimal"
-                  value={values[code]}
-                  onChange={(e) => {
-                    setValues((v) => ({ ...v, [code]: e.target.value }));
-                    if (errors[code]) setErrors((prev) => ({ ...prev, [code]: undefined }));
-                  }}
-                />
-              </Field>
-              {actual != null && (
-                <div className="bg-paper-3 rounded-control space-y-1.5 px-3 py-2 text-xs">
+            <div
+              key={code}
+              className={cn(
+                'rounded-panel flex flex-col justify-between border p-4 sm:p-5',
+                numVal > 0 ? 'border-accent/35 bg-accent-wash/15' : 'border-rule/80 bg-paper/55',
+              )}
+            >
+              <div>
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden
+                      className="bg-accent-wash border-accent/25 text-accent rounded-control flex size-9 shrink-0 items-center justify-center border"
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <div>
+                      <p className="text-ink text-sm font-semibold">{meta.label}</p>
+                      <p className="text-muted text-xs">{TARGET_UNIT[code]}</p>
+                    </div>
+                  </div>
+                  <Badge tone={numVal > 0 ? 'success' : 'neutral'}>
+                    {numVal > 0 ? 'Đang giám sát' : 'Chưa đặt'}
+                  </Badge>
+                </div>
+
+                <p className="text-muted mb-3 text-xs leading-relaxed">{meta.description}</p>
+
+                <Field
+                  label={meta.label}
+                  htmlFor={`target-${code}`}
+                  error={errors[code]}
+                  // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
+                  hint={numVal > 0 ? `= ${formatShort(numVal)}` : undefined}
+                >
+                  <Input
+                    id={`target-${code}`}
+                    type="number"
+                    min={1}
+                    step="any"
+                    inputMode="decimal"
+                    placeholder="Nhập định mức mục tiêu…"
+                    value={values[code]}
+                    onChange={(e) => {
+                      setValues((v) => ({ ...v, [code]: e.target.value }));
+                      if (errors[code]) setErrors((prev) => ({ ...prev, [code]: undefined }));
+                    }}
+                  />
+                </Field>
+              </div>
+
+              {actual != null ? (
+                <div className="border-rule/70 bg-paper-3/80 rounded-control mt-4 space-y-1.5 border px-3.5 py-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-muted">
                       Thực tế tháng:{' '}
@@ -246,14 +315,25 @@ function TargetForm({
                     </div>
                   )}
                 </div>
+              ) : (
+                <div className="border-rule/60 text-muted mt-4 flex items-center justify-between border-t pt-2.5 text-xs">
+                  <span>Chu kỳ đối chiếu: Hàng giờ</span>
+                  <span>
+                    {numVal > 0
+                      ? `Định mức: ${meta.format === 'currency' ? `${formatShort(numVal)} ₫` : formatNumber(numVal)}`
+                      : 'Để trống nếu không áp dụng'}
+                  </span>
+                </div>
               )}
             </div>
           );
         })}
       </div>
-      <Button type="submit" loading={saving}>
-        Lưu
-      </Button>
+      <div className="border-rule/70 flex items-center justify-end border-t pt-4">
+        <Button type="submit" loading={saving}>
+          Lưu
+        </Button>
+      </div>
     </form>
   );
 }

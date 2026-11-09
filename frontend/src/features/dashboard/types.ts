@@ -32,6 +32,7 @@ export interface DatasetOption {
   id: string;
   name: string;
   currentVersionId: string | null;
+  rowCount?: number | null;
   minDate: string | null;
   maxDate: string | null;
 }

@@ -43,57 +43,77 @@ export function AnalysisPage() {
 
   return (
     <>
-      <PageHeader title="Phân tích AI" description="Hỏi đáp với AI Agent trên một bộ dữ liệu bán hàng." />
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <PageHeader
+        title="Phân tích AI"
+        description="Hỏi đáp ngôn ngữ tự nhiên với AI Agent (Text-to-SQL & tự động dựng biểu đồ) trên bộ dữ liệu bán hàng của tổ chức."
+      />
+      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift overflow-hidden border">
           <NewSessionForm />
-          {sessions.isPending ? (
-            <div role="status" aria-label="Đang tải danh sách phiên…" className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
+          <div className="border-rule/70 border-t p-3">
+            <div className="mb-2 flex items-center justify-between px-2">
+              <p className="text-muted text-[11px] font-semibold tracking-wider uppercase">
+                Lịch sử phiên {sessions.data ? `(${sessions.data.length})` : ''}
+              </p>
             </div>
-          ) : sessions.isError ? (
-            <ErrorBanner message="Không tải được danh sách phiên." onRetry={() => void sessions.refetch()} />
-          ) : (
-            <nav aria-label="Phiên phân tích">
-              <ul className="space-y-1">
-                {sessions.data.map((s) => (
-                  <li key={s.id} className="group relative flex items-center">
-                    <NavLink
-                      to={`/analysis/${s.id}`}
-                      className={({ isActive }) =>
-                        cn(
-                          'rounded-control block min-w-0 flex-1 py-2 pr-9 pl-3 text-sm transition-colors duration-150',
-                          isActive ? 'bg-paper-3 text-ink font-medium' : 'text-ink-2 hover:bg-paper-3',
-                        )
-                      }
-                    >
-                      <span className="block truncate">{s.title}</span>
-                      <span className="text-muted text-label block truncate">
-                        {formatDateTime(s.lastActivityAt)}
-                      </span>
-                    </NavLink>
-                    <button
-                      type="button"
-                      aria-label={`Xóa phiên ${s.title}`}
-                      onClick={() => setDeleting(s)}
-                      className="rounded-control text-muted hover:bg-paper-2 hover:text-danger focus-visible:outline-focus absolute right-1.5 grid size-7 place-items-center transition-colors duration-150 focus-visible:outline-2"
-                    >
-                      <Trash2 aria-hidden className="size-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+            {sessions.isPending ? (
+              <div role="status" aria-label="Đang tải danh sách phiên…" className="space-y-2">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ) : sessions.isError ? (
+              <ErrorBanner
+                message="Không tải được danh sách phiên."
+                onRetry={() => void sessions.refetch()}
+              />
+            ) : sessions.data.length === 0 ? (
+              <p className="text-muted px-2 py-4 text-xs">
+                Chưa có phiên nào. Chọn dữ liệu phía trên để khởi tạo.
+              </p>
+            ) : (
+              <nav aria-label="Phiên phân tích">
+                <ul className="space-y-1">
+                  {sessions.data.map((s) => (
+                    <li key={s.id} className="group relative flex items-center">
+                      <NavLink
+                        to={`/analysis/${s.id}`}
+                        className={({ isActive }) =>
+                          cn(
+                            'rounded-control relative block min-w-0 flex-1 py-2.5 pr-9 pl-3 text-sm transition-colors duration-150',
+                            isActive
+                              ? 'bg-paper-3 text-ink before:bg-accent font-medium before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full'
+                              : 'text-ink-2 hover:bg-paper-3/65',
+                          )
+                        }
+                      >
+                        <span className="block truncate">{s.title}</span>
+                        <span className="text-muted text-label mt-0.5 block truncate">
+                          {formatDateTime(s.lastActivityAt)}
+                        </span>
+                      </NavLink>
+                      <button
+                        type="button"
+                        aria-label={`Xóa phiên ${s.title}`}
+                        onClick={() => setDeleting(s)}
+                        className="rounded-control text-muted hover:bg-paper-2 hover:text-danger focus-visible:outline-focus absolute right-1.5 grid size-7 place-items-center transition-colors duration-150 focus-visible:outline-2"
+                      >
+                        <Trash2 aria-hidden className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+          </div>
         </aside>
         {sessionId ? (
           <ChatPanel key={sessionId} sessionId={sessionId} />
         ) : (
           <EmptyState
             icon={MessageSquareText}
+            eyebrow="Trợ lý phân tích dữ liệu AI"
             title={sessions.data?.length ? 'Chọn một phiên phân tích' : 'Chưa có phiên phân tích'}
-            description="Chọn dữ liệu rồi bấm “Tạo phiên” để bắt đầu hỏi AI Agent."
+            description="Chọn bộ dữ liệu ở cột trái rồi bấm “Tạo phiên” để đặt câu hỏi bằng tiếng Việt, tự động sinh truy vấn SQL an toàn và vẽ biểu đồ trực quan."
           />
         )}
       </div>
@@ -129,7 +149,8 @@ function NewSessionForm() {
   };
 
   return (
-    <form onSubmit={submit} className="rounded-panel bg-paper-2 space-y-3 p-4">
+    <form onSubmit={submit} className="space-y-3 p-4">
+      <p className="text-ink text-sm font-semibold">Khởi tạo phiên mới</p>
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-muted">Dữ liệu</span>
         <Select value={datasetId} onChange={(e) => setPicked(e.target.value)} disabled={!usable.length}>

@@ -38,18 +38,24 @@ export function ReportDetail({ id }: { id: string }) {
 
   const r = report.data;
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="min-w-0 space-y-5">
+      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-wrap items-center justify-between gap-4 border px-6 py-5">
         <div>
-          <h2 className="font-display text-ink text-lg font-semibold">{r.datasetName}</h2>
-          <p className="text-muted text-sm">
-            {formatDateOnly(r.from)} – {formatDateOnly(r.to)}
-            {r.region && ` · ${r.region}`}
+          <p className="text-accent text-[11px] font-semibold tracking-wider uppercase">
+            Báo cáo phân tích điều hành
+          </p>
+          <h2 className="font-display text-ink mt-0.5 text-xl font-semibold tracking-tight">
+            {r.datasetName}
+          </h2>
+          <p className="text-muted mt-1 text-sm">
+            Kỳ phân tích: <strong className="text-ink-2 font-medium">{formatDateOnly(r.from)}</strong> –{' '}
+            <strong className="text-ink-2 font-medium">{formatDateOnly(r.to)}</strong>
+            {r.region && ` · Khu vực: ${r.region}`}
           </p>
         </div>
         {r.status === 'Completed' && (
           <Can permission={Permissions.ReportExport}>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <DownloadButton report={r} format="pdf" label="Tải PDF" />
               <DownloadButton report={r} format="xlsx" label="Tải Excel" />
             </div>
@@ -58,7 +64,10 @@ export function ReportDetail({ id }: { id: string }) {
       </div>
 
       {r.status === 'Pending' && (
-        <div role="status" className="rounded-panel bg-paper-2 text-ink flex items-center gap-3 px-6 py-6">
+        <div
+          role="status"
+          className="rounded-panel border-rule/80 bg-paper-2 text-ink shadow-lift flex items-center gap-3 border px-6 py-6"
+        >
           <Spinner className="text-accent size-5" />
           <span className="text-sm">Đang tạo báo cáo, thường mất dưới 1 phút…</span>
         </div>
@@ -67,12 +76,21 @@ export function ReportDetail({ id }: { id: string }) {
       {r.status === 'Completed' && r.result && (
         <>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {(Object.keys(KPI_CATALOG) as KpiCode[]).map((code) => (
-              <li key={code} className="rounded-panel bg-paper-2 flex flex-col-reverse px-4 py-4">
-                <span className="text-label text-muted mt-1 block">{KPI_CATALOG[code].label}</span>
+            {(Object.keys(KPI_CATALOG) as KpiCode[]).map((code, idx) => (
+              <li
+                key={code}
+                className={
+                  idx === 0
+                    ? 'rounded-panel border-accent/35 bg-accent-wash/25 shadow-lift flex flex-col-reverse justify-between border px-4 py-4 sm:col-span-2 lg:col-span-1'
+                    : 'rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-col-reverse justify-between border px-4 py-4'
+                }
+              >
+                <span className="text-label text-muted mt-1.5 block font-medium">
+                  {KPI_CATALOG[code].label}
+                </span>
                 <span
                   title={formatNumber(r.result!.kpis[code] ?? 0)}
-                  className="text-ink font-display text-2xl font-medium tracking-tight whitespace-nowrap"
+                  className="text-ink font-display text-2xl font-semibold tracking-tight whitespace-nowrap"
                 >
                   {KPI_CATALOG[code].format === 'currency'
                     ? formatShort(r.result!.kpis[code] ?? 0)
@@ -89,7 +107,10 @@ export function ReportDetail({ id }: { id: string }) {
               <AgentChart spec={{ ...s.chart, title: '', data: s.table }} />
             </Panel>
           ))}
-          <Panel title="Nhận xét của AI">
+          <Panel
+            title="Nhận xét của AI"
+            description="Tổng hợp xu hướng trọng yếu và khuyến nghị hành động từ AI Agent"
+          >
             <Markdown>{r.result.summary}</Markdown>
           </Panel>
         </>
