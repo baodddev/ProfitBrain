@@ -13,12 +13,13 @@ export function RequirePermission({ permission, children }: { permission: Permis
     return (
       <EmptyState
         icon={ShieldAlert}
+        eyebrow={`Yêu cầu quyền · ${permission}`}
         title="Bạn không có quyền truy cập trang này"
         description="Liên hệ Admin của tổ chức nếu bạn cần quyền này."
         action={
           <Link
             to="/"
-            className="text-accent hover:text-accent-strong focus-visible:outline-focus rounded-tag text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="bg-accent hover:bg-accent-strong focus-visible:outline-focus rounded-control inline-flex h-9 items-center px-3.5 text-sm font-medium text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Về trang chủ
           </Link>

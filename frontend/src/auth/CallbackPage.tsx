@@ -37,10 +37,18 @@ export function CallbackPage() {
   if (error)
     return (
       <FullPageMessage
+        eyebrow="Xác thực OAuth 2.0 thất bại"
         title="Đăng nhập không thành công"
         description={error}
+        hint="Vì lý do bảo mật, mã xác thực PKCE chỉ có hiệu lực một lần trên cùng trình duyệt đã khởi tạo."
         action={<Button onClick={() => void signIn('/')}>Đăng nhập lại</Button>}
       />
     );
-  return <FullPageSpinner label="Đang hoàn tất đăng nhập…" />;
+  return (
+    <FullPageSpinner
+      label="Đang hoàn tất đăng nhập…"
+      subtitle="Đang trao đổi mã ủy quyền PKCE và nạp hồ sơ phân quyền của bạn."
+      activeStep={2}
+    />
+  );
 }
