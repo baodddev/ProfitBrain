@@ -1,6 +1,5 @@
 import type { QueryStatus } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Spinner } from '@/components/ui/Spinner';
 import {
   Bar,
   BarChart,
@@ -17,28 +16,39 @@ import {
   YAxis,
 } from 'recharts';
 import { Panel } from '@/components/ui/Panel';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
 import { formatNumber } from '@/lib/format';
-import type { MetricRow } from './types';
+import type { ChartMetric, MetricRow, TimeseriesGranularity } from './types';
 
 const SERIES = [1, 2, 3, 4, 5].map((i) => `var(--color-series-${i})`);
 const OTHER = 'var(--color-series-other)';
 const NO_VALUE = '(Không có)';
 
+export const CHART_METRICS: Record<ChartMetric, { label: string; unit: string }> = {
+  revenue: { label: 'Doanh thu', unit: ' ₫' },
+  grossProfit: { label: 'Lợi nhuận gộp', unit: ' ₫' },
+  orders: { label: 'Số đơn', unit: '' },
+};
+
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
 const axisTick = { fill: 'var(--color-muted)', fontSize: 13 };
-const tooltipStyle = {
-  contentStyle: {
-    background: 'var(--color-paper-2)',
-    border: '1px solid var(--color-rule)',
-    borderRadius: 6,
-    color: 'var(--color-ink)',
-    fontSize: 13,
-  },
-  labelStyle: { color: 'var(--color-ink)' },
-  itemStyle: { color: 'var(--color-ink-2)' },
-  formatter: (v: unknown) => [`${formatNumber(Number(v))} ₫`, 'Doanh thu'],
-};
+
+function makeTooltipStyle(metric: ChartMetric) {
+  const meta = CHART_METRICS[metric];
+  return {
+    contentStyle: {
+      background: 'var(--color-paper-2)',
+      border: '1px solid var(--color-rule)',
+      borderRadius: 6,
+      color: 'var(--color-ink)',
+      fontSize: 13,
+    },
+    labelStyle: { color: 'var(--color-ink)' },
+    itemStyle: { color: 'var(--color-ink-2)' },
+    formatter: (v: unknown) => [`${formatNumber(Number(v))}${meta.unit}`, meta.label],
+  };
+}
 
 const label = (r: MetricRow) => r.key ?? NO_VALUE;
 
@@ -47,17 +57,19 @@ function ChartPanel({
   title,
   rows,
   status,
+  actions,
   children,
 }: {
   title: string;
   rows: MetricRow[];
   status: QueryStatus;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Panel title={title}>
+    <Panel title={title} actions={actions}>
       {status === 'pending' ? (
-        <Spinner />
+        <Skeleton className="h-64 w-full" />
       ) : status === 'error' ? (
         <p role="alert" className="text-danger text-sm">
           Không tải được biểu đồ.
@@ -98,9 +110,22 @@ function ChartPanel({
   );
 }
 
-export function RevenueTrendChart({ rows, status }: { rows: MetricRow[]; status: QueryStatus }) {
+export function RevenueTrendChart({
+  rows,
+  status,
+  metric = 'revenue',
+  granularity = 'month',
+  actions,
+}: {
+  rows: MetricRow[];
+  status: QueryStatus;
+  metric?: ChartMetric;
+  granularity?: TimeseriesGranularity;
+  actions?: ReactNode;
+}) {
+  const title = `${CHART_METRICS[metric].label} theo ${granularity === 'day' ? 'ngày' : 'tháng'}`;
   return (
-    <ChartPanel title="Doanh thu theo tháng" rows={rows} status={status}>
+    <ChartPanel title={title} rows={rows} status={status} actions={actions}>
       <ResponsiveContainer>
         <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--color-rule)" vertical={false} />
@@ -118,12 +143,16 @@ export function RevenueTrendChart({ rows, status }: { rows: MetricRow[]; status:
             tickFormatter={(v) => compact.format(v)}
             width={56}
           />
-          <Tooltip {...tooltipStyle} cursor={{ stroke: 'var(--color-rule-2)' }} />
+          <Tooltip {...makeTooltipStyle(metric)} cursor={{ stroke: 'var(--color-rule-2)' }} />
           <Line
-            dataKey="revenue"
+            dataKey={metric}
             stroke={SERIES[0]}
             strokeWidth={2}
-            dot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-paper-2)', fill: SERIES[0] }}
+            dot={
+              rows.length <= 36
+                ? { r: 4, strokeWidth: 2, stroke: 'var(--color-paper-2)', fill: SERIES[0] }
+                : false
+            }
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />
@@ -138,15 +167,19 @@ export function RevenueBarChart({
   rows,
   status,
   horizontal = false,
+  metric = 'revenue',
+  actions,
 }: {
   title: string;
   rows: MetricRow[];
   status: QueryStatus;
   horizontal?: boolean;
+  metric?: ChartMetric;
+  actions?: ReactNode;
 }) {
   const data = rows.map((r) => ({ ...r, name: label(r) }));
   return (
-    <ChartPanel title={title} rows={rows} status={status}>
+    <ChartPanel title={title} rows={rows} status={status} actions={actions}>
       <ResponsiveContainer>
         <BarChart
           data={data}
@@ -193,9 +226,9 @@ export function RevenueBarChart({
               />
             </>
           )}
-          <Tooltip {...tooltipStyle} cursor={{ fill: 'var(--color-paper-3)' }} />
+          <Tooltip {...makeTooltipStyle(metric)} cursor={{ fill: 'var(--color-paper-3)' }} />
           <Bar
-            dataKey="revenue"
+            dataKey={metric}
             fill={SERIES[0]}
             radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
             maxBarSize={40}
@@ -208,16 +241,27 @@ export function RevenueBarChart({
 }
 
 /** Tối đa 5 lát theo thứ tự màu cố định; phần còn lại gộp vào "Khác" màu xám — không sinh màu mới. */
-export function ChannelPieChart({ rows, status }: { rows: MetricRow[]; status: QueryStatus }) {
-  const head = rows.slice(0, 5).map((r, i) => ({ name: label(r), value: r.revenue, fill: SERIES[i] }));
-  const rest = rows.slice(5).reduce((s, r) => s + r.revenue, 0);
+export function ChannelPieChart({
+  rows,
+  status,
+  metric = 'revenue',
+}: {
+  rows: MetricRow[];
+  status: QueryStatus;
+  metric?: ChartMetric;
+}) {
+  const head = rows
+    .slice(0, 5)
+    .map((r, i) => ({ name: label(r), value: Math.max(0, r[metric]), fill: SERIES[i] }));
+  const rest = rows.slice(5).reduce((s, r) => s + Math.max(0, r[metric]), 0);
   const data = rest > 0 ? [...head, { name: 'Khác', value: rest, fill: OTHER }] : head;
   const total = data.reduce((s, d) => s + d.value, 0);
   const share = Object.fromEntries(
     data.map((d) => [d.name, total ? Math.round((d.value / total) * 1000) / 10 : 0]),
   );
+  const title = `${CHART_METRICS[metric].label} theo kênh`;
   return (
-    <ChartPanel title="Doanh thu theo kênh" rows={rows} status={status}>
+    <ChartPanel title={title} rows={rows} status={status}>
       <ResponsiveContainer>
         <PieChart>
           <Pie
@@ -234,7 +278,7 @@ export function ChannelPieChart({ rows, status }: { rows: MetricRow[]; status: Q
               <Cell key={d.name} fill={d.fill} />
             ))}
           </Pie>
-          <Tooltip {...tooltipStyle} />
+          <Tooltip {...makeTooltipStyle(metric)} />
           <Legend
             verticalAlign="middle"
             align="right"

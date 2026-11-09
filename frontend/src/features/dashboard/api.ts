@@ -1,12 +1,20 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/api/client';
 import type { PagedResult } from '@/api/types';
-import type { AnalyticsFilter, BreakdownDimension, DatasetOption, KpiSummary, MetricRow } from './types';
+import type {
+  AnalyticsFilter,
+  BreakdownDimension,
+  DatasetOption,
+  KpiSummary,
+  MetricRow,
+  TimeseriesGranularity,
+} from './types';
 
 export const dashboardKeys = {
   datasets: ['dashboard', 'datasets'] as const,
   summary: (f: AnalyticsFilter) => ['dashboard', 'summary', f] as const,
-  timeseries: (f: AnalyticsFilter) => ['dashboard', 'timeseries', f] as const,
+  timeseries: (f: AnalyticsFilter, g: TimeseriesGranularity = 'month') =>
+    ['dashboard', 'timeseries', f, g] as const,
   breakdown: (f: AnalyticsFilter, d: BreakdownDimension) => ['dashboard', 'breakdown', d, f] as const,
   top: (f: AnalyticsFilter) => ['dashboard', 'top', f] as const,
 };
@@ -38,11 +46,11 @@ export function useKpiSummary(f: AnalyticsFilter | null) {
   });
 }
 
-export function useTimeseries(f: AnalyticsFilter | null) {
+export function useTimeseries(f: AnalyticsFilter | null, granularity: TimeseriesGranularity = 'month') {
   return useQuery({
-    queryKey: dashboardKeys.timeseries(f!),
+    queryKey: dashboardKeys.timeseries(f!, granularity),
     queryFn: ({ signal }) =>
-      apiFetch<MetricRow[]>(`/metrics/timeseries?${query(f!, { granularity: 'month' })}`, { signal }),
+      apiFetch<MetricRow[]>(`/metrics/timeseries?${query(f!, { granularity })}`, { signal }),
     enabled: f !== null,
     staleTime,
   });

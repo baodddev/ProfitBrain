@@ -24,6 +24,10 @@ export interface MetricRow {
   orders: number;
 }
 
+export type ChartMetric = 'revenue' | 'grossProfit' | 'orders';
+
+export type TimeseriesGranularity = 'month' | 'day';
+
 export interface DatasetOption {
   id: string;
   name: string;

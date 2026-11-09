@@ -1,4 +1,5 @@
 import { Database, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
@@ -13,9 +14,12 @@ import { Can } from '@/features/me/Can';
 import { cn } from '@/lib/cn';
 import { formatDateOnly } from '@/lib/format';
 import { useBreakdown, useDatasetOptions, useKpiSummary, useTimeseries, useTopProducts } from './api';
-import { ChannelPieChart, RevenueBarChart, RevenueTrendChart } from './DashboardCharts';
+import { CHART_METRICS, ChannelPieChart, RevenueBarChart, RevenueTrendChart } from './DashboardCharts';
 import { KpiCards } from './KpiCards';
-import type { AnalyticsFilter } from './types';
+import type { AnalyticsFilter, ChartMetric, TimeseriesGranularity } from './types';
+
+/** Giới hạn xem theo ngày của backend (`GetTimeseriesQuery.MaxDailyRangeDays`). */
+const MAX_DAILY_RANGE_DAYS = 366;
 
 /** Trừ `days` ngày từ một chuỗi DateOnly ("yyyy-MM-dd") theo UTC và không nhỏ hơn `minDate`. */
 function shiftDays(dateStr: string, days: number, minDate: string): string {
@@ -25,9 +29,26 @@ function shiftDays(dateStr: string, days: number, minDate: string): string {
   return shifted < minDate ? minDate : shifted;
 }
 
+/** Số ngày chênh lệch giữa hai chuỗi DateOnly ("yyyy-MM-dd"). */
+function diffDays(from: string, to: string): number {
+  const [y1, m1, d1] = from.split('-').map(Number);
+  const [y2, m2, d2] = to.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
+const pillClass = (active: boolean) =>
+  cn(
+    'rounded-control text-label h-7 px-2.5 font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+    active ? 'bg-accent-wash text-accent-strong' : 'bg-paper-3 text-ink-2 hover:text-ink',
+  );
+
 /** Dashboard cố định (spec D5): bộ lọc lưu trên URL `?dataset=&from=&to=&region=`. */
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
+  const [granularity, setGranularity] = useState<TimeseriesGranularity>('month');
+  const [metric, setMetric] = useState<ChartMetric>('revenue');
+  const [breakdownDim, setBreakdownDim] = useState<'category' | 'customer_segment'>('category');
+
   const datasets = useDatasetOptions();
   const usable = (datasets.data ?? []).filter((d) => d.currentVersionId && d.minDate && d.maxDate);
   const dataset = usable.find((d) => d.id === params.get('dataset')) ?? usable[0];
@@ -41,9 +62,12 @@ export function DashboardPage() {
       }
     : null;
 
+  const canUseDaily = filter ? diffDays(filter.from, filter.to) <= MAX_DAILY_RANGE_DAYS : false;
+  const effectiveGranularity: TimeseriesGranularity = canUseDaily ? granularity : 'month';
+
   const summary = useKpiSummary(filter);
-  const trend = useTimeseries(filter);
-  const categories = useBreakdown(filter, 'category');
+  const trend = useTimeseries(filter, effectiveGranularity);
+  const categories = useBreakdown(filter, breakdownDim);
   const regions = useBreakdown(filter && { ...filter, region: undefined }, 'region');
   const channels = useBreakdown(filter, 'channel');
   const top = useTopProducts(filter);
@@ -122,6 +146,7 @@ export function DashboardPage() {
     { label: '90 ngày cuối', from: shiftDays(maxDate, 90, minDate), to: maxDate },
     { label: 'Toàn kỳ', from: minDate, to: maxDate },
   ];
+  const metricLabel = CHART_METRICS[metric].label;
 
   return (
     <>
@@ -216,16 +241,90 @@ export function DashboardPage() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="lg:col-span-2">
-          <RevenueTrendChart rows={trend.data ?? []} status={trend.status} />
+          <RevenueTrendChart
+            rows={trend.data ?? []}
+            status={trend.status}
+            metric={metric}
+            granularity={effectiveGranularity}
+            actions={
+              <div className="flex flex-wrap items-center gap-3">
+                <div role="group" aria-label="Chỉ số biểu đồ" className="flex items-center gap-1">
+                  {(Object.keys(CHART_METRICS) as ChartMetric[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={metric === m}
+                      onClick={() => setMetric(m)}
+                      className={pillClass(metric === m)}
+                    >
+                      {CHART_METRICS[m].label}
+                    </button>
+                  ))}
+                </div>
+                <div role="group" aria-label="Độ chi tiết thời gian" className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-pressed={effectiveGranularity === 'month'}
+                    onClick={() => setGranularity('month')}
+                    className={pillClass(effectiveGranularity === 'month')}
+                  >
+                    Theo tháng
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={effectiveGranularity === 'day'}
+                    disabled={!canUseDaily}
+                    title={!canUseDaily ? 'Xem theo ngày tối đa 1 năm (366 ngày)' : undefined}
+                    onClick={() => setGranularity('day')}
+                    className={pillClass(effectiveGranularity === 'day')}
+                  >
+                    Theo ngày
+                  </button>
+                </div>
+              </div>
+            }
+          />
         </div>
         <RevenueBarChart
-          title="Doanh thu theo danh mục"
+          title={`${metricLabel} theo ${breakdownDim === 'category' ? 'danh mục' : 'phân khúc'}`}
           rows={categories.data ?? []}
           status={categories.status}
+          metric={metric}
+          actions={
+            <div role="group" aria-label="Chiều phân rã" className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={breakdownDim === 'category'}
+                onClick={() => setBreakdownDim('category')}
+                className={pillClass(breakdownDim === 'category')}
+              >
+                Theo danh mục
+              </button>
+              <button
+                type="button"
+                aria-pressed={breakdownDim === 'customer_segment'}
+                onClick={() => setBreakdownDim('customer_segment')}
+                className={pillClass(breakdownDim === 'customer_segment')}
+              >
+                Theo phân khúc
+              </button>
+            </div>
+          }
         />
-        <RevenueBarChart title="Doanh thu theo khu vực" rows={regions.data ?? []} status={regions.status} />
-        <ChannelPieChart rows={channels.data ?? []} status={channels.status} />
-        <RevenueBarChart title="Top 10 sản phẩm" rows={top.data ?? []} status={top.status} horizontal />
+        <RevenueBarChart
+          title={`${metricLabel} theo khu vực`}
+          rows={regions.data ?? []}
+          status={regions.status}
+          metric={metric}
+        />
+        <ChannelPieChart rows={channels.data ?? []} status={channels.status} metric={metric} />
+        <RevenueBarChart
+          title="Top 10 sản phẩm"
+          rows={top.data ?? []}
+          status={top.status}
+          metric={metric}
+          horizontal
+        />
       </div>
     </>
   );
