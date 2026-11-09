@@ -1,13 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiBlob } from '@/api/client';
 import { errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
 import { Button } from '@/components/ui/Button';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Markdown } from '@/components/ui/Markdown';
 import { Panel } from '@/components/ui/Panel';
+import { KpiCardsSkeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { AgentChart } from '@/features/analysis/AgentChart';
 import { KPI_CATALOG } from '@/features/dashboard/kpiCatalog';
@@ -30,13 +32,9 @@ export function ReportDetail({ id }: { id: string }) {
     if (status && status !== 'Pending') void qc.invalidateQueries({ queryKey: reportKeys.list });
   }, [status, qc]);
 
-  if (report.isPending) return <Spinner />;
+  if (report.isPending) return <KpiCardsSkeleton label="Đang tải báo cáo…" />;
   if (report.isError)
-    return (
-      <p role="alert" className="text-danger text-sm">
-        {errorMessage(report.error)}
-      </p>
-    );
+    return <ErrorBanner message={errorMessage(report.error)} onRetry={() => void report.refetch()} />;
 
   const r = report.data;
   return (
@@ -60,15 +58,12 @@ export function ReportDetail({ id }: { id: string }) {
       </div>
 
       {r.status === 'Pending' && (
-        <p className="text-muted flex items-center gap-2 text-sm">
-          <Spinner /> Đang tạo báo cáo, thường mất dưới 1 phút…
-        </p>
+        <div role="status" className="rounded-panel bg-paper-2 text-ink flex items-center gap-3 px-6 py-6">
+          <Spinner className="text-accent size-5" />
+          <span className="text-sm">Đang tạo báo cáo, thường mất dưới 1 phút…</span>
+        </div>
       )}
-      {r.status === 'Failed' && (
-        <p role="alert" className="text-danger text-sm">
-          {r.error ?? 'Không tạo được báo cáo.'}
-        </p>
-      )}
+      {r.status === 'Failed' && <ErrorBanner message={r.error ?? 'Không tạo được báo cáo.'} />}
       {r.status === 'Completed' && r.result && (
         <>
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">

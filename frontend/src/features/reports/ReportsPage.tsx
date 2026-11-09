@@ -6,14 +6,15 @@ import { Permissions } from '@/auth/permissions';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useBreakdown, useDatasetOptions } from '@/features/dashboard/api';
 import { Can } from '@/features/me/Can';
 import { cn } from '@/lib/cn';
-import { formatDateOnly } from '@/lib/format';
+import { formatDateOnly, formatDateTime } from '@/lib/format';
 import { useCreateReport, useReports } from './api';
 import { ReportDetail } from './ReportDetail';
 import type { ReportStatus } from './types';
@@ -41,11 +42,12 @@ export function ReportsPage() {
             <NewReportForm />
           </Can>
           {reports.isPending ? (
-            <Spinner />
+            <div role="status" aria-label="Đang tải danh sách báo cáo…" className="space-y-2">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
           ) : reports.isError ? (
-            <p role="alert" className="text-danger text-sm">
-              Không tải được danh sách báo cáo.
-            </p>
+            <ErrorBanner message="Không tải được danh sách báo cáo." onRetry={() => void reports.refetch()} />
           ) : (
             <nav aria-label="Danh sách báo cáo">
               <ul className="space-y-1">
@@ -55,16 +57,20 @@ export function ReportsPage() {
                       to={`/reports/${r.id}`}
                       className={({ isActive }) =>
                         cn(
-                          'rounded-control block px-3 py-2 text-sm',
+                          'rounded-control block px-3 py-2.5 text-sm transition-colors duration-150',
                           isActive ? 'bg-paper-3 text-ink' : 'text-ink-2 hover:bg-paper-3',
                         )
                       }
                     >
-                      <span className="block truncate font-medium">{r.datasetName}</span>
-                      <span className="text-muted text-label flex items-center justify-between gap-2">
-                        {formatDateOnly(r.from)} – {formatDateOnly(r.to)}
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium">{r.datasetName}</span>
                         <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
                       </span>
+                      <span className="text-muted text-label mt-0.5 block truncate">
+                        {formatDateOnly(r.from)} – {formatDateOnly(r.to)}
+                        {r.region ? ` · ${r.region}` : ''}
+                      </span>
+                      <span className="text-muted text-label block">{formatDateTime(r.createdAt)}</span>
                     </NavLink>
                   </li>
                 ))}
@@ -96,14 +102,24 @@ function NewReportForm() {
   const [from, setFrom] = useState(`${lastYear}-01-01`);
   const [to, setTo] = useState(`${lastYear}-12-31`);
   const [region, setRegion] = useState('');
-  const datasetId = picked || usable[0]?.id || '';
-  const regions = useBreakdown(datasetId && from && to ? { datasetId, from, to } : null, 'region');
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const selectedDataset = usable.find((d) => d.id === picked) ?? usable[0];
+  const datasetId = selectedDataset?.id ?? '';
+  const regions = useBreakdown(
+    datasetId && from && to && from <= to ? { datasetId, from, to } : null,
+    'region',
+  );
   // Đổi dataset/kỳ mà khu vực đã chọn không còn trong danh sách thì coi như "Tất cả", đúng như ô chọn đang hiện.
   const effectiveRegion = regions.data?.some((r) => r.key === region) ? region : '';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!datasetId) return;
+    if (from > to) {
+      setRangeError('Ngày bắt đầu phải trước ngày kết thúc.');
+      return;
+    }
+    setRangeError(null);
     create.mutate(
       { datasetId, from, to, region: effectiveRegion || undefined },
       { onSuccess: ({ id }) => void navigate(`/reports/${id}`) },
@@ -111,7 +127,23 @@ function NewReportForm() {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="rounded-panel bg-paper-2 space-y-3 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-ink text-sm font-semibold">Tạo báo cáo mới</p>
+        {selectedDataset?.minDate && selectedDataset?.maxDate && (
+          <button
+            type="button"
+            onClick={() => {
+              setFrom(selectedDataset.minDate!);
+              setTo(selectedDataset.maxDate!);
+              setRangeError(null);
+            }}
+            className="text-accent hover:text-accent-strong text-label font-medium hover:underline"
+          >
+            Theo kỳ dữ liệu
+          </button>
+        )}
+      </div>
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-muted">Dữ liệu</span>
         <Select value={datasetId} onChange={(e) => setPicked(e.target.value)} disabled={!usable.length}>
@@ -126,11 +158,27 @@ function NewReportForm() {
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">Từ ngày</span>
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+          <Input
+            type="date"
+            value={from}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setRangeError(null);
+            }}
+            required
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">Đến ngày</span>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} required />
+          <Input
+            type="date"
+            value={to}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setRangeError(null);
+            }}
+            required
+          />
         </label>
       </div>
       <label className="flex flex-col gap-1 text-sm">
@@ -146,9 +194,9 @@ function NewReportForm() {
             ))}
         </Select>
       </label>
-      {create.isError && (
+      {(rangeError || create.isError) && (
         <p role="alert" className="text-danger text-sm">
-          {errorMessage(create.error)}
+          {rangeError ?? errorMessage(create.error)}
         </p>
       )}
       <Button type="submit" className="w-full" loading={create.isPending} disabled={!datasetId}>
