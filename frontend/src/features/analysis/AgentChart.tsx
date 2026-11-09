@@ -132,7 +132,11 @@ function chart(type: AgentChartSpec['type'], rows: { name: string; value: number
             name={seriesName}
             stroke={SERIES[0]}
             strokeWidth={2}
-            dot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-paper)', fill: SERIES[0] }}
+            dot={
+              rows.length <= 36
+                ? { r: 4, strokeWidth: 2, stroke: 'var(--color-paper)', fill: SERIES[0] }
+                : false
+            }
             isAnimationActive={false}
           />
         </LineChart>

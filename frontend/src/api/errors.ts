@@ -63,6 +63,12 @@ export function errorMessage(err: unknown): string {
       ? problem.title
       : 'Bạn không có quyền thực hiện thao tác này.';
   if (status === 413) return 'File vượt quá giới hạn 50 MB.';
+  if (status === 429) {
+    if (problem.title) return problem.title;
+    return err.retryAfterSeconds
+      ? `Thao tác quá nhanh. Vui lòng thử lại sau ${err.retryAfterSeconds} giây.`
+      : 'Thao tác quá nhanh hoặc đã hết hạn mức. Vui lòng thử lại sau.';
+  }
   if (status === 503)
     return `Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau ${err.retryAfterSeconds ?? 30} giây.`;
   if (status >= 500) {

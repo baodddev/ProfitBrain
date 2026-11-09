@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { Badge } from '@/components/ui/Badge';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Pagination } from '@/components/ui/Pagination';
-import { Spinner } from '@/components/ui/Spinner';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format';
 import { datasetKeys, listVersions, VERSIONS_PAGE_SIZE } from './api';
@@ -18,13 +19,9 @@ export function VersionHistory({ datasetId }: { datasetId: string }) {
     queryFn: ({ signal }) => listVersions(datasetId, page, signal),
     placeholderData: keepPreviousData,
   });
-  if (versions.isPending) return <Spinner />;
+  if (versions.isPending) return <TableSkeleton rows={3} columns={4} label="Đang tải lịch sử tải lên…" />;
   if (versions.isError)
-    return (
-      <p role="alert" className="text-danger text-sm">
-        {errorMessage(versions.error)}
-      </p>
-    );
+    return <ErrorBanner message={errorMessage(versions.error)} onRetry={() => void versions.refetch()} />;
   if (versions.data.items.length === 0) return <p className="text-muted">Chưa có lần tải lên nào.</p>;
   return (
     <div className="space-y-3">

@@ -272,9 +272,9 @@
 | **C2** | Phase C | Datasets & Import Experience: Stats, Schema Viewer/Editor, Preview Filter & Stepper                       | B1        | 2                 | Completed   | `75f6c3a`, `276478d`            | Hoàn thiện luồng dữ liệu đầu vào              |
 | **C3** | Phase C | AI Analysis Workspace: Xóa phiên, Prompt Starters, Auto-scroll, Copy SQL & Bộ đếm ký tự                   | B1        | 2                 | Completed   | `8e2ab5b`, `1fb83a1`            | Hoàn thiện trải nghiệm hỏi đáp AI             |
 | **C4** | Phase C | Reports & KPI Targets: Đồng bộ khoảng ngày dataset, So sánh Thực tế vs Mục tiêu & Tiến độ                 | B1, C1    | 2                 | Completed   | `5a8cf32`, `363f844`            | Kết nối mục tiêu KPI với số liệu thực tế      |
-| **C5** | Phase C | Admin & Account Polish: Users, Roles, Audit Filter (`?action=`), Profile, Sessions & 403/404              | B1        | 2                 | Completed   | `f7db3a3`, _(commit)_           | Hoàn thiện khu vực quản trị & tài khoản       |
-| **D1** | Phase D | UX, Responsive, Keyboard A11y & Edge Cases Polish toàn hệ thống                                           | C1–C5     | 1                 | In Progress | —                               | Rà soát tương tác, bàn phím & edge cases      |
-| **E1** | Phase E | Visual QA Cross-Viewport (1440/768/390 × Light/Dark), E2E Expansion & Final Audit                         | D1        | 1–2               | Pending     | —                               | Kiểm chứng hình ảnh, E2E & báo cáo nghiệm thu |
+| **C5** | Phase C | Admin & Account Polish: Users, Roles, Audit Filter (`?action=`), Profile, Sessions & 403/404              | B1        | 2                 | Completed   | `f7db3a3`, `f704682`            | Hoàn thiện khu vực quản trị & tài khoản       |
+| **D1** | Phase D | UX, Responsive, Keyboard A11y & Edge Cases Polish toàn hệ thống                                           | C1–C5     | 1                 | Completed   | _(commit)_                      | Rà soát tương tác, bàn phím & edge cases      |
+| **E1** | Phase E | Visual QA Cross-Viewport (1440/768/390 × Light/Dark), E2E Expansion & Final Audit                         | D1        | 1–2               | In Progress | —                               | Kiểm chứng hình ảnh, E2E & báo cáo nghiệm thu |
 
 ---
 

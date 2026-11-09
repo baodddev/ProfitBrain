@@ -5,6 +5,7 @@ import { ApiError, errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Panel } from '@/components/ui/Panel';
@@ -32,11 +33,7 @@ export function MappingForm({ datasetId, version }: { datasetId: string; version
 
   if (fields.isPending || me.isPending) return <Spinner />;
   if (fields.isError)
-    return (
-      <p role="alert" className="text-danger text-sm">
-        {errorMessage(fields.error)}
-      </p>
-    );
+    return <ErrorBanner message={errorMessage(fields.error)} onRetry={() => void fields.refetch()} />;
   if (!canWrite)
     return (
       <p className="bg-warning-wash text-warning rounded-panel px-5 py-4">
