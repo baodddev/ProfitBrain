@@ -1,9 +1,30 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
+interface TableProps extends ComponentProps<'table'> {
+  /** Bật cuộn dọc giới hạn chiều cao kèm tiêu đề cột dính (sticky) cho các bảng dài như xem trước 100 dòng hoặc bảng lỗi. */
+  stickyHeader?: boolean;
+  /** Class giới hạn chiều cao khung cuộn khi `stickyHeader` bật (mặc định `max-h-[32rem]`). */
+  maxHeightClassName?: string;
+}
+
 /** Bảng thật giữ đường kẻ giữa các dòng; khung ngoài là bậc nền, không viền. */
-export const Table = ({ className, ...p }: ComponentProps<'table'>) => (
-  <div className="rounded-panel bg-paper-2 overflow-x-auto">
+export const Table = ({
+  className,
+  stickyHeader = false,
+  maxHeightClassName = 'max-h-[32rem]',
+  ...p
+}: TableProps) => (
+  <div
+    className={cn(
+      'rounded-panel bg-paper-2 overflow-x-auto',
+      stickyHeader &&
+        cn(
+          '[&_thead_th]:bg-paper-2 overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10',
+          maxHeightClassName,
+        ),
+    )}
+  >
     <table className={cn('min-w-full text-sm', className)} {...p} />
   </div>
 );

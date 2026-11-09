@@ -105,8 +105,9 @@ dưới `PageHeader` `mb-10`, vùng nội dung `py-8 md:py-12`.
 
 - Thành công: toast ngắn (sonner, đã chỉnh theo token trong `main.tsx`) hoặc im lặng nếu UI đã tự thay đổi.
 - Hành động phá hủy (thu hồi, xóa, khóa): `ConfirmDialog tone="danger"`.
-- Đang tải: nút giữ nhãn + spinner (`loading`), không đổi chữ thành "Đang…".
-- Lỗi tải dữ liệu: khối `role="alert"` nền `danger-wash`; lỗi form: dưới field, `text-danger`.
+- Đang tải: nút giữ nhãn + spinner (`loading`), không đổi chữ thành "Đang…". Với bảng và khối thẻ đang tải lần đầu, dùng `Skeleton` (`TableSkeleton`, `KpiCardsSkeleton`) trên nền `paper-3` để giữ bố cục, không nhảy trang.
+- Lỗi tải dữ liệu: khối `ErrorBanner` (`role="alert"`, nền `danger-wash`, không viền) kèm nút "Thử lại" khi có thể tải lại; lỗi form: dưới field, `text-danger`.
+- Sao chép mã (SQL): `CopyButton` (`variant="ghost"`, đổi sang biểu tượng tích xanh `text-success` "Đã chép" trong 2 giây).
 
 ## CTA voice
 
