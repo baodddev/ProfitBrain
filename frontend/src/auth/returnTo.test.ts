@@ -14,6 +14,10 @@ describe('safeReturnTo', () => {
     undefined,
     '/callback',
     '/callback?code=1',
+    '/Callback',
+    '/CALLBACK?code=1',
+    '/callback#state=1',
+    '/callback/extra',
   ])('chặn %s', (value) => {
     expect(safeReturnTo(value)).toBe('/');
   });
