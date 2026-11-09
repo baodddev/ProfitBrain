@@ -26,13 +26,14 @@ export function KpiCards({ summary }: { summary: KpiSummary }) {
         return (
           <li
             key={k.code}
+            title={meta.description}
             className={cn(
               'rounded-panel flex min-w-0 flex-col px-5 py-5',
               lead ? 'bg-ink text-paper-2 sm:col-span-2' : 'bg-paper-2',
             )}
           >
             <span
-              title={formatNumber(k.value)}
+              title={`${meta.label}: ${formatNumber(k.value)}${UNIT[meta.format]}`}
               className={cn(
                 'font-display font-medium tracking-tight whitespace-nowrap',
                 lead ? 'text-5xl leading-none' : 'text-ink text-readout',

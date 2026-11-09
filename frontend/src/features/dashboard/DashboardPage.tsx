@@ -1,18 +1,29 @@
-import { Database } from 'lucide-react';
+import { Database, RotateCcw } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
+import { ApiError } from '@/api/errors';
+import { Permissions } from '@/auth/permissions';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
-import { Spinner } from '@/components/ui/Spinner';
-import { ApiError } from '@/api/errors';
-import { Permissions } from '@/auth/permissions';
+import { KpiCardsSkeleton } from '@/components/ui/Skeleton';
 import { Can } from '@/features/me/Can';
+import { cn } from '@/lib/cn';
 import { formatDateOnly } from '@/lib/format';
 import { useBreakdown, useDatasetOptions, useKpiSummary, useTimeseries, useTopProducts } from './api';
 import { ChannelPieChart, RevenueBarChart, RevenueTrendChart } from './DashboardCharts';
 import { KpiCards } from './KpiCards';
 import type { AnalyticsFilter } from './types';
+
+/** Trừ `days` ngày từ một chuỗi DateOnly ("yyyy-MM-dd") theo UTC và không nhỏ hơn `minDate`. */
+function shiftDays(dateStr: string, days: number, minDate: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d - (days - 1)));
+  const shifted = dt.toISOString().slice(0, 10);
+  return shifted < minDate ? minDate : shifted;
+}
 
 /** Dashboard cố định (spec D5): bộ lọc lưu trên URL `?dataset=&from=&to=&region=`. */
 export function DashboardPage() {
@@ -65,7 +76,7 @@ export function DashboardPage() {
     return (
       <>
         {header}
-        <Spinner />
+        <KpiCardsSkeleton />
       </>
     );
 
@@ -73,14 +84,15 @@ export function DashboardPage() {
     return (
       <>
         {header}
-        <p role="alert" className="text-danger text-sm">
-          Không tải được danh sách dữ liệu. Thử tải lại trang.
-        </p>
+        <ErrorBanner
+          message="Không tải được danh sách dữ liệu. Thử tải lại trang."
+          onRetry={() => void datasets.refetch()}
+        />
       </>
     );
 
   const notReady = summary.error instanceof ApiError && summary.error.status === 409;
-  if (!filter || notReady)
+  if (!filter || !dataset || notReady)
     return (
       <>
         {header}
@@ -102,61 +114,104 @@ export function DashboardPage() {
       </>
     );
 
+  const minDate = dataset.minDate!;
+  const maxDate = dataset.maxDate!;
+  const isFiltered = filter.from !== minDate || filter.to !== maxDate || Boolean(filter.region);
+  const presets = [
+    { label: '30 ngày cuối', from: shiftDays(maxDate, 30, minDate), to: maxDate },
+    { label: '90 ngày cuối', from: shiftDays(maxDate, 90, minDate), to: maxDate },
+    { label: 'Toàn kỳ', from: minDate, to: maxDate },
+  ];
+
   return (
     <>
       {header}
-      <div className="mb-6 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Dữ liệu</span>
-          <Select value={filter.datasetId} onChange={(e) => update({ dataset: e.target.value })}>
-            {usable.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Từ ngày</span>
-          <Input
-            type="date"
-            value={filter.from}
-            max={filter.to}
-            onChange={(e) => e.target.value && update({ from: e.target.value })}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Đến ngày</span>
-          <Input
-            type="date"
-            value={filter.to}
-            min={filter.from}
-            onChange={(e) => e.target.value && update({ to: e.target.value })}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Khu vực</span>
-          <Select value={filter.region ?? ''} onChange={(e) => update({ region: e.target.value })}>
-            <option value="">Tất cả</option>
-            {(regions.data ?? [])
-              .filter((r) => r.key)
-              .map((r) => (
-                <option key={r.key} value={r.key!}>
-                  {r.key}
+      <section aria-label="Bộ lọc dữ liệu" className="rounded-panel bg-paper-2 mb-6 px-5 py-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex min-w-44 flex-col gap-1 text-sm">
+            <span className="text-muted">Dữ liệu</span>
+            <Select value={filter.datasetId} onChange={(e) => update({ dataset: e.target.value })}>
+              {usable.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
               ))}
-          </Select>
-        </label>
-      </div>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Từ ngày</span>
+            <Input
+              type="date"
+              value={filter.from}
+              min={minDate}
+              max={filter.to}
+              onChange={(e) => e.target.value && update({ from: e.target.value })}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Đến ngày</span>
+            <Input
+              type="date"
+              value={filter.to}
+              min={filter.from}
+              max={maxDate}
+              onChange={(e) => e.target.value && update({ to: e.target.value })}
+            />
+          </label>
+          <label className="flex min-w-36 flex-col gap-1 text-sm">
+            <span className="text-muted">Khu vực</span>
+            <Select value={filter.region ?? ''} onChange={(e) => update({ region: e.target.value })}>
+              <option value="">Tất cả</option>
+              {(regions.data ?? [])
+                .filter((r) => r.key)
+                .map((r) => (
+                  <option key={r.key} value={r.key!}>
+                    {r.key}
+                  </option>
+                ))}
+            </Select>
+          </label>
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            {presets.map((p) => {
+              const active = filter.from === p.from && filter.to === p.to;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => update({ from: p.from, to: p.to })}
+                  className={cn(
+                    'rounded-control text-label h-8 px-2.5 font-medium transition-colors duration-150',
+                    active ? 'bg-accent-wash text-accent-strong' : 'bg-paper-3 text-ink-2 hover:text-ink',
+                  )}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+            {isFiltered && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => update({ from: minDate, to: maxDate, region: '' })}
+              >
+                <RotateCcw aria-hidden className="size-3.5" />
+                Đặt lại
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
 
       {summary.isError ? (
-        <p role="alert" className="text-danger text-sm">
-          Không tải được KPI. Thử tải lại trang.
-        </p>
+        <ErrorBanner
+          message="Không tải được KPI. Thử tải lại trang."
+          onRetry={() => void summary.refetch()}
+        />
       ) : summary.data ? (
         <KpiCards summary={summary.data} />
       ) : (
-        <Spinner />
+        <KpiCardsSkeleton />
       )}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
