@@ -1,14 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, BarChart3, CheckCircle2, MessageSquareText } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
+import { Permissions } from '@/auth/permissions';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Spinner } from '@/components/ui/Spinner';
+import { Can } from '@/features/me/Can';
+import { cn } from '@/lib/cn';
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format';
 import { datasetKeys } from './api';
 import { ErrorReport } from './ErrorReport';
 import { MappingForm } from './MappingForm';
+import type { DatasetVersionStatus } from './types';
 import { useDatasetVersion } from './useDatasetVersion';
 import { VersionStatusBadge } from './VersionStatusBadge';
 
@@ -17,6 +22,59 @@ const BUSY_TEXT = {
   Analyzing: 'Đang phân tích file…',
   Importing: 'Đang nhập dữ liệu…',
 } as const;
+
+const STEPS = [
+  { key: 'upload', label: '1. Tải file lên' },
+  { key: 'analyze', label: '2. Phân tích cột' },
+  { key: 'map', label: '3. Ghép cột' },
+  { key: 'import', label: '4. Nhập dữ liệu' },
+] as const;
+
+function activeStepIndex(status: DatasetVersionStatus): number {
+  switch (status) {
+    case 'Pending':
+    case 'Analyzing':
+      return 1;
+    case 'AwaitingMapping':
+      return 2;
+    case 'Importing':
+    case 'Failed':
+      return 3;
+    case 'Ready':
+      return 4;
+  }
+}
+
+function ImportStepper({ status }: { status: DatasetVersionStatus }) {
+  const current = activeStepIndex(status);
+  const isFailed = status === 'Failed';
+  return (
+    <ol aria-label="Tiến trình nhập dữ liệu" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {STEPS.map((s, idx) => {
+        const done = idx < current;
+        const active = idx === current;
+        return (
+          <li
+            key={s.key}
+            aria-current={active ? 'step' : undefined}
+            className={cn(
+              'rounded-control px-3.5 py-2.5 text-sm font-medium transition-colors duration-150',
+              done
+                ? 'bg-accent-wash text-accent-strong'
+                : active && isFailed
+                  ? 'bg-danger-wash text-danger'
+                  : active
+                    ? 'bg-paper-2 text-ink'
+                    : 'bg-paper-3 text-muted',
+            )}
+          >
+            {s.label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** `/datasets/:id/versions/:versionId` — theo dõi một lần nhập: poll trạng thái, ghép cột, kết quả hoặc lỗi. */
 export function ImportVersionPage() {
@@ -53,9 +111,7 @@ export function ImportVersionPage() {
     return (
       <>
         <PageHeader title="Lần nhập dữ liệu" actions={back} />
-        <p role="alert" className="bg-danger-wash text-danger rounded-panel px-5 py-4">
-          {errorMessage(version.error)}
-        </p>
+        <ErrorBanner message={errorMessage(version.error)} />
       </>
     );
 
@@ -74,6 +130,7 @@ export function ImportVersionPage() {
         }
         actions={back}
       />
+      <ImportStepper status={v.status} />
       {(v.status === 'Pending' || v.status === 'Analyzing' || v.status === 'Importing') && (
         <div role="status" className="rounded-panel bg-paper-2 text-ink flex items-center gap-3 px-6 py-6">
           <Spinner className="text-accent size-5" />
@@ -82,18 +139,40 @@ export function ImportVersionPage() {
       )}
       {v.status === 'AwaitingMapping' && <MappingForm datasetId={id} version={v} />}
       {v.status === 'Ready' && (
-        <div className="rounded-panel bg-success-wash flex items-center gap-4 px-6 py-6">
-          <CheckCircle2 aria-hidden className="text-success size-7 shrink-0" />
-          <div>
-            <p className="text-ink font-display text-lg font-semibold">
-              Đã nhập {formatNumber(v.rowCount)} dòng
-            </p>
-            <Link
-              to={`/datasets/${id}`}
-              className="text-accent hover:text-accent-strong text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Xem dữ liệu
-            </Link>
+        <div className="rounded-panel bg-success-wash flex flex-col gap-4 px-6 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <CheckCircle2 aria-hidden className="text-success size-7 shrink-0" />
+            <div>
+              <p className="text-ink font-display text-lg font-semibold">
+                Đã nhập {formatNumber(v.rowCount)} dòng
+              </p>
+              <Link
+                to={`/datasets/${id}`}
+                className="text-accent hover:text-accent-strong text-sm font-medium underline-offset-4 hover:underline"
+              >
+                Xem dữ liệu
+              </Link>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Can permission={Permissions.KpiRead}>
+              <Link
+                to={`/dashboard?dataset=${id}`}
+                className="bg-paper-2 text-ink hover:bg-paper-3 rounded-control inline-flex h-9 items-center gap-2 px-3.5 text-sm font-medium transition-colors duration-150"
+              >
+                <BarChart3 aria-hidden className="size-4" />
+                Mở Tổng quan
+              </Link>
+            </Can>
+            <Can permission={Permissions.AnalysisUse}>
+              <Link
+                to={`/analysis?dataset=${id}`}
+                className="bg-accent text-accent-ink hover:bg-accent-strong rounded-control inline-flex h-9 items-center gap-2 px-3.5 text-sm font-medium transition-colors duration-150"
+              >
+                <MessageSquareText aria-hidden className="size-4" />
+                Hỏi AI Agent
+              </Link>
+            </Can>
           </div>
         </div>
       )}
