@@ -47,10 +47,10 @@ export function ReportsPage() {
         <NewReportForm />
       </Can>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.36fr)_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule bg-paper-3/65 flex min-w-0 flex-col overflow-hidden border">
+        <aside className="rounded-panel border-rule bg-paper-2 flex min-w-0 flex-col overflow-hidden border lg:sticky lg:top-20">
           <div>
             <div className="p-3">
-              <h2 className="text-ink mb-2 px-2 text-sm font-semibold">
+              <h2 className="text-ink mb-2 px-2 text-base font-bold">
                 Danh mục báo cáo {reports.data ? `(${reports.data.length})` : ''}
               </h2>
               {reports.isPending ? (
@@ -72,7 +72,7 @@ export function ReportsPage() {
                           to={`/reports/${r.id}`}
                           className={({ isActive }) =>
                             cn(
-                              'rounded-control relative block px-3 py-2.5 text-sm transition-colors duration-150',
+                              'rounded-control relative block px-3 py-3 text-sm transition-colors duration-150',
                               isActive
                                 ? 'bg-paper-3 text-ink before:bg-accent before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full'
                                 : 'text-ink-2 hover:bg-paper-3/65',
@@ -80,7 +80,9 @@ export function ReportsPage() {
                           }
                         >
                           <span className="flex items-center justify-between gap-2">
-                            <span className="truncate font-medium">{r.datasetName}</span>
+                            <span className="text-ink min-w-0 font-semibold [overflow-wrap:anywhere]">
+                              {r.datasetName}
+                            </span>
                             <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
                           </span>
                           <span className="text-muted text-label mt-0.5 block truncate">
@@ -157,7 +159,7 @@ function NewReportForm() {
       className="rounded-panel border-rule bg-paper-2 mb-5 space-y-3 border px-4 py-4 sm:px-5"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-ink text-lg font-semibold">Tạo báo cáo mới</h2>
+        <h2 className="text-section text-ink font-bold">Tạo báo cáo mới</h2>
         {selectedDataset?.minDate && selectedDataset?.maxDate && (
           <button
             type="button"
@@ -194,8 +196,8 @@ function NewReportForm() {
               pickerLabel={'Mở lịch từ ngày'}
               type="date"
               value={from}
-              onChange={(e) => {
-                setFrom(e.target.value);
+              onValueChange={(value) => {
+                setFrom(value);
                 setRangeError(null);
               }}
               required
@@ -210,8 +212,8 @@ function NewReportForm() {
               pickerLabel={'Mở lịch đến ngày'}
               type="date"
               value={to}
-              onChange={(e) => {
-                setTo(e.target.value);
+              onValueChange={(value) => {
+                setTo(value);
                 setRangeError(null);
               }}
               required

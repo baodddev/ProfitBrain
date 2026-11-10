@@ -54,36 +54,4 @@
     min-height: calc(100dvh - 11rem);
     padding-inline: 0;
   }
-
-  .kpi-cell {
-    border-bottom: 1px solid var(--color-rule);
-    border-inline-end: 1px solid var(--color-rule);
-  }
-
-  @media (width < 48rem) {
-    .kpi-cell:nth-child(2n) {
-      border-inline-end: 0;
-    }
-    .kpi-cell:nth-last-child(-n + 2) {
-      border-bottom: 0;
-    }
-  }
-
-  @media (48rem <= width < 80rem) {
-    .kpi-cell:nth-child(3n) {
-      border-inline-end: 0;
-    }
-    .kpi-cell:nth-last-child(-n + 3) {
-      border-bottom: 0;
-    }
-  }
-
-  @media (width >= 80rem) {
-    .kpi-cell {
-      border-bottom: 0;
-    }
-    .kpi-cell:last-child {
-      border-inline-end: 0;
-    }
-  }
 }

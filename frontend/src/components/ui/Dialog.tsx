@@ -1,6 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { cn } from '@/lib/cn';
 
 interface DialogProps {
@@ -11,6 +11,7 @@ interface DialogProps {
   size?: 'md' | 'lg';
   children: ReactNode;
   footer?: ReactNode;
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
 export function Dialog({
@@ -21,6 +22,7 @@ export function Dialog({
   size = 'md',
   children,
   footer,
+  initialFocus,
 }: DialogProps) {
   // Không dùng RadixDialog.Trigger (mở bằng state) nên Radix không biết trả focus về đâu khi đóng: tự nhớ.
   const opener = useRef<HTMLElement | null>(null);
@@ -30,8 +32,12 @@ export function Dialog({
         <RadixDialog.Overlay className="bg-scrim data-[state=open]:animate-fade-in fixed inset-0 z-40" />
         <RadixDialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            if (initialFocus?.current) {
+              event.preventDefault();
+              initialFocus.current.focus();
+            }
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -44,9 +50,7 @@ export function Dialog({
         >
           <div className="border-rule/70 flex items-start justify-between gap-4 border-b px-6 py-4">
             <div className="min-w-0">
-              <RadixDialog.Title className="font-display text-ink text-xl font-semibold tracking-tight">
-                {title}
-              </RadixDialog.Title>
+              <RadixDialog.Title className="text-ink text-section font-bold">{title}</RadixDialog.Title>
               {description && (
                 <RadixDialog.Description className="text-muted mt-1 text-sm">
                   {description}

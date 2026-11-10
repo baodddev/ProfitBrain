@@ -1114,4 +1114,55 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
     await expect(page.getByRole('dialog', { name: 'Thu hồi phiên đăng nhập?' })).toBeVisible();
     await page.screenshot({ path: `${OUT_DIR}/session-revoke-dark.png` });
   });
+
+  test('lịch dùng được bằng bàn phím và bảng xu hướng không kéo giãn doanh thu', async ({ page }) => {
+    mkdirSync(OUT_DIR, { recursive: true });
+    await installMockStack(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${APP_ORIGIN}/dashboard`);
+    const revenue = page.getByRole('region', { name: 'Doanh thu', exact: true });
+    await expect(revenue).toBeVisible();
+    const cardHeight = (await revenue.boundingBox())!.height;
+    await page.getByText('Xem bảng số liệu', { exact: true }).first().click();
+    await expect(page.getByRole('region', { name: 'Bảng số liệu: Doanh thu theo tháng' })).toBeVisible();
+    expect((await revenue.boundingBox())!.height).toBe(cardHeight);
+    await page.screenshot({ path: `${OUT_DIR}/dashboard-expanded-1440.png`, fullPage: true });
+
+    await page.getByRole('button', { name: 'Mở lịch từ ngày' }).click();
+    const calendar = page.getByRole('dialog', { name: 'Mở lịch từ ngày' });
+    await expect(calendar.getByRole('grid')).toBeVisible();
+    await expect(calendar.getByRole('button', { name: 'Tháng trước' })).toBeDisabled();
+    await calendar.screenshot({ path: `${OUT_DIR}/date-picker-1440.png` });
+    await page.keyboard.press('ArrowRight');
+    await expect(calendar.locator('tbody button:focus')).toHaveText('2');
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Từ ngày', { exact: true })).toHaveValue('2026-01-02');
+    await expect(page.getByRole('button', { name: 'Mở lịch từ ngày' })).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      const browser = globalThis as unknown as {
+        document: { documentElement: { dataset: Record<string, string> } };
+      };
+      browser.document.documentElement.dataset.theme = 'dark';
+    });
+    await page.getByRole('button', { name: 'Mở lịch từ ngày' }).click();
+    await expect(calendar.getByRole('grid')).toBeVisible();
+    await calendar.screenshot({ path: `${OUT_DIR}/date-picker-mobile-390-dark.png` });
+    await page.keyboard.press('Escape');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('link', { name: 'Mục tiêu KPI', exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Chọn tháng theo dõi' }).click();
+    const monthPicker = page.getByRole('dialog', { name: 'Chọn tháng theo dõi' });
+    const calendarYear = monthPicker.getByRole('combobox', { name: 'Năm trên lịch' });
+    const year = Number(await calendarYear.inputValue());
+    await expect(monthPicker.getByRole('button', { name: 'Tháng 3', exact: true })).toBeVisible();
+    await monthPicker.screenshot({ path: `${OUT_DIR}/month-picker-390.png` });
+    await monthPicker.getByRole('button', { name: 'Năm trước' }).click();
+    await expect(calendarYear).toHaveValue(String(year - 1));
+    await monthPicker.getByRole('button', { name: 'Tháng 3', exact: true }).click();
+    await expect(page.getByLabel('Tháng', { exact: true })).toHaveValue(`${year - 1}-03`);
+  });
 });

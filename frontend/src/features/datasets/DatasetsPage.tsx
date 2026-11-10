@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Panel } from '@/components/ui/Panel';
 import { Pagination } from '@/components/ui/Pagination';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { TableSkeleton } from '@/components/ui/Skeleton';
@@ -47,24 +48,31 @@ export function DatasetsPage() {
         stats={
           datasets.data
             ? [
-                { label: 'Tổng số dataset', value: formatNumber(datasets.data.totalCount) },
-                { label: 'Đã có dữ liệu (trang này)', value: formatNumber(readyOnPage) },
+                {
+                  label: search ? 'Dataset khớp tìm kiếm' : 'Tổng số dataset',
+                  value: formatNumber(datasets.data.totalCount),
+                },
+                {
+                  label: 'Sẵn sàng phân tích',
+                  value: formatNumber(readyOnPage),
+                  detail: 'Có dữ liệu trên trang này',
+                },
+                {
+                  label: 'Chờ nhập dữ liệu',
+                  value: formatNumber(datasets.data.items.length - readyOnPage),
+                  detail: 'Trên trang này',
+                },
               ]
             : undefined
         }
       />
-      <section aria-labelledby="dataset-library" className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="dataset-library" className="font-display text-ink text-xl font-semibold tracking-tight">
-              Bộ dữ liệu bán hàng
-            </h2>
-            <p className="text-muted mt-1 text-xs">
-              CSV (UTF-8) hoặc Excel (.xlsx), tối đa 50 MB mỗi lần nhập
-            </p>
-          </div>
+      <Panel
+        title="Bộ dữ liệu bán hàng"
+        description="CSV (UTF-8) hoặc Excel (.xlsx), tối đa 50 MB mỗi lần nhập."
+        actions={
           <SearchInput value={search} onSearch={setSearch} label="Tìm dataset" placeholder="Tìm theo tên" />
-        </div>
+        }
+      >
         {datasets.isPending ? (
           <TableSkeleton rows={5} columns={5} label="Đang tải danh sách dataset…" />
         ) : datasets.isError ? (
@@ -78,7 +86,7 @@ export function DatasetsPage() {
           />
         ) : (
           <div className="space-y-4">
-            <Table>
+            <Table stickyHeader scrollLabel="Bảng bộ dữ liệu bán hàng">
               <THead>
                 <Tr>
                   <Th>Tên</Th>
@@ -153,7 +161,7 @@ export function DatasetsPage() {
             />
           </div>
         )}
-      </section>
+      </Panel>
       <CreateDatasetDialog open={creating} onOpenChange={setCreating} />
     </>
   );

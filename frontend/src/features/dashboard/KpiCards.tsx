@@ -62,9 +62,14 @@ export function RevenueSpotlight({ summary }: { summary: KpiSummary }) {
   if (!revenue) return null;
 
   return (
-    <section className="spotlight-surface rounded-panel @container relative flex min-w-0 flex-col justify-between gap-5 overflow-hidden px-6 py-6 lg:px-7">
+    <section
+      aria-labelledby="dashboard-revenue"
+      className="spotlight-surface rounded-panel @container relative flex min-w-0 flex-col justify-between gap-5 overflow-hidden px-6 py-6 lg:px-7 xl:min-h-[26rem]"
+    >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-spotlight-muted text-sm font-semibold">{KPI_CATALOG.revenue.label}</h2>
+        <h2 id="dashboard-revenue" className="text-spotlight-muted text-base font-semibold">
+          {KPI_CATALOG.revenue.label}
+        </h2>
         <span
           aria-hidden
           className="border-spotlight-muted/25 grid size-9 place-items-center rounded-full border"
@@ -73,7 +78,7 @@ export function RevenueSpotlight({ summary }: { summary: KpiSummary }) {
         </span>
       </div>
       <div>
-        <p className="font-display text-[clamp(2rem,16cqi,4rem)] leading-[1.04] font-semibold tracking-tight [overflow-wrap:anywhere]">
+        <p className="font-display text-[clamp(2.65rem,16cqi,4.55rem)] leading-[1.02] font-semibold tracking-tight [overflow-wrap:anywhere]">
           <MetricValue metric={revenue} />
         </p>
         <p className="text-spotlight-muted mt-2 text-sm">{KPI_CATALOG.revenue.description}</p>
@@ -88,18 +93,19 @@ export function RevenueSpotlight({ summary }: { summary: KpiSummary }) {
 export function KpiCards({ summary }: { summary: KpiSummary }) {
   const previousRevenue = summary.kpis.find((metric) => metric.code === 'revenue')?.previous;
   return (
-    <ul
-      aria-label="Các chỉ số kinh doanh"
-      className="border-rule bg-paper-2 rounded-panel grid grid-cols-2 border md:grid-cols-3 xl:grid-cols-6"
-    >
+    <ul aria-label="Các chỉ số kinh doanh" className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
       {summary.kpis
         .filter((metric) => metric.code !== 'revenue')
         .map((metric) => {
           const meta = KPI_CATALOG[metric.code];
           return (
-            <li key={metric.code} title={meta.description} className="kpi-cell min-w-0 px-4 py-4">
-              <p className="text-muted text-xs leading-snug font-semibold">{meta.label}</p>
-              <p className="font-display text-ink mt-1.5 mb-2 text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] xl:text-2xl">
+            <li
+              key={metric.code}
+              title={meta.description}
+              className="rounded-panel border-rule bg-paper-2 min-w-0 border px-3.5 py-4 sm:px-4"
+            >
+              <p className="text-ink-2 text-caption min-h-[2lh] font-semibold">{meta.label}</p>
+              <p className="font-display text-ink mt-1.5 mb-2 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] xl:text-[1.7rem]">
                 <MetricValue metric={metric} />
               </p>
               <div className="text-muted">

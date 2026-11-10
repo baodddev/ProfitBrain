@@ -41,8 +41,8 @@ export function ReportDetail({ id }: { id: string }) {
     <div className="min-w-0 space-y-5">
       <header className="spotlight-surface rounded-panel flex flex-wrap items-end justify-between gap-4 px-5 py-6 sm:px-7">
         <div>
-          <p className="text-spotlight-muted text-xs font-semibold">Báo cáo phân tích điều hành</p>
-          <h2 className="font-display mt-1 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
+          <p className="text-spotlight-muted text-caption font-semibold">Báo cáo phân tích điều hành</p>
+          <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
             {r.datasetName}
           </h2>
           <p className="text-spotlight-muted mt-2 text-sm">
@@ -74,7 +74,7 @@ export function ReportDetail({ id }: { id: string }) {
       {r.status === 'Completed' && r.result && (
         <>
           <section aria-labelledby="report-kpi-heading">
-            <h3 id="report-kpi-heading" className="font-display text-ink mb-3 text-lg font-semibold">
+            <h3 id="report-kpi-heading" className="text-section text-ink mb-3 font-bold">
               Chỉ số của kỳ báo cáo
             </h3>
             <ul className="rounded-panel border-rule bg-paper-2 grid grid-cols-2 overflow-hidden border sm:grid-cols-3">
@@ -83,7 +83,7 @@ export function ReportDetail({ id }: { id: string }) {
                   key={code}
                   className={
                     idx === 0
-                      ? 'border-rule bg-accent-wash/55 col-span-full flex flex-col-reverse border-b px-4 py-4'
+                      ? 'border-rule bg-accent-wash/55 col-span-full flex flex-col-reverse border-b px-5 py-5'
                       : 'border-rule flex min-w-0 flex-col-reverse border-r border-b px-4 py-4'
                   }
                 >
@@ -92,7 +92,11 @@ export function ReportDetail({ id }: { id: string }) {
                   </span>
                   <span
                     title={formatNumber(r.result!.kpis[code] ?? 0)}
-                    className="text-ink font-display text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl"
+                    className={
+                      code === 'revenue'
+                        ? 'text-ink font-display text-4xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]'
+                        : 'text-ink font-display text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]'
+                    }
                   >
                     {KPI_CATALOG[code].format === 'currency'
                       ? formatShort(r.result!.kpis[code] ?? 0)
@@ -105,17 +109,17 @@ export function ReportDetail({ id }: { id: string }) {
               ))}
             </ul>
           </section>
-          {r.result.sections.map((s) => (
-            <Panel key={s.title} title={s.title}>
-              <AgentChart spec={{ ...s.chart, title: '', data: s.table }} />
-            </Panel>
-          ))}
           <Panel
             title="Nhận xét của AI"
             description="Tổng hợp xu hướng trọng yếu và khuyến nghị hành động từ AI Agent"
           >
             <Markdown>{r.result.summary}</Markdown>
           </Panel>
+          {r.result.sections.map((s) => (
+            <Panel key={s.title} title={s.title}>
+              <AgentChart spec={{ ...s.chart, title: '', data: s.table }} />
+            </Panel>
+          ))}
         </>
       )}
     </div>

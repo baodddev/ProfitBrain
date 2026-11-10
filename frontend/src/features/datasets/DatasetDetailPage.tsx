@@ -26,7 +26,7 @@ import { VersionHistory } from './VersionHistory';
 const linkClass = 'text-accent hover:text-accent-strong font-medium hover:underline underline-offset-4';
 
 function SectionTitle({ children }: { children: string }) {
-  return <h2 className="font-display text-ink mb-4 text-xl font-semibold tracking-tight">{children}</h2>;
+  return <h2 className="text-section text-ink mb-3 font-bold">{children}</h2>;
 }
 
 /** `/datasets/:id` — tải file lên, nhắc lần nhập đang dở, xem trước 100 dòng, lịch sử, xóa. */

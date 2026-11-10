@@ -11,9 +11,11 @@
   --color-sidebar: #102238;
   --color-ink: #14243a;
   --color-ink-2: #35485f;
-  --color-muted: #4c6078;
-  --color-rule: #dce5ef;
+  --color-muted: #485d75;
+  --color-rule: #d6e1ed;
   --color-rule-2: #acbfd2;
+  --color-chart-grid: #ccd9e9;
+  --color-chart-axis: #8295ae;
 
   --color-accent: #1558b6;
   --color-accent-strong: #10458d;
@@ -46,15 +48,20 @@
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --text-title: clamp(2rem, 1.55rem + 1.35vw, 3rem);
-  --text-title--line-height: 1.14;
-  --text-title--letter-spacing: -0.03em;
+  --text-title: clamp(2rem, 1.48rem + 1.8vw, 3.3rem);
+  --text-title--line-height: 1.08;
+  --text-title--letter-spacing: -0.042em;
+  --text-section: clamp(1.2rem, 1.04rem + 0.5vw, 1.5rem);
+  --text-section--line-height: 1.25;
+  --text-section--letter-spacing: -0.022em;
   --text-readout: 2rem;
   --text-readout--line-height: 1;
   --text-readout--letter-spacing: -0.03em;
   /* Nhãn: chữ thường, đủ lớn để đọc; không in hoa giãn chữ */
-  --text-label: 0.8125rem;
+  --text-label: 0.875rem;
   --text-label--line-height: 1.25rem;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
 
   --radius-tag: 6px;
   --radius-control: 9px;
@@ -119,6 +126,8 @@
     --color-muted: #b3bbc7;
     --color-rule: #3c414a;
     --color-rule-2: #656e7c;
+    --color-chart-grid: #454d59;
+    --color-chart-axis: #788596;
 
     --color-accent: #83baff;
     --color-accent-strong: #b8d9ff;

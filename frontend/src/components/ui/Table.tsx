@@ -36,7 +36,7 @@ export const Table = ({
     <table className={cn('min-w-full text-sm', className)} {...p} />
   </div>
 );
-export const THead = (p: ComponentProps<'thead'>) => <thead className="bg-paper-3/70" {...p} />;
+export const THead = (p: ComponentProps<'thead'>) => <thead className="bg-paper-3/80" {...p} />;
 export const TBody = (p: ComponentProps<'tbody'>) => <tbody className="divide-rule divide-y" {...p} />;
 export const Tr = ({ className, ...p }: ComponentProps<'tr'>) => (
   <tr className={cn('hover:bg-paper-3/35 transition-colors duration-150', className)} {...p} />
@@ -45,12 +45,12 @@ export const Th = ({ className, ...p }: ComponentProps<'th'>) => (
   <th
     scope="col"
     className={cn(
-      'text-muted border-rule border-b px-4 py-3 text-left text-xs font-semibold whitespace-nowrap',
+      'text-ink-2 text-caption border-rule border-b px-4 py-3 text-left font-bold whitespace-nowrap',
       className,
     )}
     {...p}
   />
 );
 export const Td = ({ className, ...p }: ComponentProps<'td'>) => (
-  <td className={cn('text-ink-2 px-4 py-3 align-top', className)} {...p} />
+  <td className={cn('text-ink-2 px-4 py-3.5 align-top leading-relaxed', className)} {...p} />
 );

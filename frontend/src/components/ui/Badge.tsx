@@ -11,12 +11,11 @@ const tones = {
 
 export type BadgeTone = keyof typeof tones;
 
-/** Nhãn trạng thái chuẩn Cobalt v3: nền nhạt theo trạng thái, viền mảnh định hình, chữ thường. */
 export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; children: ReactNode }) {
   return (
     <span
       className={cn(
-        'rounded-tag text-label inline-flex h-6 items-center border px-2 font-medium whitespace-nowrap',
+        'rounded-tag text-caption inline-flex min-h-6 items-center border px-2 py-0.5 font-semibold whitespace-nowrap',
         tones[tone],
       )}
     >

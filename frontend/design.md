@@ -10,17 +10,17 @@ ProfitBrain dùng nền xanh xám nhạt, bề mặt sáng và xanh biển cho t
 
 ## Trình bày dữ liệu
 
-- Tổng quan đặt doanh thu và xu hướng cạnh nhau trên desktop và liền nhau theo chiều dọc trên màn hình hẹp. Chỉ số phụ gom vào một dải. Biểu đồ giữ bảng số liệu đi kèm và diễn giải tỷ trọng bằng giá trị, nhãn và màu.
+- Tổng quan đặt doanh thu và xu hướng cạnh nhau trên desktop và liền nhau theo chiều dọc trên màn hình hẹp. Các chỉ số bổ sung có tiêu đề riêng. Bảng chi tiết của biểu đồ cuộn trong vùng giới hạn với hàng tiêu đề cố định, giữ nguyên chiều cao của thẻ doanh thu.
 - Dữ liệu ưu tiên tên và trạng thái. Trên mobile, thông tin kỳ, số dòng và lần nhập hiển thị dưới tên để bảng vẫn đọc được theo từng hàng. Ở trang chi tiết, phần xem trước đứng trên lịch sử và cấu hình ghép cột.
 - Phân tích và Báo cáo có khu vực tìm phiên hoặc chọn báo cáo riêng với vùng đọc. Form và bảng dài chỉ cuộn trong vùng phù hợp. Ưu tiên dòng đọc ngắn cho câu trả lời, cảnh báo và hướng dẫn.
 - Màn hình chưa có dữ liệu dẫn tới hành động phù hợp với quyền. Tổng quan giải thích quy trình từ chọn file đến xem kết quả. Trạng thái lỗi giữ thông báo và thao tác thử lại khi có.
 
 ## Thành phần và khả năng truy cập
 
-- [Token giao diện](src/styles/tokens.css) là nguồn cho màu, kiểu chữ, bo góc và chuyển động. Inter dùng cho nội dung, Space Grotesk cho tiêu đề và số nổi bật. Hai font được đóng gói cùng ứng dụng. Dùng màu trạng thái kèm nhãn hoặc biểu tượng.
+- [Token giao diện](src/styles/tokens.css) là nguồn cho màu, kiểu chữ, bo góc và chuyển động. Inter dùng cho tiêu đề trang, nội dung, nhãn và chú thích với các cấp riêng. Space Grotesk dùng cho số nổi bật. Hai font được đóng gói cùng ứng dụng. Dùng màu trạng thái kèm nhãn hoặc biểu tượng.
 - Bề mặt dùng viền nhẹ và khoảng cách để nhóm nội dung. Vùng doanh thu chính, tiêu đề báo cáo và trang hệ thống dùng bề mặt xanh navy. Lớp nổi như dialog và thông báo có bóng rõ hơn.
 - Dùng focus nhìn thấy được, nhãn thật cho input và nút có icon. Bảng dài giữ vùng cuộn có thể focus. Dialog trả focus về nút mở và tôn trọng lựa chọn giảm chuyển động.
-- Các trường ngày và tháng dùng chung nút lịch có nhãn riêng, giữ thao tác bàn phím và bộ chọn của trình duyệt. Dashboard bảo toàn giới hạn ngày theo bộ dữ liệu.
+- Các trường ngày và tháng cho phép nhập trực tiếp và mở lịch tiếng Việt để chọn. Lịch ngày hỗ trợ điều hướng bàn phím, đổi tháng và năm. Tổng quan áp dụng giới hạn ngày theo bộ dữ liệu ngay trên lịch.
 
 ## Đăng nhập
 

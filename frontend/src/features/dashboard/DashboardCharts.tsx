@@ -26,7 +26,7 @@ const OTHER = 'var(--color-series-other)';
 const NO_VALUE = '(Không có)';
 
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
-const axisTick = { fill: 'var(--color-muted)', fontSize: 13 };
+const axisTick = { fill: 'var(--color-ink-2)', fontSize: 13, fontWeight: 500 };
 
 function makeTooltipStyle(metric: ChartMetric) {
   const meta = CHART_METRICS[metric];
@@ -84,7 +84,7 @@ function ChartPanel({
         <p className="text-muted text-sm">Không có dữ liệu trong kỳ này.</p>
       ) : (
         <>
-          <div className="border-rule/60 bg-paper/55 rounded-control mb-4 flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2 text-xs">
+          <div className="border-rule bg-paper/60 rounded-control text-caption mb-4 flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <span className="text-muted">Tổng cộng ({rows.length} mục):</span>
               <span className="font-display text-ink font-semibold tabular-nums">
@@ -103,7 +103,7 @@ function ChartPanel({
           </div>
           {children}
           <details className="border-rule/60 mt-3 border-t pt-2.5">
-            <summary className="text-muted hover:text-ink cursor-pointer text-xs font-medium">
+            <summary className="text-accent-strong hover:bg-accent-wash rounded-control cursor-pointer px-2 py-2 text-sm font-semibold">
               Xem bảng số liệu
             </summary>
             <div className="mt-2">
@@ -164,13 +164,13 @@ export function RevenueTrendChart({
                 <stop offset="95%" stopColor={SERIES[0]} stopOpacity={0.0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="var(--color-rule)" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="var(--color-chart-grid)" vertical={false} />
             <XAxis
               dataKey="key"
               tick={axisTick}
               tickLine={false}
               minTickGap={12}
-              axisLine={{ stroke: 'var(--color-rule-2)' }}
+              axisLine={{ stroke: 'var(--color-chart-axis)' }}
             />
             <YAxis
               tick={axisTick}
@@ -184,7 +184,7 @@ export function RevenueTrendChart({
               type="monotone"
               dataKey={metric}
               stroke={SERIES[0]}
-              strokeWidth={2.25}
+              strokeWidth={3}
               fill="url(#pbTrendFill)"
               dot={
                 rows.length <= 36
@@ -227,12 +227,7 @@ export function RevenueBarChart({
             margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
             barCategoryGap={4}
           >
-            <CartesianGrid
-              stroke="var(--color-rule)"
-              strokeDasharray="3 3"
-              horizontal={!horizontal}
-              vertical={horizontal}
-            />
+            <CartesianGrid stroke="var(--color-chart-grid)" horizontal={!horizontal} vertical={horizontal} />
             {horizontal ? (
               <>
                 <XAxis
@@ -261,7 +256,7 @@ export function RevenueBarChart({
                   tick={axisTick}
                   tickLine={false}
                   interval={data.length <= 6 ? 0 : 'preserveEnd'}
-                  axisLine={{ stroke: 'var(--color-rule-2)' }}
+                  axisLine={{ stroke: 'var(--color-chart-axis)' }}
                 />
                 <YAxis
                   tick={axisTick}

@@ -38,8 +38,8 @@ function diffDays(from: string, to: string): number {
 
 const pillClass = (active: boolean) =>
   cn(
-    'rounded-control text-label focus-visible:outline-focus inline-flex h-8 items-center px-2 font-medium whitespace-nowrap focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50',
-    active ? 'bg-paper-2 text-accent-strong shadow-lift' : 'text-ink-2 hover:text-ink',
+    'rounded-control text-caption focus-visible:outline-focus inline-flex min-h-9 items-center px-2.5 font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50',
+    active ? 'bg-paper-2 text-accent-strong shadow-lift' : 'text-ink-2 hover:bg-paper-2/70 hover:text-ink',
   );
 
 /** Dashboard cố định (spec D5): bộ lọc lưu trên URL `?dataset=&from=&to=&region=`. */
@@ -88,6 +88,18 @@ export function DashboardPage() {
   const header = (
     <PageHeader
       title="Tổng quan"
+      actions={
+        dataset && (
+          <Can permission={Permissions.AnalysisUse}>
+            <Link
+              to={`/analysis?dataset=${dataset.id}`}
+              className="rounded-control border-accent/25 bg-accent-wash text-accent-strong hover:bg-brand-100 inline-flex min-h-10 items-center gap-2 border px-3.5 text-sm font-semibold"
+            >
+              Phân tích AI trên bộ dữ liệu này <ArrowUpRight aria-hidden className="size-4" />
+            </Link>
+          </Can>
+        )
+      }
       description={
         summary.data
           ? `Kỳ ${formatDateOnly(summary.data.from)} – ${formatDateOnly(summary.data.to)}, so với ${formatDateOnly(summary.data.previousFrom)} – ${formatDateOnly(summary.data.previousTo)}.`
@@ -197,14 +209,6 @@ export function DashboardPage() {
               {formatDateOnly(maxDate)}
             </span>
           </div>
-          <Can permission={Permissions.AnalysisUse}>
-            <Link
-              to={`/analysis?dataset=${dataset.id}`}
-              className="text-accent hover:text-accent-strong inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
-            >
-              Phân tích AI trên bộ dữ liệu này <ArrowUpRight aria-hidden className="size-3.5" />
-            </Link>
-          </Can>
         </div>
         <div className="grid grid-cols-2 items-end gap-3 xl:grid-cols-[minmax(11rem,1.55fr)_minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(8rem,1fr)]">
           <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm xl:col-span-1">
@@ -228,7 +232,7 @@ export function DashboardPage() {
               value={filter.from}
               min={minDate}
               max={filter.to}
-              onChange={(e) => e.target.value && update({ from: e.target.value })}
+              onValueChange={(value) => value && update({ from: value })}
             />
           </div>
           <div className="flex flex-col gap-1 text-sm">
@@ -242,7 +246,7 @@ export function DashboardPage() {
               value={filter.to}
               min={filter.from}
               max={maxDate}
-              onChange={(e) => e.target.value && update({ to: e.target.value })}
+              onValueChange={(value) => value && update({ to: value })}
             />
           </div>
           <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm sm:col-span-1">
@@ -296,7 +300,7 @@ export function DashboardPage() {
 
       <section
         aria-label="Kết quả kinh doanh của kỳ"
-        className="mb-5 grid min-w-0 gap-3 xl:grid-cols-[minmax(0,0.72fr)_minmax(0,1.78fr)]"
+        className="mb-5 grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)]"
       >
         {summary.isError ? (
           <ErrorBanner
@@ -366,12 +370,16 @@ export function DashboardPage() {
           />
         </div>
       </section>
-      {summary.data && <KpiCards summary={summary.data} />}
+      {summary.data && (
+        <section aria-labelledby="dashboard-kpis" className="mt-6">
+          <h2 id="dashboard-kpis" className="text-section text-ink mb-3 font-bold">
+            Chỉ số bổ sung
+          </h2>
+          <KpiCards summary={summary.data} />
+        </section>
+      )}
       <section aria-labelledby="dashboard-breakdown" className="mt-8">
-        <h2
-          id="dashboard-breakdown"
-          className="font-display text-ink mb-3 text-xl font-semibold tracking-tight"
-        >
+        <h2 id="dashboard-breakdown" className="text-section text-ink mb-3 font-bold">
           Cơ cấu bán hàng
         </h2>
         <div className="grid gap-4 lg:grid-cols-2">

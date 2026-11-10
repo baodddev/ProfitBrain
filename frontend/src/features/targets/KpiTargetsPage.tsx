@@ -136,7 +136,7 @@ export function KpiTargetsPage() {
                   id="target-month"
                   type="month"
                   value={monthInput}
-                  onChange={(e) => setMonthInput(e.target.value)}
+                  onValueChange={setMonthInput}
                   required
                 />
               </Field>
@@ -217,36 +217,42 @@ function TargetForm({
   };
 
   const configured = TARGETABLE_KPIS.filter((code) => Number(values[code]) > 0);
-  const reached = configured.filter(
-    (code) => (actualSummary?.kpis.find((k) => k.code === code)?.value ?? -Infinity) >= Number(values[code]),
-  );
+  const actualValues = new Map(actualSummary?.kpis.map((k) => [k.code, k.value]));
+  const compared = configured.filter((code) => actualValues.has(code));
+  const reached = compared.filter((code) => actualValues.get(code)! >= Number(values[code])).length;
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
       <div className="spotlight-surface rounded-panel flex flex-wrap items-center justify-between gap-5 px-5 py-5 sm:px-7">
         <div>
-          <h2 className="font-display text-xl font-semibold">Tiến độ mục tiêu</h2>
-          <div className="text-spotlight-muted mt-2 flex items-center gap-2 text-xs">
+          <h2 className="text-section font-bold">
+            Tiến độ mục tiêu tháng {month.slice(5, 7)}/{month.slice(0, 4)}
+          </h2>
+          <div className="text-spotlight-muted text-caption mt-2 flex items-center gap-2">
             <BellRing aria-hidden className="size-4 shrink-0" />
             <span>Nhận cảnh báo khi kết quả chậm so với tiến độ tháng.</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-5 text-sm">
-          <span>
-            <strong className="font-display mr-1 text-2xl">
+        <dl className="flex flex-wrap gap-x-6 gap-y-3">
+          <div className="flex flex-col-reverse gap-1">
+            <dt className="text-spotlight-muted text-caption">Mục tiêu đã nhập</dt>
+            <dd className="font-display text-3xl font-semibold">
               {configured.length}/{TARGETABLE_KPIS.length}
-            </strong>{' '}
-            mục tiêu đã nhập
-          </span>
+            </dd>
+          </div>
           {actualSummary && (
-            <span>
-              <strong className="font-display mr-1 text-2xl">
-                {reached.length}/{configured.length}
-              </strong>{' '}
-              đạt mục tiêu
-            </span>
+            <>
+              <div className="flex flex-col-reverse gap-1">
+                <dt className="text-spotlight-muted text-caption">Đạt mục tiêu</dt>
+                <dd className="font-display text-3xl font-semibold">{reached}</dd>
+              </div>
+              <div className="flex flex-col-reverse gap-1">
+                <dt className="text-spotlight-muted text-caption">Chưa đạt mục tiêu</dt>
+                <dd className="font-display text-3xl font-semibold">{compared.length - reached}</dd>
+              </div>
+            </>
           )}
-        </div>
+        </dl>
       </div>
 
       <div className="rounded-panel border-rule bg-paper-2 divide-rule divide-y overflow-hidden border">
@@ -254,18 +260,18 @@ function TargetForm({
           const meta = KPI_CATALOG[code];
           const Icon = TARGET_ICON[code];
           const numVal = Number(values[code]);
-          const actual = actualSummary?.kpis.find((k) => k.code === code)?.value;
+          const actual = actualValues.get(code);
           const pct = actual != null && numVal > 0 ? Math.round((actual / numVal) * 1000) / 10 : null;
           return (
             <div
               key={code}
               className={cn(
-                'grid items-center gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]',
-                code === 'revenue' && 'bg-accent-wash/55',
+                'grid items-start gap-4 px-4 py-5 sm:px-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.8fr)_minmax(0,1.05fr)]',
+                code === 'revenue' && 'bg-accent-wash/35 shadow-[inset_3px_0_var(--color-accent)]',
               )}
             >
               <div>
-                <div className="mb-3 flex items-start justify-between gap-3">
+                <div className="mb-2 flex flex-wrap items-start gap-2.5">
                   <div className="flex items-center gap-2.5">
                     <span
                       aria-hidden
@@ -276,11 +282,11 @@ function TargetForm({
                     <div>
                       <label
                         htmlFor={`target-${code}`}
-                        className="text-ink block cursor-pointer text-sm font-semibold"
+                        className="text-ink block cursor-pointer text-base font-bold"
                       >
                         {meta.label}
                       </label>
-                      <p className="text-muted text-xs">{TARGET_UNIT[code]}</p>
+                      <p className="text-muted text-caption">{TARGET_UNIT[code]}</p>
                     </div>
                   </div>
                   <Badge tone={pct != null ? (pct >= 100 ? 'success' : 'warning') : 'neutral'}>
@@ -294,47 +300,47 @@ function TargetForm({
                   </Badge>
                 </div>
 
-                <p className="text-muted mb-3 text-xs leading-relaxed">{meta.description}</p>
-
-                <div className="space-y-1.5">
-                  <Input
-                    id={`target-${code}`}
-                    type="number"
-                    min={1}
-                    step="any"
-                    inputMode="decimal"
-                    placeholder="Nhập định mức mục tiêu…"
-                    aria-invalid={!!errors[code]}
-                    aria-describedby={
-                      errors[code] ? `target-${code}-error` : numVal > 0 ? `target-${code}-hint` : undefined
-                    }
-                    value={values[code]}
-                    onChange={(e) => {
-                      setValues((v) => ({ ...v, [code]: e.target.value }));
-                      if (errors[code]) setErrors((prev) => ({ ...prev, [code]: undefined }));
-                    }}
-                  />
-                  {errors[code] ? (
-                    <p id={`target-${code}-error`} role="alert" className="text-danger text-sm">
-                      {errors[code]}
+                <p className="text-muted text-caption leading-relaxed">{meta.description}</p>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <span className="text-ink-2 text-caption block font-semibold">Định mức tháng</span>
+                <Input
+                  id={`target-${code}`}
+                  type="number"
+                  min={1}
+                  step="any"
+                  inputMode="decimal"
+                  placeholder="Nhập định mức mục tiêu…"
+                  aria-invalid={!!errors[code]}
+                  aria-describedby={
+                    errors[code] ? `target-${code}-error` : numVal > 0 ? `target-${code}-hint` : undefined
+                  }
+                  value={values[code]}
+                  onChange={(e) => {
+                    setValues((v) => ({ ...v, [code]: e.target.value }));
+                    if (errors[code]) setErrors((prev) => ({ ...prev, [code]: undefined }));
+                  }}
+                />
+                {errors[code] ? (
+                  <p id={`target-${code}-error`} role="alert" className="text-danger text-sm">
+                    {errors[code]}
+                  </p>
+                ) : (
+                  // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
+                  numVal > 0 && (
+                    <p id={`target-${code}-hint`} className="text-accent-strong text-caption font-medium">
+                      {`= ${meta.format === 'currency' ? formatShort(numVal) : formatNumber(numVal)}`}
                     </p>
-                  ) : (
-                    // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
-                    numVal > 0 && (
-                      <p id={`target-${code}-hint`} className="text-accent text-xs font-medium">
-                        {`= ${formatShort(numVal)}`}
-                      </p>
-                    )
-                  )}
-                </div>
+                  )
+                )}
               </div>
 
               {actual != null ? (
                 <div className="border-rule bg-paper-3/70 rounded-control min-w-0 space-y-2 border px-3.5 py-3 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted">
+                  <div className="flex flex-wrap items-end justify-between gap-2">
+                    <span className="text-muted text-caption">
                       Thực tế tháng:{' '}
-                      <strong className="text-ink font-medium">
+                      <strong className="font-display text-ink mt-1 block text-2xl leading-tight font-semibold [overflow-wrap:anywhere]">
                         {meta.format === 'currency' ? `${formatShort(actual)} ₫` : formatNumber(actual)}
                       </strong>
                     </span>
@@ -366,20 +372,16 @@ function TargetForm({
                   )}
                 </div>
               ) : (
-                <div className="border-rule/60 text-muted mt-4 flex items-center justify-between border-t pt-2.5 text-xs">
-                  <span>Chu kỳ đối chiếu: Hàng giờ</span>
-                  <span>
-                    {numVal > 0
-                      ? `Định mức: ${meta.format === 'currency' ? `${formatShort(numVal)} ₫` : formatNumber(numVal)}`
-                      : 'Để trống nếu không áp dụng'}
-                  </span>
+                <div className="text-muted text-caption self-center">
+                  {actualSummary ? 'Kỳ này chưa có số thực tế cho chỉ số này.' : 'Chưa hiển thị số thực tế'}
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      <div className="border-rule/70 flex items-center justify-end border-t pt-4">
+      <div className="border-rule bg-paper-2 rounded-panel flex flex-wrap items-center justify-between gap-3 border px-4 py-3 sm:px-5">
+        <p className="text-muted text-caption">Để trống chỉ số không cần đặt mục tiêu.</p>
         <Button type="submit" loading={saving}>
           Lưu
         </Button>
