@@ -60,7 +60,7 @@ async function waitForVisualSettling(page: Page) {
   });
 }
 
-async function installMockStack(page: Page, emptyDatasets = false) {
+async function installMockStack(page: Page, emptyDatasets = false, densePreview = false) {
   // Phục vụ trực tiếp bản build dist/ kèm đúng header CSP của nginx/vite preview qua CDP
   await page.route(`${APP_ORIGIN}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -418,39 +418,44 @@ async function installMockStack(page: Page, emptyDatasets = false) {
       });
     }
     if (path === '/datasets/d1/preview') {
-      return json({
-        versionId: 'v1',
-        rows: [
-          {
-            txnDate: '2026-09-28',
-            revenue: 48500000,
-            productCode: 'SP-101',
-            productName: 'Laptop Doanh nhân Pro 14',
-            category: 'Thiết bị số',
-            region: 'Miền Nam',
-            channel: 'Cửa hàng flagship',
-            customerSegment: 'Doanh nghiệp B2B',
-            quantity: 2,
-            cost: 36200000,
-            discount: 1500000,
-            extra: { 'Mã cửa hàng': 'HCM-01' },
-          },
-          {
-            txnDate: '2026-09-29',
-            revenue: 19200000,
-            productCode: 'SP-204',
-            productName: 'Màn hình Đồ họa 27 inch 4K',
-            category: 'Phụ kiện & Màn hình',
-            region: 'Miền Bắc',
-            channel: 'Thương mại điện tử',
-            customerSegment: 'Cá nhân VIP',
-            quantity: 3,
-            cost: 13500000,
-            discount: 600000,
-            extra: { 'Mã cửa hàng': 'HN-03' },
-          },
-        ],
-      });
+      const sample = [
+        {
+          txnDate: '2026-09-28',
+          revenue: 48500000,
+          productCode: 'SP-101',
+          productName: 'Laptop Doanh nhân Pro 14',
+          category: 'Thiết bị số',
+          region: 'Miền Nam',
+          channel: 'Cửa hàng flagship',
+          customerSegment: 'Doanh nghiệp B2B',
+          quantity: 2,
+          cost: 36200000,
+          discount: 1500000,
+          extra: { 'Mã cửa hàng': 'HCM-01' },
+        },
+        {
+          txnDate: '2026-09-29',
+          revenue: 19200000,
+          productCode: 'SP-204',
+          productName: 'Màn hình Đồ họa 27 inch 4K',
+          category: 'Phụ kiện & Màn hình',
+          region: 'Miền Bắc',
+          channel: 'Thương mại điện tử',
+          customerSegment: 'Cá nhân VIP',
+          quantity: 3,
+          cost: 13500000,
+          discount: 600000,
+          extra: { 'Mã cửa hàng': 'HN-03' },
+        },
+      ];
+      const rows = densePreview
+        ? Array.from({ length: 100 }, (_, index) => ({
+            ...sample[index % sample.length],
+            productName: `Dòng kiểm thử ${index + 1} · Sản phẩm có tên tiếng Việt dài`,
+            extra: { ...sample[index % sample.length].extra, 'Mã tham chiếu': 'PB'.repeat(60) },
+          }))
+        : sample;
+      return json({ versionId: 'v1', rows });
     }
     if (path === '/kpis/summary') {
       return json({
@@ -1034,5 +1039,79 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
     }
     expect(pageErrors).toEqual([]);
     expect(csp).toEqual([]);
+  });
+
+  test('bảng xem trước 100 dòng cuộn nội bộ, giữ ngày giao dịch và báo khi bộ lọc không khớp', async ({
+    page,
+  }) => {
+    mkdirSync(OUT_DIR, { recursive: true });
+    await installMockStack(page, false, true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${APP_ORIGIN}/datasets/d1`);
+    const preview = page.getByRole('region', { name: 'Bảng xem trước dữ liệu' });
+    await expect(preview.getByRole('row')).toHaveCount(101);
+    await preview.scrollIntoViewIfNeeded();
+    const dimensions = await preview.evaluate((element) => {
+      const box = element as unknown as {
+        clientHeight: number;
+        scrollHeight: number;
+        clientWidth: number;
+        scrollWidth: number;
+        scrollLeft: number;
+        scrollTop: number;
+      };
+      box.scrollLeft = 200;
+      box.scrollTop = 300;
+      return {
+        clientHeight: box.clientHeight,
+        scrollHeight: box.scrollHeight,
+        left: box.scrollLeft,
+        top: box.scrollTop,
+      };
+    });
+    expect(dimensions.clientHeight).toBeLessThan(480);
+    expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
+    expect(dimensions.left).toBeGreaterThan(0);
+    expect(dimensions.top).toBeGreaterThan(0);
+    await expect(preview.getByRole('columnheader', { name: 'Ngày', exact: true })).toHaveCSS(
+      'position',
+      'sticky',
+    );
+    await preview.screenshot({ path: `${OUT_DIR}/dataset-dense-mobile-390.png` });
+
+    const filter = page.getByRole('searchbox', { name: 'Lọc dòng xem trước' });
+    await filter.fill('Dòng kiểm thử 100');
+    await expect(preview.getByRole('row')).toHaveCount(2);
+    await filter.fill('Không khớp dữ liệu');
+    await expect(page.getByText('Không có dòng nào khớp với bộ lọc.')).toBeVisible();
+  });
+
+  test('đối chiếu KPI, chọn kỳ báo cáo và mở xác nhận thu hồi trong dark mode', async ({ page }) => {
+    mkdirSync(OUT_DIR, { recursive: true });
+    await installMockStack(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${APP_ORIGIN}/kpi-targets`);
+    await page.getByRole('button', { name: 'Đối chiếu thực tế tháng' }).click();
+    await expect(page.getByRole('progressbar', { name: 'Tiến độ Doanh thu' })).toBeVisible();
+    await page.getByLabel('Lợi nhuận gộp', { exact: true }).fill('100000000000');
+    await expect(page.getByText('Chưa đạt', { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      const browser = globalThis as unknown as {
+        document: { documentElement: { dataset: Record<string, string> } };
+      };
+      browser.document.documentElement.dataset.theme = 'dark';
+    });
+    await waitForVisualSettling(page);
+    await page.screenshot({ path: `${OUT_DIR}/kpi-comparison-dark.png`, fullPage: true });
+
+    await page.getByRole('link', { name: 'Báo cáo', exact: true }).click();
+    const from = page.getByLabel('Từ ngày', { exact: true });
+    await expect(page.getByRole('button', { name: 'Mở lịch từ ngày' })).toBeVisible();
+    await from.fill('2026-07-01');
+    await expect(from).toHaveValue('2026-07-01');
+    await page.getByRole('link', { name: 'Phiên đăng nhập', exact: true }).click();
+    await page.getByRole('button', { name: 'Thu hồi', exact: true }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Thu hồi phiên đăng nhập?' })).toBeVisible();
+    await page.screenshot({ path: `${OUT_DIR}/session-revoke-dark.png` });
   });
 });
