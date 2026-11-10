@@ -16,9 +16,11 @@ const PAGES = [
 test('các trang chính không có lỗi a11y nghiêm trọng (axe, WCAG 2 A/AA)', async ({ page }) => {
   const csp = collectCspViolations(page);
   await login(page);
+  const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   for (const path of PAGES) {
     await test.step(path, async () => {
-      await page.goto(path);
+      await nav.locator(`a[href="${path}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForLoadState('networkidle');
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();

@@ -9,8 +9,8 @@ import { collectCspViolations } from './login.ts';
 const APP_ORIGIN = 'http://localhost:5173';
 const AUTHORITY = 'https://localhost:5001';
 const API = 'https://localhost:5002/api/v1';
-const DIST_DIR = join(process.cwd(), 'dist');
-const OUT_DIR = 'test-results/visual';
+const DIST_DIR = join(process.cwd(), 'test-results', 'visual-build');
+const OUT_DIR = process.env.VISUAL_QA_OUTPUT ?? 'test-results/visual';
 const CSP_HEADER = contentSecurityPolicy([AUTHORITY, 'https://localhost:5002']);
 
 const MIME_TYPES: Record<string, string> = {
@@ -32,7 +32,7 @@ const VIEWPORTS = [
 
 const THEMES = ['light', 'dark'] as const;
 
-async function installMockStack(page: Page) {
+async function installMockStack(page: Page, emptyDatasets = false) {
   // Phục vụ trực tiếp bản build dist/ kèm đúng header CSP của nginx/vite preview qua CDP
   await page.route(`${APP_ORIGIN}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -97,11 +97,10 @@ async function installMockStack(page: Page) {
     if (url.pathname.endsWith('/connect/authorize')) {
       const state = url.searchParams.get('state') ?? '';
       return route.fulfill({
-        status: 302,
-        headers: {
-          ...corsHeaders,
-          Location: `${APP_ORIGIN}/callback?code=qa-code&state=${encodeURIComponent(state)}`,
-        },
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        // Tạo navigation riêng để Playwright phục vụ callback từ dist/ dù Vite dev đang chạy.
+        body: `<meta http-equiv="refresh" content="0;url=${APP_ORIGIN}/callback?code=qa-code&amp;state=${encodeURIComponent(state)}">`,
       });
     }
     if (url.pathname.endsWith('/connect/token')) {
@@ -199,6 +198,7 @@ async function installMockStack(page: Page) {
       });
     }
     if (path === '/datasets') {
+      if (emptyDatasets) return json({ page: 1, pageSize: 20, totalCount: 0, items: [] });
       return json({
         page: 1,
         pageSize: 20,
@@ -764,16 +764,19 @@ const QA_ROUTES = [
 
 test.describe('Visual QA & Cross-Viewport Accessibility', () => {
   test.skip(!process.env.VISUAL_QA, 'Chỉ chạy khi bật VISUAL_QA=1');
+  test.use({ reducedMotion: 'reduce' });
 
   test.beforeAll(async () => {
-    await build({ mode: 'development', logLevel: 'error' });
+    await build({ mode: 'development', logLevel: 'error', build: { outDir: DIST_DIR } });
   });
 
-  test('duyệt toàn bộ 12 màn hình ở 3 viewport × 2 theme, không tràn ngang, 0 lỗi axe serious/critical, 0 lỗi CSP', async ({
+  test('duyệt các trang chính ở 3 viewport × 2 theme, không tràn ngang, 0 lỗi axe serious/critical, 0 lỗi CSP', async ({
     page,
   }) => {
     mkdirSync(OUT_DIR, { recursive: true });
     const csp = collectCspViolations(page);
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
     await installMockStack(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -930,8 +933,8 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
         });
       }
 
-      // Render bản thiết kế độc lập của trang Đăng nhập & Tạo tài khoản Identity (Cobalt v3)
-      const previewHtml = readFileSync(join(process.cwd(), 'docs/identity-cobalt-v3-preview.html'));
+      // Bản mẫu độc lập, trình duyệt không gửi thông tin đăng nhập.
+      const previewHtml = readFileSync(join(process.cwd(), 'docs/identity-redesign-preview.html'));
       await page.route(`${APP_ORIGIN}/__identity-preview`, (route) =>
         route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: previewHtml }),
       );
@@ -943,14 +946,64 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
           };
           g.document.documentElement.dataset.theme = t;
         }, theme);
-        await page.screenshot({
-          path: `${OUT_DIR}/identity-cobalt-v3-preview-${theme}.png`,
-          fullPage: true,
-        });
+        for (const fragment of ['login', 'invalid', 'invite']) {
+          await page.goto(`${APP_ORIGIN}/__identity-preview#${fragment}`);
+          await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+          for (const vp of VIEWPORTS) {
+            await page.setViewportSize({ width: vp.width, height: vp.height });
+            await page.screenshot({
+              path: `${OUT_DIR}/identity-preview-${fragment}-${vp.name}-${theme}.png`,
+              fullPage: true,
+            });
+          }
+        }
       }
     });
 
     expect(allSerious).toEqual([]);
+    expect(csp).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('tài khoản chưa có dữ liệu có đường dẫn nhập rõ ràng ở mọi viewport và theme', async ({ page }) => {
+    mkdirSync(OUT_DIR, { recursive: true });
+    await installMockStack(page, true);
+    const csp = collectCspViolations(page);
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.goto(`${APP_ORIGIN}/dashboard`);
+    await expect(page.getByText('Chưa có dữ liệu để phân tích')).toBeVisible();
+
+    for (const [href, title, action, slug] of [
+      ['/dashboard', 'Tổng quan', 'Tải dữ liệu lên', 'dashboard-empty'],
+      ['/datasets', 'Dữ liệu', 'Tạo dataset', 'datasets-empty'],
+    ] as const) {
+      if (!page.url().endsWith(href)) await page.getByRole('link', { name: 'Tải dữ liệu lên' }).click();
+      await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole(slug === 'dashboard-empty' ? 'link' : 'button', { name: action }).first(),
+      ).toBeVisible();
+      for (const theme of THEMES) {
+        await page.evaluate((value) => {
+          const browser = globalThis as unknown as {
+            document: { documentElement: { dataset: Record<string, string> } };
+          };
+          browser.document.documentElement.dataset.theme = value;
+        }, theme);
+        for (const vp of VIEWPORTS) {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          const documentWidth = await page.evaluate(() => {
+            const browser = globalThis as unknown as {
+              document: { documentElement: { scrollWidth: number } };
+            };
+            return browser.document.documentElement.scrollWidth;
+          });
+          expect(documentWidth).toBeLessThanOrEqual(vp.width);
+          await page.screenshot({ path: `${OUT_DIR}/${slug}-${vp.name}-${theme}.png`, fullPage: true });
+        }
+      }
+    }
+    expect(pageErrors).toEqual([]);
     expect(csp).toEqual([]);
   });
 });
