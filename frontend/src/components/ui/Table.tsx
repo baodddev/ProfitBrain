@@ -8,7 +8,6 @@ interface TableProps extends ComponentProps<'table'> {
   maxHeightClassName?: string;
 }
 
-/** Bảng dữ liệu chuẩn Cobalt v3: khung ngoài có viền mảnh, hàng tiêu đề có nền phân biệt và hỗ trợ sticky header. */
 export const Table = ({
   className,
   stickyHeader = false,
@@ -18,7 +17,7 @@ export const Table = ({
   <div
     tabIndex={0}
     className={cn(
-      'rounded-panel border-rule/80 bg-paper-2 shadow-lift focus-visible:outline-focus overflow-x-auto border focus-visible:outline-2',
+      'rounded-panel border-rule bg-paper-2 focus-visible:outline-focus overflow-x-auto border focus-visible:outline-2',
       stickyHeader &&
         cn(
           '[&_thead_th]:bg-paper-3 overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10',
@@ -29,7 +28,7 @@ export const Table = ({
     <table className={cn('min-w-full text-sm', className)} {...p} />
   </div>
 );
-export const THead = (p: ComponentProps<'thead'>) => <thead className="bg-paper-3/50" {...p} />;
+export const THead = (p: ComponentProps<'thead'>) => <thead className="bg-paper-3/70" {...p} />;
 export const TBody = (p: ComponentProps<'tbody'>) => <tbody className="divide-rule divide-y" {...p} />;
 export const Tr = ({ className, ...p }: ComponentProps<'tr'>) => (
   <tr className={cn('hover:bg-paper-3/35 transition-colors duration-150', className)} {...p} />
@@ -38,7 +37,7 @@ export const Th = ({ className, ...p }: ComponentProps<'th'>) => (
   <th
     scope="col"
     className={cn(
-      'text-label text-muted border-rule-2 border-b px-4 py-3 text-left font-semibold whitespace-nowrap', // taste-skill-ignore: bảng thật
+      'text-muted border-rule border-b px-4 py-3 text-left text-xs font-semibold whitespace-nowrap',
       className,
     )}
     {...p}

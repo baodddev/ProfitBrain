@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Database } from 'lucide-react';
+import { ArrowUpRight, Database, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
@@ -30,7 +30,9 @@ export function DatasetsPage() {
   });
   const createButton = (
     <Can permission={Permissions.DatasetWrite}>
-      <Button onClick={() => setCreating(true)}>Tạo dataset</Button>
+      <Button onClick={() => setCreating(true)}>
+        <Plus aria-hidden className="size-4" /> Tạo dataset
+      </Button>
     </Can>
   );
 
@@ -51,77 +53,107 @@ export function DatasetsPage() {
             : undefined
         }
       />
-      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mb-5 flex flex-wrap items-center justify-between gap-3 border px-4 py-3">
-        <SearchInput value={search} onSearch={setSearch} label="Tìm dataset" placeholder="Tìm theo tên" />
-        <span className="text-muted text-xs">
-          Hỗ trợ định dạng CSV (UTF-8) và Excel (.xlsx) tối đa 50 MB mỗi lần nhập
-        </span>
-      </div>
-      {datasets.isPending ? (
-        <TableSkeleton rows={5} columns={5} label="Đang tải danh sách dataset…" />
-      ) : datasets.isError ? (
-        <ErrorBanner message={errorMessage(datasets.error)} onRetry={() => void datasets.refetch()} />
-      ) : datasets.data.items.length === 0 ? (
-        <EmptyState
-          icon={Database}
-          title={search ? 'Không tìm thấy dataset nào' : 'Chưa có dataset nào'}
-          description={search ? undefined : 'Tạo dataset rồi tải file CSV hoặc XLSX lên để bắt đầu.'}
-          action={search ? undefined : createButton}
-        />
-      ) : (
-        <div className="space-y-4">
-          <Table>
-            <THead>
-              <Tr>
-                <Th>Tên</Th>
-                <Th>Trạng thái</Th>
-                <Th className="text-right">Số dòng</Th>
-                <Th>Khoảng thời gian</Th>
-                <Th>Nhập gần nhất</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {datasets.data.items.map((d) => (
-                <Tr key={d.id}>
-                  <Td>
-                    <Link
-                      to={`/datasets/${d.id}`}
-                      className="text-ink hover:text-accent font-medium underline-offset-4 hover:underline"
-                    >
-                      {d.name}
-                    </Link>
-                    {d.description && <div className="text-muted text-label">{d.description}</div>}
-                  </Td>
-                  <Td>
-                    {d.currentVersionId ? (
-                      <Badge tone="success">Sẵn sàng</Badge>
-                    ) : (
-                      <Badge tone="neutral">Mới tạo</Badge>
-                    )}
-                  </Td>
-                  <Td className="text-right">{formatNumber(d.rowCount)}</Td>
-                  <Td className="whitespace-nowrap">
-                    {d.minDate ? `${formatDateOnly(d.minDate)} – ${formatDateOnly(d.maxDate)}` : '—'}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    {d.lastImportedAt ? (
-                      formatDateTime(d.lastImportedAt)
-                    ) : (
-                      <span className="text-muted">Chưa nhập</span>
-                    )}
-                  </Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-          <Pagination
-            page={page}
-            pageSize={DATASETS_PAGE_SIZE}
-            totalCount={datasets.data.totalCount}
-            onPageChange={setPage}
-          />
+      <section aria-labelledby="dataset-library" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="dataset-library" className="font-display text-ink text-xl font-semibold tracking-tight">
+              Bộ dữ liệu bán hàng
+            </h2>
+            <p className="text-muted mt-1 text-xs">
+              CSV (UTF-8) hoặc Excel (.xlsx), tối đa 50 MB mỗi lần nhập
+            </p>
+          </div>
+          <SearchInput value={search} onSearch={setSearch} label="Tìm dataset" placeholder="Tìm theo tên" />
         </div>
-      )}
+        {datasets.isPending ? (
+          <TableSkeleton rows={5} columns={5} label="Đang tải danh sách dataset…" />
+        ) : datasets.isError ? (
+          <ErrorBanner message={errorMessage(datasets.error)} onRetry={() => void datasets.refetch()} />
+        ) : datasets.data.items.length === 0 ? (
+          <EmptyState
+            icon={Database}
+            title={search ? 'Không tìm thấy dataset nào' : 'Chưa có dataset nào'}
+            description={search ? undefined : 'Tạo dataset rồi tải file CSV hoặc XLSX lên để bắt đầu.'}
+            action={search ? undefined : createButton}
+          />
+        ) : (
+          <div className="space-y-4">
+            <Table>
+              <THead>
+                <Tr>
+                  <Th>Tên</Th>
+                  <Th>Trạng thái</Th>
+                  <Th className="hidden text-right md:table-cell">Số dòng</Th>
+                  <Th className="hidden lg:table-cell">Khoảng thời gian</Th>
+                  <Th className="hidden lg:table-cell">Nhập gần nhất</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {datasets.data.items.map((d) => (
+                  <Tr key={d.id}>
+                    <Td>
+                      <Link
+                        to={`/datasets/${d.id}`}
+                        className="text-ink hover:text-accent focus-visible:outline-focus inline-flex max-w-full items-start gap-1.5 font-semibold underline-offset-4 hover:underline focus-visible:outline-2"
+                      >
+                        <span className="[overflow-wrap:anywhere]">{d.name}</span>
+                        <ArrowUpRight aria-hidden className="text-accent mt-0.5 size-3.5 shrink-0" />
+                      </Link>
+                      {d.description && <div className="text-muted text-label">{d.description}</div>}
+                      <dl className="text-muted mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs lg:hidden">
+                        {d.rowCount != null && (
+                          <div className="md:hidden">
+                            <dt className="sr-only">Số dòng</dt>
+                            <dd>{formatNumber(d.rowCount)} dòng</dd>
+                          </div>
+                        )}
+                        {d.minDate && (
+                          <div>
+                            <dt className="sr-only">Khoảng thời gian</dt>
+                            <dd>
+                              Từ {formatDateOnly(d.minDate)} đến {formatDateOnly(d.maxDate)}
+                            </dd>
+                          </div>
+                        )}
+                        {d.lastImportedAt && (
+                          <div>
+                            <dt className="sr-only">Nhập gần nhất</dt>
+                            <dd>Nhập {formatDateTime(d.lastImportedAt)}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </Td>
+                    <Td>
+                      {d.currentVersionId ? (
+                        <Badge tone="success">Sẵn sàng</Badge>
+                      ) : (
+                        <Badge tone="neutral">Mới tạo</Badge>
+                      )}
+                    </Td>
+                    <Td className="hidden text-right md:table-cell">{formatNumber(d.rowCount)}</Td>
+                    <Td className="hidden whitespace-nowrap lg:table-cell">
+                      {d.minDate ? `${formatDateOnly(d.minDate)} – ${formatDateOnly(d.maxDate)}` : '—'}
+                    </Td>
+                    <Td className="hidden whitespace-nowrap lg:table-cell">
+                      {d.lastImportedAt ? (
+                        formatDateTime(d.lastImportedAt)
+                      ) : (
+                        <span className="text-muted">Chưa nhập</span>
+                      )}
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+            <Pagination
+              page={page}
+              pageSize={DATASETS_PAGE_SIZE}
+              totalCount={datasets.data.totalCount}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
+      </section>
       <CreateDatasetDialog open={creating} onOpenChange={setCreating} />
     </>
   );

@@ -34,10 +34,10 @@ export function ReportsPage() {
     <>
       <PageHeader
         title="Báo cáo"
-        description="Báo cáo điều hành kinh doanh do AI Agent tổng hợp, phân tích xu hướng, cơ cấu và xuất bản sang PDF hoặc Excel."
+        description="Tổng hợp kết quả bán hàng theo kỳ và tải báo cáo PDF hoặc Excel."
       />
-      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-col justify-between overflow-hidden border">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.36fr)_minmax(0,1fr)]">
+        <aside className="rounded-panel border-rule bg-sidebar flex min-w-0 flex-col overflow-hidden border">
           <div>
             <Can permission={Permissions.ReportExport}>
               <NewReportForm />
@@ -88,10 +88,6 @@ export function ReportsPage() {
                 </nav>
               )}
             </div>
-          </div>
-          <div className="border-rule/60 bg-paper-3/35 text-muted border-t px-4 py-3 text-xs leading-relaxed">
-            Báo cáo hoàn tất có thể tải xuống dưới định dạng PDF trình bày điều hành hoặc bảng tính Excel đa
-            sheet.
           </div>
         </aside>
         {reportId ? (

@@ -38,13 +38,13 @@ export function Dialog({
             opener.current?.focus();
           }}
           className={cn(
-            'rounded-panel border-rule bg-paper-2 shadow-overlay data-[state=open]:animate-dialog-in motion-reduce:data-[state=open]:animate-fade-in fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col border focus:outline-none',
+            'rounded-panel border-rule bg-paper-2 shadow-overlay data-[state=open]:animate-dialog-in fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col border focus:outline-none motion-reduce:data-[state=open]:animate-none',
             size === 'lg' ? 'max-w-3xl' : 'max-w-md',
           )}
         >
           <div className="border-rule/70 flex items-start justify-between gap-4 border-b px-6 py-4">
             <div className="min-w-0">
-              <RadixDialog.Title className="font-display text-ink text-lg font-semibold tracking-tight">
+              <RadixDialog.Title className="font-display text-ink text-xl font-semibold tracking-tight">
                 {title}
               </RadixDialog.Title>
               {description && (

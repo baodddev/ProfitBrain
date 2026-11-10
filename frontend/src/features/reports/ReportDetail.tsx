@@ -39,17 +39,15 @@ export function ReportDetail({ id }: { id: string }) {
   const r = report.data;
   return (
     <div className="min-w-0 space-y-5">
-      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-wrap items-center justify-between gap-4 border px-6 py-5">
+      <div className="spotlight-surface rounded-panel flex flex-wrap items-end justify-between gap-4 px-5 py-6 sm:px-7">
         <div>
-          <p className="text-accent text-[11px] font-semibold tracking-wider uppercase">
-            Báo cáo phân tích điều hành
-          </p>
-          <h2 className="font-display text-ink mt-0.5 text-xl font-semibold tracking-tight">
+          <p className="text-spotlight-muted text-xs font-semibold">Báo cáo phân tích điều hành</p>
+          <h2 className="font-display mt-1 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
             {r.datasetName}
           </h2>
-          <p className="text-muted mt-1 text-sm">
-            Kỳ phân tích: <strong className="text-ink-2 font-medium">{formatDateOnly(r.from)}</strong> –{' '}
-            <strong className="text-ink-2 font-medium">{formatDateOnly(r.to)}</strong>
+          <p className="text-spotlight-muted mt-2 text-sm">
+            Kỳ phân tích: <strong className="font-semibold">{formatDateOnly(r.from)}</strong> –{' '}
+            <strong className="font-semibold">{formatDateOnly(r.to)}</strong>
             {r.region && ` · Khu vực: ${r.region}`}
           </p>
         </div>
@@ -90,7 +88,7 @@ export function ReportDetail({ id }: { id: string }) {
                 </span>
                 <span
                   title={formatNumber(r.result!.kpis[code] ?? 0)}
-                  className="text-ink font-display text-2xl font-semibold tracking-tight whitespace-nowrap"
+                  className="text-ink font-display text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl"
                 >
                   {KPI_CATALOG[code].format === 'currency'
                     ? formatShort(r.result!.kpis[code] ?? 0)

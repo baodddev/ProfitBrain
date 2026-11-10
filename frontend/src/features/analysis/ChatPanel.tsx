@@ -49,8 +49,8 @@ export function ChatPanel({ sessionId }: { sessionId: string }) {
   const isEmptySession = !messages.isPending && !messages.isError && list.length === 0 && !chat.live;
 
   return (
-    <section className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex min-h-[65vh] flex-col overflow-hidden border">
-      <header className="border-rule/70 bg-paper-3/35 flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+    <section className="rounded-panel border-rule bg-paper-2 flex min-h-[65vh] min-w-0 flex-col overflow-hidden border">
+      <header className="border-rule bg-paper-3/40 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
@@ -69,7 +69,11 @@ export function ChatPanel({ sessionId }: { sessionId: string }) {
         </span>
       </header>
 
-      <ol ref={listRef} className="flex-1 space-y-5 overflow-y-auto px-5 py-5" aria-live="polite">
+      <ol
+        ref={listRef}
+        className="flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6 lg:max-h-[65dvh]"
+        aria-live="polite"
+      >
         {messages.isPending && <Spinner />}
         {messages.isError && (
           <ErrorBanner message="Không tải được tin nhắn." onRetry={() => void messages.refetch()} />
@@ -138,7 +142,7 @@ export function ChatPanel({ sessionId }: { sessionId: string }) {
         )}
       </ol>
 
-      <form onSubmit={submit} className="border-rule/70 bg-paper-3/45 space-y-2.5 border-t px-5 py-4">
+      <form onSubmit={submit} className="border-rule bg-paper-3/40 space-y-2.5 border-t px-4 py-4 sm:px-6">
         {chat.error && (
           <p role="alert" className="text-danger text-sm">
             {chat.error}

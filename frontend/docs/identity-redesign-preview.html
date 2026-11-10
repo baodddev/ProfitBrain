@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ProfitBrain · Bản mẫu giao diện Identity</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f7f5f1;
+        --surface: #fffefb;
+        --text: #241b32;
+        --muted: #62586c;
+        --line: #c9bdce;
+        --accent: #6838a1;
+        --on-accent: #fffaff;
+        --error-text: #942c37;
+        --error-bg: #fce8ea;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+        --page: #19151f;
+        --surface: #231e2b;
+        --text: #f9f1fb;
+        --muted: #b7a9c1;
+        --line: #6d5d79;
+        --accent: #c8a0f6;
+        --on-accent: #241433;
+        --error-text: #ffb1ad;
+        --error-bg: #4f2631;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+      }
+      .preview {
+        max-width: 76rem;
+        margin: 0 auto;
+        padding: 2rem max(1rem, 3vw);
+      }
+      .preview-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.2rem;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+      .preview-nav a {
+        color: var(--accent);
+      }
+      .preview-nav span {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+      }
+      .identity {
+        min-height: min(700px, 83vh);
+        border: 1px solid var(--line);
+        border-radius: 1.5rem;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 0.95fr;
+        background: var(--surface);
+      }
+      .brand {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        color: #fff7ff;
+        background: radial-gradient(ellipse at 100% 0%, #573b70, transparent 74%), #302042;
+        padding: clamp(1.5rem, 4.2vw, 4rem);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2.5rem;
+      }
+      .brand strong {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 1.18rem;
+      }
+      .mark {
+        width: 2rem;
+        height: 2rem;
+        display: inline-flex;
+        align-items: end;
+        justify-content: center;
+        gap: 3px;
+        padding: 0.47rem;
+        border-radius: 0.55rem;
+        background: #ffffff24;
+      }
+      .mark i {
+        width: 3px;
+        border-radius: 3px;
+        background: #fff7ff;
+      }
+      .mark i:nth-child(1) {
+        height: 42%;
+      }
+      .mark i:nth-child(2) {
+        height: 65%;
+      }
+      .mark i:nth-child(3) {
+        height: 100%;
+      }
+      .brand p {
+        margin: 0;
+        font-size: clamp(1.95rem, 4.8vw, 4.3rem);
+        line-height: 1.08;
+        letter-spacing: -0.055em;
+        font-weight: 650;
+        max-width: 12ch;
+      }
+      .art {
+        height: 135px;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 4%;
+        align-items: end;
+        border-bottom: 1px solid #fff4;
+        background: repeating-linear-gradient(0deg, transparent 0 43px, #fff2 43px 44px);
+      }
+      .art i {
+        height: calc(var(--level) * 1%);
+        border-radius: 5px 5px 0 0;
+        background: linear-gradient(0deg, #d5a7f555, #e3bfffbb);
+      }
+      .panels {
+        align-self: center;
+        padding: clamp(1.5rem, 5vw, 5rem);
+        min-width: 0;
+      }
+      h1 {
+        margin: 0 0 0.45rem;
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 1.12;
+        letter-spacing: -0.05em;
+      }
+      .hint {
+        color: var(--muted);
+        margin: 0 0 1.35rem;
+      }
+      label {
+        display: block;
+        margin: 0.9rem 0 0.3rem;
+        font-weight: 600;
+      }
+      input {
+        font: inherit;
+      }
+      input:not([type='checkbox']) {
+        width: 100%;
+        height: 2.75rem;
+        padding: 0 0.75rem;
+        color: var(--text);
+        background: var(--page);
+        border: 1px solid var(--line);
+        border-radius: 0.6rem;
+      }
+      .remember {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        font-weight: 400;
+      }
+      button {
+        display: block;
+        width: 100%;
+        margin-top: 1.35rem;
+        padding: 0.75rem;
+        text-align: center;
+        background: var(--accent);
+        color: var(--on-accent);
+        border: 0;
+        border-radius: 0.6rem;
+        font: inherit;
+        font-weight: 650;
+      }
+      .error {
+        border-radius: 0.6rem;
+        padding: 0.7rem 0.9rem;
+        color: var(--error-text);
+        background: var(--error-bg);
+      }
+      #invalid,
+      #invite {
+        display: none;
+      }
+      .panels:has(:target) #login:not(:target) {
+        display: none;
+      }
+      #invalid:target,
+      #invite:target {
+        display: block;
+      }
+      @media (max-width: 699px) {
+        .preview {
+          padding-top: 1rem;
+        }
+        .identity {
+          grid-template-columns: 1fr;
+          min-height: auto;
+        }
+        .brand {
+          gap: 1.25rem;
+        }
+        .brand p {
+          max-width: 19ch;
+          font-size: 1.8rem;
+        }
+        .art {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="preview">
+      <nav class="preview-nav" aria-label="Trạng thái bản mẫu">
+        Bản mẫu giao diện · Không gửi thông tin đăng nhập
+        <span
+          ><a href="#login">Đăng nhập</a><a href="#invalid">Lỗi đăng nhập</a
+          ><a href="#invite">Lời mời</a></span
+        >
+      </nav>
+      <div class="identity">
+        <aside class="brand">
+          <strong
+            ><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> ProfitBrain</strong
+          >
+          <p>Hiểu kết quả bán hàng của bạn.</p>
+          <div class="art" aria-hidden="true">
+            <i style="--level: 24"></i><i style="--level: 33"></i><i style="--level: 29"></i
+            ><i style="--level: 51"></i> <i style="--level: 64"></i><i style="--level: 59"></i
+            ><i style="--level: 81"></i><i style="--level: 94"></i>
+          </div>
+        </aside>
+        <div class="panels">
+          <section id="login" aria-labelledby="login-title">
+            <h1 id="login-title">Đăng nhập</h1>
+            <p class="hint">Dùng tài khoản công ty để vào không gian làm việc.</p>
+            <label for="email">Email</label
+            ><input id="email" type="email" placeholder="ban@congty.vn" disabled />
+            <label for="password">Mật khẩu</label><input id="password" type="password" disabled />
+            <label class="remember"><input type="checkbox" disabled /> Ghi nhớ đăng nhập</label>
+            <button disabled>Đăng nhập</button>
+          </section>
+          <section id="invalid" aria-labelledby="invalid-title">
+            <h1 id="invalid-title">Đăng nhập</h1>
+            <p class="error">Email hoặc mật khẩu không đúng. Hãy kiểm tra và thử lại.</p>
+            <label for="invalid-email">Email</label
+            ><input id="invalid-email" type="email" value="ban@congty.vn" disabled />
+            <label for="invalid-password">Mật khẩu</label
+            ><input id="invalid-password" type="password" disabled />
+            <label class="remember"><input type="checkbox" disabled /> Ghi nhớ đăng nhập</label>
+            <button disabled>Đăng nhập</button>
+          </section>
+          <section id="invite" aria-labelledby="invite-title">
+            <h1 id="invite-title">Tạo tài khoản</h1>
+            <p class="hint">Hoàn tất đăng ký để tham gia công ty đã mời bạn.</p>
+            <label for="invite-email">Email</label
+            ><input id="invite-email" type="email" value="ban@congty.vn" disabled />
+            <label for="name">Họ tên</label><input id="name" disabled />
+            <label for="invite-password">Mật khẩu</label
+            ><input id="invite-password" type="password" disabled />
+            <label for="confirm">Nhập lại mật khẩu</label><input id="confirm" type="password" disabled />
+            <button disabled>Tạo tài khoản</button>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

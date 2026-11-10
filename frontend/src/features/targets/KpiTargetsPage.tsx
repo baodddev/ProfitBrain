@@ -78,7 +78,7 @@ export function KpiTargetsPage() {
     <>
       <PageHeader
         title="Mục tiêu KPI"
-        description="Đặt mục tiêu tháng; mỗi giờ hệ thống so với tiến độ và gửi thông báo khi KPI đang chậm. Để trống một ô để bỏ mục tiêu đó."
+        description="Đặt mục tiêu theo tháng và theo dõi kết quả thực tế của từng bộ dữ liệu."
         actions={
           usable.length > 0 ? (
             <Button
@@ -112,7 +112,7 @@ export function KpiTargetsPage() {
           }
         />
       ) : (
-        <Panel>
+        <Panel title="Kỳ theo dõi" description="Hệ thống thông báo khi kết quả chậm so với tiến độ tháng.">
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Dữ liệu" htmlFor="target-dataset">

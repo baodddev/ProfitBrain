@@ -15,6 +15,7 @@ import { Panel } from '@/components/ui/Panel';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { Can } from '@/features/me/Can';
+import { cn } from '@/lib/cn';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { datasetKeys, deleteDataset, getDataset, getPreview, listVersions } from './api';
 import { PreviewTable } from './PreviewTable';
@@ -84,7 +85,7 @@ export function DatasetDetailPage() {
   const mappedEntries = schema ? Object.entries(schema.columns).filter(([, col]) => col) : [];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-7">
       <div>
         <PageHeader
           title={dataset.data.name}
@@ -166,26 +167,6 @@ export function DatasetDetailPage() {
         </section>
       </Can>
 
-      {schema && mappedEntries.length > 0 && (
-        <Panel
-          title="Cấu hình ghép cột mặc định"
-          description={`Kiểu số & ngày: ${schema.culture} · Định dạng ngày: ${schema.dateFormat || 'Tự nhận'}. Các lần tải file sau có cùng tiêu đề sẽ tự động nhập theo cấu hình này.`}
-        >
-          <div className="flex flex-wrap gap-2">
-            {mappedEntries.map(([fieldKey, header]) => (
-              <Badge key={fieldKey} tone="neutral">
-                {fieldKey} ← {header}
-              </Badge>
-            ))}
-            {schema.extraColumns.map((extra) => (
-              <Badge key={`extra-${extra}`} tone="info">
-                + {extra}
-              </Badge>
-            ))}
-          </div>
-        </Panel>
-      )}
-
       <section>
         <SectionTitle>Xem trước 100 dòng đầu</SectionTitle>
         {preview.isPending ? (
@@ -199,10 +180,41 @@ export function DatasetDetailPage() {
         )}
       </section>
 
-      <section>
-        <SectionTitle>Lịch sử tải lên</SectionTitle>
-        <VersionHistory datasetId={id} />
-      </section>
+      <div
+        className={cn(
+          'grid items-start gap-5',
+          schema && mappedEntries.length > 0 && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+        )}
+      >
+        <section className="min-w-0">
+          <SectionTitle>Lịch sử tải lên</SectionTitle>
+          <VersionHistory datasetId={id} />
+        </section>
+        {schema && mappedEntries.length > 0 && (
+          <Panel
+            title="Cấu hình ghép cột mặc định"
+            description={`Kiểu số & ngày: ${schema.culture} · Định dạng ngày: ${schema.dateFormat || 'Tự nhận'}. File có cùng tiêu đề sẽ tự động dùng cấu hình này.`}
+          >
+            <ul className="divide-rule divide-y text-sm">
+              {mappedEntries.map(([fieldKey, header]) => (
+                <li key={fieldKey} className="grid grid-cols-2 gap-2 py-2.5 first:pt-0">
+                  <span className="text-muted [overflow-wrap:anywhere]">{fieldKey}</span>
+                  <span className="text-ink font-medium [overflow-wrap:anywhere]">{header}</span>
+                </li>
+              ))}
+            </ul>
+            {schema.extraColumns.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {schema.extraColumns.map((extra) => (
+                  <Badge key={extra} tone="info">
+                    + {extra}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </Panel>
+        )}
+      </div>
 
       <ConfirmDialog
         open={confirmDelete}

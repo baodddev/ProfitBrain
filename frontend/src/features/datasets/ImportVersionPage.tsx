@@ -49,7 +49,10 @@ function ImportStepper({ status }: { status: DatasetVersionStatus }) {
   const current = activeStepIndex(status);
   const isFailed = status === 'Failed';
   return (
-    <ol aria-label="Tiến trình nhập dữ liệu" className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <ol
+      aria-label="Tiến trình nhập dữ liệu"
+      className="border-rule bg-paper-2 rounded-panel mb-6 grid grid-cols-2 gap-px overflow-hidden border sm:grid-cols-4"
+    >
       {STEPS.map((s, idx) => {
         const done = idx < current;
         const active = idx === current;
@@ -58,14 +61,14 @@ function ImportStepper({ status }: { status: DatasetVersionStatus }) {
             key={s.key}
             aria-current={active ? 'step' : undefined}
             className={cn(
-              'rounded-panel shadow-lift flex items-center justify-between gap-2 border px-4 py-3 text-sm font-medium transition-colors duration-150',
+              'flex items-center justify-between gap-2 border-b-2 px-3 py-4 text-sm font-medium sm:px-4',
               done
-                ? 'border-accent/35 bg-accent-wash text-accent-strong'
+                ? 'border-accent/55 bg-accent-wash text-accent-strong'
                 : active && isFailed
-                  ? 'border-danger/35 bg-danger-wash text-danger'
+                  ? 'border-danger bg-danger-wash text-danger-strong'
                   : active
                     ? 'border-accent bg-paper-2 text-ink font-semibold'
-                    : 'border-rule/70 bg-paper-3/70 text-muted',
+                    : 'border-rule bg-paper-3/45 text-muted',
             )}
           >
             <span>{s.label}</span>

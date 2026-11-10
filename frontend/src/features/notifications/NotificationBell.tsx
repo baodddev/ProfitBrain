@@ -52,7 +52,7 @@ export function NotificationBell({ className }: { className?: string }) {
         {unread > 0 && (
           <span
             aria-hidden
-            className="bg-danger absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-medium text-white"
+            className="bg-danger text-accent-ink absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-medium"
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -62,7 +62,7 @@ export function NotificationBell({ className }: { className?: string }) {
         <div
           role="dialog"
           aria-label="Thông báo"
-          className="border-rule bg-paper-2 shadow-overlay rounded-panel absolute top-10 right-0 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden border md:right-auto md:left-0"
+          className="border-rule bg-paper-2 shadow-overlay rounded-panel absolute top-12 right-0 z-40 w-88 max-w-[calc(100vw-2rem)] overflow-hidden border"
         >
           <div className="border-rule/70 flex items-center justify-between border-b px-3.5 py-2.5">
             <p className="text-ink text-sm font-semibold">Thông báo</p>

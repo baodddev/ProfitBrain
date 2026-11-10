@@ -45,10 +45,10 @@ export function AnalysisPage() {
     <>
       <PageHeader
         title="Phân tích AI"
-        description="Hỏi đáp ngôn ngữ tự nhiên với AI Agent (Text-to-SQL & tự động dựng biểu đồ) trên bộ dữ liệu bán hàng của tổ chức."
+        description="Đặt câu hỏi về dữ liệu bán hàng và khám phá câu trả lời bằng bảng hoặc biểu đồ."
       />
-      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-col justify-between overflow-hidden border">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,0.32fr)_minmax(0,1fr)]">
+        <aside className="rounded-panel border-rule bg-sidebar flex min-w-0 flex-col overflow-hidden border">
           <div>
             <NewSessionForm />
             <div className="border-rule/70 border-t p-3">
@@ -107,19 +107,14 @@ export function AnalysisPage() {
               )}
             </div>
           </div>
-          <div className="border-rule/60 bg-paper-3/35 text-muted border-t px-4 py-3 text-xs leading-relaxed">
-            Mỗi phiên làm việc được gắn với phiên bản dữ liệu tại thời điểm hỏi và lưu trữ toàn bộ truy vấn
-            SQL cùng biểu đồ.
-          </div>
         </aside>
         {sessionId ? (
           <ChatPanel key={sessionId} sessionId={sessionId} />
         ) : (
           <EmptyState
             icon={MessageSquareText}
-            eyebrow="Trợ lý phân tích dữ liệu AI"
             title={sessions.data?.length ? 'Chọn một phiên phân tích' : 'Chưa có phiên phân tích'}
-            description="Chọn bộ dữ liệu ở cột trái rồi bấm “Tạo phiên” để đặt câu hỏi bằng tiếng Việt, tự động sinh truy vấn SQL an toàn và vẽ biểu đồ trực quan."
+            description="Chọn một bộ dữ liệu và bấm “Tạo phiên” để bắt đầu hỏi. Các phiên trước xuất hiện trong phần Lịch sử phiên."
           />
         )}
       </div>

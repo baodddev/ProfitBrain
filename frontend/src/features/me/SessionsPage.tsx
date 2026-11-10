@@ -29,22 +29,17 @@ export function SessionsPage() {
   });
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <PageHeader
         title="Phiên đăng nhập"
         stats={[
           { label: 'Phiên đang hoạt động', value: sessions.data ? formatNumber(sessions.data.length) : '—' },
-          { label: 'Phút hiệu lực token sau thu hồi', value: '≤ 15' },
         ]}
-        description="Mỗi lần đăng nhập (kể cả tải lại trang) tạo một phiên. Thu hồi phiên sẽ chặn làm mới token của phiên đó; token đang dùng còn hiệu lực tối đa 15 phút."
+        description="Xem và thu hồi quyền truy cập từ những phiên bạn đã đăng nhập."
       />
-      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mb-5 flex items-center justify-between gap-3 border px-4 py-3 text-xs">
-        <span className="text-ink-2">
-          Bảo mật OAuth 2.0 PKCE: Access token chỉ lưu trong bộ nhớ RAM của tab trình duyệt, không lưu trong
-          localStorage hay sessionStorage.
-        </span>
-        <Badge tone="info">PKCE In-Memory</Badge>
-      </div>
+      <p className="text-muted mb-4 max-w-prose text-sm">
+        Sau khi thu hồi, phiên đó sẽ hết quyền truy cập trong tối đa 15 phút.
+      </p>
       {sessions.isPending ? (
         <TableSkeleton rows={3} columns={3} label="Đang tải danh sách phiên đăng nhập…" />
       ) : sessions.isError ? (

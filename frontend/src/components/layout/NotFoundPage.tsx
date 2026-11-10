@@ -12,7 +12,7 @@ export function NotFoundPage() {
       action={
         <Link
           to="/"
-          className="bg-accent hover:bg-accent-strong focus-visible:outline-focus rounded-control inline-flex h-9 items-center px-3.5 text-sm font-medium text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="bg-accent text-accent-ink hover:bg-accent-strong focus-visible:outline-focus rounded-control inline-flex h-9 items-center px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           Về trang chủ
         </Link>

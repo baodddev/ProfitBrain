@@ -30,7 +30,7 @@ export function ProfilePage() {
     : [];
   const total = PERMISSION_GROUPS.reduce((n, g) => n + g.items.length, 0);
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-6xl">
       <PageHeader
         title="Hồ sơ"
         stats={
@@ -49,8 +49,11 @@ export function ProfilePage() {
 
 function ProfileContent({ me }: { me: Me }) {
   return (
-    <div className="space-y-6">
-      <IdentityCard me={me} />
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
+      <div className="min-w-0 space-y-5">
+        <IdentityCard me={me} />
+        <ProfileForm me={me} />
+      </div>
       <Panel
         title="Quyền truy cập"
         description="Tổng hợp từ các vai trò của bạn. Chỉ Admin của tổ chức thay đổi được."
@@ -73,7 +76,6 @@ function ProfileContent({ me }: { me: Me }) {
           ))}
         </div>
       </Panel>
-      <ProfileForm me={me} />
     </div>
   );
 }

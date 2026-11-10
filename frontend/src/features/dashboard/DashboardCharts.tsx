@@ -101,7 +101,7 @@ function ChartPanel({
               </div>
             )}
           </div>
-          <div className="min-h-64">{children}</div>
+          {children}
           <details className="border-rule/60 mt-3 border-t pt-2.5">
             <summary className="text-muted hover:text-ink cursor-pointer text-xs font-medium">
               Xem bảng số liệu
@@ -151,7 +151,7 @@ export function RevenueTrendChart({
   const title = `${CHART_METRICS[metric].label} theo ${granularity === 'day' ? 'ngày' : 'tháng'}`;
   return (
     <ChartPanel title={title} rows={rows} status={status} metric={metric} actions={actions}>
-      <div className="h-64">
+      <div className="h-52 sm:h-56">
         <ResponsiveContainer>
           <AreaChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
             <defs>

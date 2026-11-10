@@ -41,7 +41,8 @@ export function UsersPage() {
           users.data ? [{ label: 'Tổng thành viên', value: formatNumber(users.data.totalCount) }] : undefined
         }
       />
-      <div className="mb-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-ink text-xl font-semibold tracking-tight">Danh sách thành viên</h2>
         <SearchInput
           value={search}
           onSearch={setSearch}
@@ -74,7 +75,7 @@ export function UsersPage() {
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden
-                        className="rounded-tag bg-accent-wash text-accent-strong font-display grid size-8 shrink-0 place-items-center text-xs font-semibold"
+                        className="bg-accent-wash text-accent-strong font-display grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold"
                       >
                         {initialsOf(u.fullName || u.email)}
                       </span>

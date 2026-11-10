@@ -1,26 +1,28 @@
-/* Hệ Cobalt v2 · macrostructure: Workbench · design-system: design.md · designed-as-app
+/* Hệ thiết kế ProfitBrain · xem design.md.
  * Token hệ thiết kế ProfitBrain. Mọi màu, font, bo góc, bóng, easing trong app phải tham chiếu token ở đây
  * (qua utility Tailwind như `bg-paper`, `text-ink`, `rounded-control`), không viết giá trị thô.
  * `static`: Tailwind v4 bỏ biến không có utility nào dùng (vd. `--color-series-*` chỉ đọc qua var() trong
  * biểu đồ); thiếu nó thì biểu đồ vẽ màu đen.
  */
 @theme static {
-  /* Bề mặt tách nhau bằng bậc nền, không bằng viền: trang (paper) → panel (paper-2) → vùng chìm/hover (paper-3) */
-  --color-paper: oklch(96.4% 0.006 255);
-  --color-paper-2: oklch(99.7% 0.002 250);
-  --color-paper-3: oklch(93.6% 0.008 255);
-  --color-ink: oklch(24% 0.02 258);
-  --color-ink-2: oklch(34% 0.018 257);
-  --color-muted: oklch(50% 0.016 257);
-  --color-rule: oklch(91.5% 0.008 255);
-  --color-rule-2: oklch(84% 0.012 255);
+  --color-paper: #f7f5f1;
+  --color-paper-2: #fffefb;
+  --color-paper-3: #eee9f0;
+  --color-sidebar: #f0edf3;
+  --color-ink: #241b32;
+  --color-ink-2: #463951;
+  --color-muted: #62586c;
+  --color-rule: #e5dfe8;
+  --color-rule-2: #c9bdce;
 
-  /* Màu nhấn duy nhất — cobalt; dùng dưới 5% mỗi màn hình */
-  --color-accent: oklch(53.5% 0.2 257);
-  --color-accent-strong: oklch(46% 0.18 258);
-  --color-accent-wash: oklch(95.5% 0.025 256);
-  --color-accent-ink: oklch(99% 0.004 250);
-  --color-focus: oklch(53.5% 0.2 257);
+  --color-accent: #6838a1;
+  --color-accent-strong: #51257f;
+  --color-accent-wash: #eee4f8;
+  --color-accent-ink: #fffaff;
+  --color-focus: #7845b6;
+  --color-spotlight: #302042;
+  --color-spotlight-ink: #fff7ff;
+  --color-spotlight-muted: #e5d4f1;
 
   /* Màu trạng thái — chỉ cho thông báo, badge, hành động nguy hiểm */
   --color-danger: oklch(54% 0.19 27);
@@ -31,9 +33,9 @@
   --color-warning: oklch(52% 0.11 70);
   --color-warning-wash: oklch(96.8% 0.04 85);
 
-  /* Bảng màu `brand-*` cũ ánh xạ về cobalt để code cũ không lệch hệ */
+  /* Các tên brand cũ dùng chung màu nhấn. */
   --color-brand-50: var(--color-accent-wash);
-  --color-brand-100: oklch(91% 0.05 256);
+  --color-brand-100: #e3d1f1;
   --color-brand-500: var(--color-accent);
   --color-brand-600: var(--color-accent);
   --color-brand-700: var(--color-accent-strong);
@@ -44,8 +46,8 @@
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --text-title: clamp(2rem, 1.4rem + 1.8vw, 2.75rem);
-  --text-title--line-height: 1.05;
+  --text-title: clamp(2rem, 1.55rem + 1.35vw, 3rem);
+  --text-title--line-height: 1.14;
   --text-title--letter-spacing: -0.03em;
   --text-readout: 2rem;
   --text-readout--line-height: 1;
@@ -54,25 +56,24 @@
   --text-label: 0.8125rem;
   --text-label--line-height: 1.25rem;
 
-  /* Bo góc sắc sảo, chuẩn SaaS tài chính hiện đại (Cobalt v3) */
-  --radius-tag: 4px;
-  --radius-control: 6px;
-  --radius-panel: 8px;
+  --radius-tag: 6px;
+  --radius-control: 9px;
+  --radius-panel: 16px;
 
   /* Màu series biểu đồ — gán theo thứ tự cố định, không xoay vòng; đã chạy validator dataviz (CVD/độ sáng).
    * Slot 3–5 dưới 3:1 trên nền sáng nên mọi biểu đồ có nhãn/legend và bảng số liệu đi kèm. */
-  --color-series-1: #2a78d6;
-  --color-series-2: #eb6834;
-  --color-series-3: #1baf7a;
-  --color-series-4: #eda100;
-  --color-series-5: #e87ba4;
+  --color-series-1: #7845b6;
+  --color-series-2: #247a64;
+  --color-series-3: #b25835;
+  --color-series-4: #425dbc;
+  --color-series-5: #a24971;
   --color-series-other: oklch(70% 0.01 257);
 
   /* Lớp phủ sau dialog — luôn tối, ở cả hai giao diện */
   --color-scrim: oklch(24% 0.02 258 / 0.35);
 
   /* Chiều sâu đến từ viền; bóng chỉ cho lớp nổi (dialog, toast) */
-  --shadow-lift: 0 1px 2px oklch(24% 0.02 258 / 0.05);
+  --shadow-lift: 0 2px 4px -2px rgb(36 27 50 / 0.1);
   --shadow-overlay: 0 16px 40px -16px oklch(24% 0.02 258 / 0.28), 0 1px 2px oklch(24% 0.02 258 / 0.06);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -98,7 +99,7 @@
 /* Biến thể `dark:` bám theo data-theme (thay vì media query) — chỉ dùng khi token không đủ */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Chế độ tối — "graphite": cùng hệ Cobalt, nền than lạnh, cobalt sáng hơn để giữ tương phản.
+/* Chế độ tối dùng các bề mặt tím than và màu nhấn sáng hơn để giữ tương phản.
  * `data-theme` trên <html> do script trong index.html và src/lib/theme.ts đặt; chỉ ghi đè giá trị token,
  * utility giữ nguyên tên nên component không cần biến thể `dark:`.
  */
@@ -106,26 +107,26 @@
   :root {
     color-scheme: light;
   }
-  /* `.theme-graphite` dùng chung bộ token tối: vùng nào gắn class này (sidebar) luôn là dải than */
-  :root[data-theme='dark'],
-  .theme-graphite {
+  :root[data-theme='dark'] {
     color-scheme: dark;
 
-    --color-paper: oklch(14.5% 0.013 260);
-    --color-paper-2: oklch(19.5% 0.015 260);
-    --color-paper-3: oklch(25% 0.017 260);
-    --color-ink: oklch(95% 0.006 255);
-    --color-ink-2: oklch(84.5% 0.012 255);
-    --color-muted: oklch(68% 0.016 257);
-    --color-rule: oklch(28.5% 0.016 260);
-    --color-rule-2: oklch(38% 0.018 258);
+    --color-paper: #19151f;
+    --color-paper-2: #231e2b;
+    --color-paper-3: #302839;
+    --color-sidebar: #201927;
+    --color-ink: #f9f1fb;
+    --color-ink-2: #e5d7eb;
+    --color-muted: #b7a9c1;
+    --color-rule: #3e3349;
+    --color-rule-2: #6d5d79;
 
-    --color-accent: oklch(69% 0.16 256);
-    --color-accent-strong: oklch(77% 0.13 256);
-    --color-accent-wash: oklch(27% 0.055 257);
-    --color-accent-ink: oklch(17% 0.02 260);
-    --color-focus: oklch(72% 0.15 256);
-    --color-brand-100: oklch(32% 0.07 256);
+    --color-accent: #c8a0f6;
+    --color-accent-strong: #dfc3ff;
+    --color-accent-wash: #3b2950;
+    --color-accent-ink: #241433;
+    --color-focus: #d6adff;
+    --color-brand-100: #493360;
+    --color-spotlight: #342346;
 
     --color-danger: oklch(69% 0.16 25);
     --color-danger-strong: oklch(76% 0.13 25);
@@ -135,28 +136,15 @@
     --color-warning: oklch(80% 0.12 80);
     --color-warning-wash: oklch(27% 0.045 80);
 
-    --color-series-1: #3987e5;
-    --color-series-2: #d95926;
-    --color-series-3: #199e70;
-    --color-series-4: #c98500;
-    --color-series-5: #d55181;
+    --color-series-1: #c099ef;
+    --color-series-2: #5bc8a5;
+    --color-series-3: #ed956b;
+    --color-series-4: #94a7f8;
+    --color-series-5: #e696ba;
     --color-series-other: oklch(48% 0.012 257);
 
     --color-scrim: oklch(8% 0.01 260 / 0.6);
     --shadow-lift: 0 1px 2px oklch(5% 0.01 260 / 0.4);
     --shadow-overlay: 0 16px 40px -16px oklch(5% 0.01 260 / 0.7), 0 1px 2px oklch(5% 0.01 260 / 0.4);
-  }
-
-  /* Dải than trên giao diện sáng: bề mặt chính của sidebar */
-  .theme-graphite {
-    --color-paper-2: oklch(21% 0.016 260);
-    --color-paper-3: oklch(26.5% 0.018 260);
-    --color-rule: oklch(30% 0.018 260);
-  }
-  /* Trên giao diện tối, sidebar chìm sâu hơn vùng nội dung một bậc */
-  :root[data-theme='dark'] .theme-graphite {
-    --color-paper-2: oklch(12.5% 0.011 260);
-    --color-paper-3: oklch(21% 0.014 260);
-    --color-rule: oklch(24% 0.014 260);
   }
 }

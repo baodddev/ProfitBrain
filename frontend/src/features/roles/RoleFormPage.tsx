@@ -109,7 +109,7 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
       )}
       <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-6" noValidate>
         <fieldset disabled={readOnly} className="space-y-6">
-          <Panel>
+          <Panel title="Thông tin vai trò">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Tên vai trò" htmlFor="role-name" error={errors.name?.message} required>
                 <Input id="role-name" aria-invalid={!!errors.name} {...form.register('name')} />
@@ -133,9 +133,9 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
                         key={group.key}
                         className="rounded-panel border-rule/80 bg-paper/55 space-y-3 border p-4 sm:p-5"
                       >
-                        <div className="border-rule/60 mb-2 flex items-center justify-between gap-2 border-b pb-2.5">
-                          <legend className="text-ink font-semibold">{group.label}</legend>
-                          {!readOnly && (
+                        <legend className="text-ink px-2 text-sm font-semibold">{group.label}</legend>
+                        {!readOnly && (
+                          <div className="border-rule mb-3 flex justify-end border-b pb-2.5">
                             <button
                               type="button"
                               aria-label={`${allInGroup ? 'Bỏ chọn nhóm' : 'Chọn nhóm'} ${group.label}`}
@@ -150,8 +150,8 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
                             >
                               {allInGroup ? 'Bỏ chọn nhóm' : 'Chọn nhóm'}
                             </button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                         {group.items.map((p) => (
                           <Checkbox
                             key={p.code}
