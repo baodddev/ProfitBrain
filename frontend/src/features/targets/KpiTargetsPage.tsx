@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Field } from '@/components/ui/Field';
+import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Panel } from '@/components/ui/Panel';
@@ -79,19 +80,6 @@ export function KpiTargetsPage() {
       <PageHeader
         title="Mục tiêu KPI"
         description="Đặt mục tiêu theo tháng và theo dõi kết quả thực tế của từng bộ dữ liệu."
-        actions={
-          usable.length > 0 ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-pressed={compareActuals}
-              onClick={() => setCompareActuals((v) => !v)}
-            >
-              <BarChart3 aria-hidden className="size-4" />
-              {compareActuals ? 'Ẩn số thực tế' : 'Đối chiếu thực tế tháng'}
-            </Button>
-          ) : undefined
-        }
       />
       {datasets.isError ? (
         <ErrorBanner message={errorMessage(datasets.error)} onRetry={() => void datasets.refetch()} />
@@ -99,21 +87,33 @@ export function KpiTargetsPage() {
         <EmptyState
           icon={Target}
           title="Chưa có dữ liệu sẵn sàng"
-          description="Tải một file dữ liệu bán hàng lên và chờ nhập xong trước khi đặt mục tiêu KPI."
+          description="Nhập dữ liệu bán hàng trước khi đặt mục tiêu KPI."
           action={
             <Can permission={Permissions.DatasetRead}>
-              <Link
-                to="/datasets"
-                className="bg-accent text-accent-ink hover:bg-accent-strong rounded-control inline-flex h-10 items-center px-4 text-sm font-medium transition-colors duration-150"
-              >
+              <Link to="/datasets" className="text-accent font-semibold hover:underline">
                 Tải dữ liệu lên
               </Link>
             </Can>
           }
         />
       ) : (
-        <Panel title="Kỳ theo dõi" description="Hệ thống thông báo khi kết quả chậm so với tiến độ tháng.">
-          <div className="space-y-5">
+        <div className="space-y-5">
+          <Panel
+            title="Kỳ theo dõi"
+            description="Đối chiếu mục tiêu và số thực tế của cùng một tháng."
+            actions={
+              usable.length > 0 ? (
+                <Button
+                  variant={compareActuals ? 'secondary' : 'primary'}
+                  aria-pressed={compareActuals}
+                  onClick={() => setCompareActuals((v) => !v)}
+                >
+                  <BarChart3 aria-hidden className="size-4" />
+                  {compareActuals ? 'Ẩn số thực tế' : 'Đối chiếu thực tế tháng'}
+                </Button>
+              ) : undefined
+            }
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Dữ liệu" htmlFor="target-dataset">
                 <Select
@@ -131,7 +131,8 @@ export function KpiTargetsPage() {
                 </Select>
               </Field>
               <Field label="Tháng" htmlFor="target-month">
-                <Input
+                <DateField
+                  pickerLabel="Chọn tháng theo dõi"
                   id="target-month"
                   type="month"
                   value={monthInput}
@@ -140,22 +141,33 @@ export function KpiTargetsPage() {
                 />
               </Field>
             </div>
-            {targets.isError ? (
-              <ErrorBanner message={errorMessage(targets.error)} onRetry={() => void targets.refetch()} />
-            ) : targets.data ? (
-              // key: đổi dataset/tháng hoặc tải lại sau khi lưu thì nạp lại ô nhập từ server.
-              <TargetForm
-                key={`${datasetId}:${month}:${targets.dataUpdatedAt}`}
-                datasetId={datasetId}
-                month={month}
-                saved={targets.data}
-                actualSummary={compareActuals ? actualSummary.data : undefined}
-              />
-            ) : (
-              datasetId && month && <Spinner />
-            )}
-          </div>
-        </Panel>
+          </Panel>
+          {compareActuals && actualSummary.isError && (
+            <ErrorBanner
+              message={errorMessage(actualSummary.error)}
+              onRetry={() => void actualSummary.refetch()}
+            />
+          )}
+          {compareActuals && actualSummary.isFetching && (
+            <p role="status" className="text-muted text-sm">
+              Đang tải số thực tế tháng…
+            </p>
+          )}
+          {targets.isError ? (
+            <ErrorBanner message={errorMessage(targets.error)} onRetry={() => void targets.refetch()} />
+          ) : targets.data ? (
+            // key: đổi dataset/tháng hoặc tải lại sau khi lưu thì nạp lại ô nhập từ server.
+            <TargetForm
+              key={`${datasetId}:${month}:${targets.dataUpdatedAt}`}
+              datasetId={datasetId}
+              month={month}
+              saved={targets.data}
+              actualSummary={compareActuals ? actualSummary.data : undefined}
+            />
+          ) : (
+            datasetId && month && <Spinner />
+          )}
+        </div>
       )}
     </>
   );
@@ -204,23 +216,40 @@ function TargetForm({
     }
   };
 
+  const configured = TARGETABLE_KPIS.filter((code) => Number(values[code]) > 0);
+  const reached = configured.filter(
+    (code) => (actualSummary?.kpis.find((k) => k.code === code)?.value ?? -Infinity) >= Number(values[code]),
+  );
+
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
-      <div className="border-rule/70 bg-paper/60 rounded-panel flex flex-wrap items-center justify-between gap-3 border px-4 py-3 text-xs">
-        <div className="flex items-center gap-2.5">
-          <BellRing aria-hidden className="text-accent size-4 shrink-0" />
-          <span className="text-ink-2">
-            Hệ thống tự động kiểm tra định kỳ mỗi giờ và gửi cảnh báo tới chuông thông báo nếu tiến độ thực tế
-            luỹ kế thấp hơn định mức thời gian trong tháng.
-          </span>
+      <div className="spotlight-surface rounded-panel flex flex-wrap items-center justify-between gap-5 px-5 py-5 sm:px-7">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Tiến độ mục tiêu</h2>
+          <div className="text-spotlight-muted mt-2 flex items-center gap-2 text-xs">
+            <BellRing aria-hidden className="size-4 shrink-0" />
+            <span>Nhận cảnh báo khi kết quả chậm so với tiến độ tháng.</span>
+          </div>
         </div>
-        <Badge tone="info">
-          Đã đặt {TARGETABLE_KPIS.filter((c) => Number(values[c]) > 0).length}/{TARGETABLE_KPIS.length} chỉ
-          tiêu
-        </Badge>
+        <div className="flex flex-wrap gap-5 text-sm">
+          <span>
+            <strong className="font-display mr-1 text-2xl">
+              {configured.length}/{TARGETABLE_KPIS.length}
+            </strong>{' '}
+            mục tiêu đã nhập
+          </span>
+          {actualSummary && (
+            <span>
+              <strong className="font-display mr-1 text-2xl">
+                {reached.length}/{configured.length}
+              </strong>{' '}
+              đạt mục tiêu
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="rounded-panel border-rule bg-paper-2 divide-rule divide-y overflow-hidden border">
         {TARGETABLE_KPIS.map((code) => {
           const meta = KPI_CATALOG[code];
           const Icon = TARGET_ICON[code];
@@ -231,8 +260,8 @@ function TargetForm({
             <div
               key={code}
               className={cn(
-                'rounded-panel flex flex-col justify-between border p-4 sm:p-5',
-                numVal > 0 ? 'border-accent/35 bg-accent-wash/15' : 'border-rule/80 bg-paper/55',
+                'grid items-center gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]',
+                code === 'revenue' && 'bg-accent-wash/55',
               )}
             >
               <div>
@@ -254,8 +283,14 @@ function TargetForm({
                       <p className="text-muted text-xs">{TARGET_UNIT[code]}</p>
                     </div>
                   </div>
-                  <Badge tone={numVal > 0 ? 'success' : 'neutral'}>
-                    {numVal > 0 ? 'Đang giám sát' : 'Chưa đặt'}
+                  <Badge tone={pct != null ? (pct >= 100 ? 'success' : 'warning') : 'neutral'}>
+                    {pct != null
+                      ? pct >= 100
+                        ? 'Đạt mục tiêu'
+                        : 'Chưa đạt'
+                      : numVal > 0
+                        ? 'Đã nhập mục tiêu'
+                        : 'Chưa đặt'}
                   </Badge>
                 </div>
 
@@ -295,7 +330,7 @@ function TargetForm({
               </div>
 
               {actual != null ? (
-                <div className="border-rule/70 bg-paper-3/80 rounded-control mt-4 space-y-1.5 border px-3.5 py-2.5 text-xs">
+                <div className="border-rule bg-paper-3/70 rounded-control min-w-0 space-y-2 border px-3.5 py-3 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-muted">
                       Thực tế tháng:{' '}
@@ -315,7 +350,7 @@ function TargetForm({
                     <div
                       role="progressbar"
                       aria-label={`Tiến độ ${meta.label}`}
-                      aria-valuenow={Math.min(100, Math.round(pct))}
+                      aria-valuenow={Math.min(100, Math.max(0, Math.round(pct)))}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       className="bg-paper-2 h-1.5 overflow-hidden rounded-full"

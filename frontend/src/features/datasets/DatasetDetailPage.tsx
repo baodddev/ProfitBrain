@@ -158,13 +158,19 @@ export function DatasetDetailPage() {
       </div>
 
       <Can permission={Permissions.DatasetWrite}>
-        <section>
-          <SectionTitle>Tải dữ liệu lên</SectionTitle>
-          <UploadDropzone
-            datasetId={id}
-            onUploaded={(versionId) => void navigate(`/datasets/${id}/versions/${versionId}`)}
-          />
-        </section>
+        <details
+          id="dataset-upload"
+          open={!dataset.data.currentVersionId}
+          className="border-rule bg-paper-2 rounded-panel border px-4 py-3 sm:px-5"
+        >
+          <summary className="text-ink cursor-pointer py-1 text-sm font-semibold">Tải dữ liệu lên</summary>
+          <div className="mt-3">
+            <UploadDropzone
+              datasetId={id}
+              onUploaded={(versionId) => void navigate(`/datasets/${id}/versions/${versionId}`)}
+            />
+          </div>
+        </details>
       </Can>
 
       <section>

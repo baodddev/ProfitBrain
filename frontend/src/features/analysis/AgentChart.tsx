@@ -46,7 +46,11 @@ export function AgentChart({ spec }: { spec: AgentChartSpec }) {
           Xem bảng số liệu
         </summary>
         <div className="mt-2">
-          <Table>
+          <Table
+            stickyHeader
+            scrollLabel={spec.title || 'Bảng số liệu biểu đồ'}
+            maxHeightClassName="max-h-[min(20rem,50dvh)]"
+          >
             <THead>
               <Tr>
                 <Th>{spec.x}</Th>

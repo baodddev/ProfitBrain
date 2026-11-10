@@ -7,7 +7,7 @@ import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
-import { Input } from '@/components/ui/Input';
+import { DateField } from '@/components/ui/DateField';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -25,7 +25,7 @@ const STATUS: Record<ReportStatus, { label: string; tone: BadgeTone }> = {
   Failed: { label: 'Thất bại', tone: 'danger' },
 };
 
-/** `/reports/:reportId?` — form tạo + danh sách báo cáo bên trái, chi tiết báo cáo đang chọn bên phải. */
+/** `/reports/:reportId?` — tách vùng tạo, danh mục và nội dung đang đọc. */
 export function ReportsPage() {
   const { reportId } = useParams();
   const reports = useReports();
@@ -35,17 +35,24 @@ export function ReportsPage() {
       <PageHeader
         title="Báo cáo"
         description="Tổng hợp kết quả bán hàng theo kỳ và tải báo cáo PDF hoặc Excel."
+        actions={
+          reportId && (
+            <a href="#report-output" className="text-accent text-sm font-semibold hover:underline">
+              Đến kết quả báo cáo
+            </a>
+          )
+        }
       />
+      <Can permission={Permissions.ReportExport}>
+        <NewReportForm />
+      </Can>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.36fr)_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule bg-sidebar flex min-w-0 flex-col overflow-hidden border">
+        <aside className="rounded-panel border-rule bg-paper-3/65 flex min-w-0 flex-col overflow-hidden border">
           <div>
-            <Can permission={Permissions.ReportExport}>
-              <NewReportForm />
-            </Can>
-            <div className="border-rule/70 border-t p-3">
-              <p className="text-muted mb-2 px-2 text-[11px] font-semibold tracking-wider uppercase">
+            <div className="p-3">
+              <h2 className="text-ink mb-2 px-2 text-sm font-semibold">
                 Danh mục báo cáo {reports.data ? `(${reports.data.length})` : ''}
-              </p>
+              </h2>
               {reports.isPending ? (
                 <div role="status" aria-label="Đang tải danh sách báo cáo…" className="space-y-2">
                   <Skeleton className="h-14 w-full" />
@@ -58,7 +65,7 @@ export function ReportsPage() {
                 />
               ) : (
                 <nav aria-label="Danh sách báo cáo">
-                  <ul className="space-y-1">
+                  <ul className="max-h-[26rem] space-y-1 overflow-y-auto">
                     {reports.data.map((r) => (
                       <li key={r.id}>
                         <NavLink
@@ -91,13 +98,18 @@ export function ReportsPage() {
           </div>
         </aside>
         {reportId ? (
-          <ReportDetail key={reportId} id={reportId} />
+          <div id="report-output" className="min-w-0 scroll-mt-20" tabIndex={-1}>
+            <ReportDetail key={reportId} id={reportId} />
+          </div>
         ) : (
           <EmptyState
             icon={FileText}
-            eyebrow="Trung tâm báo cáo điều hành"
             title={reports.data?.length ? 'Chọn một báo cáo' : 'Chưa có báo cáo'}
-            description="Chọn dữ liệu và kỳ ở cột bên trái rồi bấm “Tạo báo cáo” để AI tổng hợp 7 chỉ số KPI, biểu đồ phân rã và bản nhận định chiến lược."
+            description={
+              reports.data?.length
+                ? 'Chọn một báo cáo trong danh mục để xem kết quả.'
+                : 'Kết quả sẽ xuất hiện tại đây sau khi báo cáo được tạo.'
+            }
           />
         )}
       </div>
@@ -140,9 +152,12 @@ function NewReportForm() {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 p-4">
+    <form
+      onSubmit={submit}
+      className="rounded-panel border-rule bg-paper-2 mb-5 space-y-3 border px-4 py-4 sm:px-5"
+    >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-ink text-sm font-semibold">Tạo báo cáo mới</p>
+        <h2 className="font-display text-ink text-lg font-semibold">Tạo báo cáo mới</h2>
         {selectedDataset?.minDate && selectedDataset?.maxDate && (
           <button
             type="button"
@@ -157,64 +172,74 @@ function NewReportForm() {
           </button>
         )}
       </div>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">Dữ liệu</span>
-        <Select value={datasetId} onChange={(e) => setPicked(e.target.value)} disabled={!usable.length}>
-          {usable.length === 0 && <option value="">Chưa có dữ liệu sẵn sàng</option>}
-          {usable.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid items-end gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1.5fr)_minmax(0,0.75fr)_auto]">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Từ ngày</span>
-          <Input
-            type="date"
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setRangeError(null);
-            }}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Đến ngày</span>
-          <Input
-            type="date"
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setRangeError(null);
-            }}
-            required
-          />
-        </label>
-      </div>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">Khu vực</span>
-        <Select value={effectiveRegion} onChange={(e) => setRegion(e.target.value)}>
-          <option value="">Tất cả</option>
-          {(regions.data ?? [])
-            .filter((r) => r.key)
-            .map((r) => (
-              <option key={r.key} value={r.key!}>
-                {r.key}
+          <span className="text-muted">Dữ liệu</span>
+          <Select value={datasetId} onChange={(e) => setPicked(e.target.value)} disabled={!usable.length}>
+            {usable.length === 0 && <option value="">Chưa có dữ liệu sẵn sàng</option>}
+            {usable.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
-        </Select>
-      </label>
+          </Select>
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="flex min-w-0 flex-col gap-1 text-sm">
+            <label className="text-muted" htmlFor="reports-date-0">
+              Từ ngày
+            </label>
+            <DateField
+              id="reports-date-0"
+              pickerLabel={'Mở lịch từ ngày'}
+              type="date"
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setRangeError(null);
+              }}
+              required
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 text-sm">
+            <label className="text-muted" htmlFor="reports-date-1">
+              Đến ngày
+            </label>
+            <DateField
+              id="reports-date-1"
+              pickerLabel={'Mở lịch đến ngày'}
+              type="date"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setRangeError(null);
+              }}
+              required
+            />
+          </div>
+        </div>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">Khu vực</span>
+          <Select value={effectiveRegion} onChange={(e) => setRegion(e.target.value)}>
+            <option value="">Tất cả</option>
+            {(regions.data ?? [])
+              .filter((r) => r.key)
+              .map((r) => (
+                <option key={r.key} value={r.key!}>
+                  {r.key}
+                </option>
+              ))}
+          </Select>
+        </label>
+        <Button type="submit" loading={create.isPending} disabled={!datasetId}>
+          Tạo báo cáo
+        </Button>
+      </div>
       {(rangeError || create.isError) && (
         <p role="alert" className="text-danger text-sm">
           {rangeError ?? errorMessage(create.error)}
         </p>
       )}
-      <Button type="submit" className="w-full" loading={create.isPending} disabled={!datasetId}>
-        Tạo báo cáo
-      </Button>
     </form>
   );
 }

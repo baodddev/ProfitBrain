@@ -5,24 +5,24 @@
  * biểu đồ); thiếu nó thì biểu đồ vẽ màu đen.
  */
 @theme static {
-  --color-paper: #f7f5f1;
-  --color-paper-2: #fffefb;
-  --color-paper-3: #eee9f0;
-  --color-sidebar: #f0edf3;
-  --color-ink: #241b32;
-  --color-ink-2: #463951;
-  --color-muted: #62586c;
-  --color-rule: #e5dfe8;
-  --color-rule-2: #c9bdce;
+  --color-paper: #f1f5fa;
+  --color-paper-2: #ffffff;
+  --color-paper-3: #e8eff7;
+  --color-sidebar: #102238;
+  --color-ink: #14243a;
+  --color-ink-2: #35485f;
+  --color-muted: #4c6078;
+  --color-rule: #dce5ef;
+  --color-rule-2: #acbfd2;
 
-  --color-accent: #6838a1;
-  --color-accent-strong: #51257f;
-  --color-accent-wash: #eee4f8;
-  --color-accent-ink: #fffaff;
-  --color-focus: #7845b6;
-  --color-spotlight: #302042;
-  --color-spotlight-ink: #fff7ff;
-  --color-spotlight-muted: #e5d4f1;
+  --color-accent: #1558b6;
+  --color-accent-strong: #10458d;
+  --color-accent-wash: #dfeeff;
+  --color-accent-ink: #f8fbff;
+  --color-focus: #236acc;
+  --color-spotlight: #102f55;
+  --color-spotlight-ink: #f5faff;
+  --color-spotlight-muted: #cfe5ff;
 
   /* Màu trạng thái — chỉ cho thông báo, badge, hành động nguy hiểm */
   --color-danger: oklch(54% 0.19 27);
@@ -35,7 +35,7 @@
 
   /* Các tên brand cũ dùng chung màu nhấn. */
   --color-brand-50: var(--color-accent-wash);
-  --color-brand-100: #e3d1f1;
+  --color-brand-100: #cce2ff;
   --color-brand-500: var(--color-accent);
   --color-brand-600: var(--color-accent);
   --color-brand-700: var(--color-accent-strong);
@@ -62,10 +62,10 @@
 
   /* Màu series biểu đồ — gán theo thứ tự cố định, không xoay vòng; đã chạy validator dataviz (CVD/độ sáng).
    * Slot 3–5 dưới 3:1 trên nền sáng nên mọi biểu đồ có nhãn/legend và bảng số liệu đi kèm. */
-  --color-series-1: #7845b6;
+  --color-series-1: #236acc;
   --color-series-2: #247a64;
   --color-series-3: #b25835;
-  --color-series-4: #425dbc;
+  --color-series-4: #6657b3;
   --color-series-5: #a24971;
   --color-series-other: oklch(70% 0.01 257);
 
@@ -99,7 +99,7 @@
 /* Biến thể `dark:` bám theo data-theme (thay vì media query) — chỉ dùng khi token không đủ */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Chế độ tối dùng các bề mặt tím than và màu nhấn sáng hơn để giữ tương phản.
+/* Chế độ tối dùng các bề mặt xanh đen và màu nhấn sáng hơn để giữ tương phản.
  * `data-theme` trên <html> do script trong index.html và src/lib/theme.ts đặt; chỉ ghi đè giá trị token,
  * utility giữ nguyên tên nên component không cần biến thể `dark:`.
  */
@@ -110,23 +110,23 @@
   :root[data-theme='dark'] {
     color-scheme: dark;
 
-    --color-paper: #19151f;
-    --color-paper-2: #231e2b;
-    --color-paper-3: #302839;
-    --color-sidebar: #201927;
-    --color-ink: #f9f1fb;
-    --color-ink-2: #e5d7eb;
-    --color-muted: #b7a9c1;
-    --color-rule: #3e3349;
-    --color-rule-2: #6d5d79;
+    --color-paper: #1b1d21;
+    --color-paper-2: #24272d;
+    --color-paper-3: #2e3239;
+    --color-sidebar: #111318;
+    --color-ink: #f2f4f7;
+    --color-ink-2: #d9dde4;
+    --color-muted: #b3bbc7;
+    --color-rule: #3c414a;
+    --color-rule-2: #656e7c;
 
-    --color-accent: #c8a0f6;
-    --color-accent-strong: #dfc3ff;
-    --color-accent-wash: #3b2950;
-    --color-accent-ink: #241433;
-    --color-focus: #d6adff;
-    --color-brand-100: #493360;
-    --color-spotlight: #342346;
+    --color-accent: #83baff;
+    --color-accent-strong: #b8d9ff;
+    --color-accent-wash: #203d61;
+    --color-accent-ink: #0a1a2e;
+    --color-focus: #9cc9ff;
+    --color-brand-100: #264971;
+    --color-spotlight: #252d38;
 
     --color-danger: oklch(69% 0.16 25);
     --color-danger-strong: oklch(76% 0.13 25);
@@ -136,15 +136,39 @@
     --color-warning: oklch(80% 0.12 80);
     --color-warning-wash: oklch(27% 0.045 80);
 
-    --color-series-1: #c099ef;
+    --color-series-1: #79b5ff;
     --color-series-2: #5bc8a5;
     --color-series-3: #ed956b;
-    --color-series-4: #94a7f8;
+    --color-series-4: #a9a4ec;
     --color-series-5: #e696ba;
     --color-series-other: oklch(48% 0.012 257);
 
     --color-scrim: oklch(8% 0.01 260 / 0.6);
     --shadow-lift: 0 1px 2px oklch(5% 0.01 260 / 0.4);
     --shadow-overlay: 0 16px 40px -16px oklch(5% 0.01 260 / 0.7), 0 1px 2px oklch(5% 0.01 260 / 0.4);
+  }
+
+  .workspace-sidebar {
+    --color-paper-2: #172e49;
+    --color-paper-3: #223c57;
+    --color-ink: #f0f7ff;
+    --color-ink-2: #d4e3f3;
+    --color-muted: #a7bdd6;
+    --color-rule: #2e4661;
+    --color-rule-2: #4b6683;
+    --color-accent: #85bcff;
+    --color-accent-strong: #e1f0ff;
+    --color-accent-wash: #24496e;
+    --color-accent-ink: #102238;
+    --color-focus: #a6ceff;
+  }
+
+  :root[data-theme='dark'] .workspace-sidebar {
+    --color-paper-2: #1e2229;
+    --color-paper-3: #282e37;
+    --color-muted: #aab5c4;
+    --color-rule: #313741;
+    --color-rule-2: #535e6d;
+    --color-accent-wash: #263951;
   }
 }

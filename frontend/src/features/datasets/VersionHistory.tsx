@@ -37,7 +37,7 @@ export function VersionHistory({ datasetId }: { datasetId: string }) {
         <TBody>
           {versions.data.items.map((v) => (
             <Tr key={v.id}>
-              <Td>
+              <Td className="min-w-44">
                 <Link
                   to={`/datasets/${datasetId}/versions/${v.id}`}
                   className="text-ink hover:text-accent font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"

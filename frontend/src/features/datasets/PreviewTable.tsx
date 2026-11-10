@@ -65,38 +65,53 @@ export function PreviewTable({ rows }: { rows: FactRow[] }) {
           />
         )}
       </div>
-      <Table stickyHeader maxHeightClassName="max-h-[30rem]">
-        <THead>
-          <Tr>
-            {columns.map((c) => (
-              <Th key={c.key} className={c.numeric ? 'text-right' : undefined}>
-                {c.label}
-              </Th>
-            ))}
-            {extraKeys.map((k) => (
-              <Th key={`extra-${k}`}>{k}</Th>
-            ))}
-          </Tr>
-        </THead>
-        <TBody>
-          {visibleRows.map((r, i) => (
-            <Tr key={i}>
+      {visibleRows.length === 0 ? (
+        <p role="status" className="border-rule bg-paper-2 text-muted rounded-panel border p-4 text-sm">
+          Không có dòng nào khớp với bộ lọc.
+        </p>
+      ) : (
+        <Table
+          stickyHeader
+          stickyFirstColumn
+          scrollLabel="Bảng xem trước dữ liệu"
+          maxHeightClassName="max-h-[min(28rem,55dvh)]"
+        >
+          <THead>
+            <Tr>
               {columns.map((c) => (
-                <Td key={c.key} className={c.numeric ? 'text-right' : 'whitespace-nowrap'}>
-                  {c.key === 'txnDate'
-                    ? formatDateOnly(r.txnDate)
-                    : c.numeric
-                      ? formatNumber(r[c.key] as number | null)
-                      : ((r[c.key] as string | null) ?? '—')}
-                </Td>
+                <Th key={c.key} className={c.numeric ? 'text-right' : undefined}>
+                  {c.label}
+                </Th>
               ))}
               {extraKeys.map((k) => (
-                <Td key={`extra-${k}`}>{r.extra?.[k] ?? '—'}</Td>
+                <Th key={`extra-${k}`}>{k}</Th>
               ))}
             </Tr>
-          ))}
-        </TBody>
-      </Table>
+          </THead>
+          <TBody>
+            {visibleRows.map((r, i) => (
+              <Tr key={i}>
+                {columns.map((c) => (
+                  <Td key={c.key} className={c.numeric ? 'text-right' : 'whitespace-nowrap'}>
+                    {c.key === 'txnDate'
+                      ? formatDateOnly(r.txnDate)
+                      : c.numeric
+                        ? formatNumber(r[c.key] as number | null)
+                        : ((r[c.key] as string | null) ?? '—')}
+                  </Td>
+                ))}
+                {extraKeys.map((k) => (
+                  <Td key={`extra-${k}`}>
+                    <span className="line-clamp-2 w-40 [overflow-wrap:anywhere]" title={r.extra?.[k] ?? undefined}>
+                      {r.extra?.[k] ?? '—'}
+                    </span>
+                  </Td>
+                ))}
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      )}
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function RevenueSpotlight({ summary }: { summary: KpiSummary }) {
         </span>
       </div>
       <div>
-        <p className="font-display text-[clamp(2rem,14cqi,3.65rem)] leading-[1.04] font-semibold tracking-tight [overflow-wrap:anywhere]">
+        <p className="font-display text-[clamp(2rem,16cqi,4rem)] leading-[1.04] font-semibold tracking-tight [overflow-wrap:anywhere]">
           <MetricValue metric={revenue} />
         </p>
         <p className="text-spotlight-muted mt-2 text-sm">{KPI_CATALOG.revenue.description}</p>

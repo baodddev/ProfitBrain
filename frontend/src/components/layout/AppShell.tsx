@@ -18,7 +18,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     'flex min-h-10 items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus',
     isActive
-      ? 'bg-accent-wash text-accent-strong font-semibold [&_svg]:text-accent-strong'
+      ? 'bg-accent-wash text-accent-strong font-semibold shadow-[inset_3px_0_var(--color-accent)] [&_svg]:text-accent-strong'
       : 'text-ink-2 hover:bg-paper-3/70 hover:text-ink',
   );
 
@@ -115,7 +115,7 @@ export function AppShell() {
       <aside
         id="workspace-sidebar"
         className={cn(
-          'bg-sidebar border-rule text-ink-2 flex-col border-r md:sticky md:top-0 md:col-start-1 md:row-span-2 md:row-start-1 md:flex md:h-dvh md:shadow-none',
+          'workspace-sidebar bg-sidebar border-rule text-ink-2 flex-col border-r md:sticky md:top-0 md:col-start-1 md:row-span-2 md:row-start-1 md:flex md:h-dvh md:shadow-none',
           menuOpen
             ? 'shadow-overlay fixed top-16 bottom-0 left-0 z-40 flex w-[min(17rem,calc(100vw-3rem))] overflow-y-auto'
             : 'hidden',

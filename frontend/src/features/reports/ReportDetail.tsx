@@ -39,7 +39,7 @@ export function ReportDetail({ id }: { id: string }) {
   const r = report.data;
   return (
     <div className="min-w-0 space-y-5">
-      <div className="spotlight-surface rounded-panel flex flex-wrap items-end justify-between gap-4 px-5 py-6 sm:px-7">
+      <header className="spotlight-surface rounded-panel flex flex-wrap items-end justify-between gap-4 px-5 py-6 sm:px-7">
         <div>
           <p className="text-spotlight-muted text-xs font-semibold">Báo cáo phân tích điều hành</p>
           <h2 className="font-display mt-1 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]">
@@ -59,7 +59,7 @@ export function ReportDetail({ id }: { id: string }) {
             </div>
           </Can>
         )}
-      </div>
+      </header>
 
       {r.status === 'Pending' && (
         <div
@@ -73,33 +73,38 @@ export function ReportDetail({ id }: { id: string }) {
       {r.status === 'Failed' && <ErrorBanner message={r.error ?? 'Không tạo được báo cáo.'} />}
       {r.status === 'Completed' && r.result && (
         <>
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {(Object.keys(KPI_CATALOG) as KpiCode[]).map((code, idx) => (
-              <li
-                key={code}
-                className={
-                  idx === 0
-                    ? 'rounded-panel border-accent/35 bg-accent-wash/25 shadow-lift flex flex-col-reverse justify-between border px-4 py-4 sm:col-span-2 lg:col-span-1'
-                    : 'rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-col-reverse justify-between border px-4 py-4'
-                }
-              >
-                <span className="text-label text-muted mt-1.5 block font-medium">
-                  {KPI_CATALOG[code].label}
-                </span>
-                <span
-                  title={formatNumber(r.result!.kpis[code] ?? 0)}
-                  className="text-ink font-display text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl"
+          <section aria-labelledby="report-kpi-heading">
+            <h3 id="report-kpi-heading" className="font-display text-ink mb-3 text-lg font-semibold">
+              Chỉ số của kỳ báo cáo
+            </h3>
+            <ul className="rounded-panel border-rule bg-paper-2 grid grid-cols-2 overflow-hidden border sm:grid-cols-3">
+              {(Object.keys(KPI_CATALOG) as KpiCode[]).map((code, idx) => (
+                <li
+                  key={code}
+                  className={
+                    idx === 0
+                      ? 'border-rule bg-accent-wash/55 col-span-full flex flex-col-reverse border-b px-4 py-4'
+                      : 'border-rule flex min-w-0 flex-col-reverse border-r border-b px-4 py-4'
+                  }
                 >
-                  {KPI_CATALOG[code].format === 'currency'
-                    ? formatShort(r.result!.kpis[code] ?? 0)
-                    : formatNumber(r.result!.kpis[code] ?? 0)}
-                  {UNIT[KPI_CATALOG[code].format] && (
-                    <span className="text-muted ml-1 text-sm">{UNIT[KPI_CATALOG[code].format]}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  <span className="text-label text-muted mt-1.5 block font-medium">
+                    {KPI_CATALOG[code].label}
+                  </span>
+                  <span
+                    title={formatNumber(r.result!.kpis[code] ?? 0)}
+                    className="text-ink font-display text-xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl"
+                  >
+                    {KPI_CATALOG[code].format === 'currency'
+                      ? formatShort(r.result!.kpis[code] ?? 0)
+                      : formatNumber(r.result!.kpis[code] ?? 0)}
+                    {UNIT[KPI_CATALOG[code].format] && (
+                      <span className="text-muted ml-1 text-sm">{UNIT[KPI_CATALOG[code].format]}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
           {r.result.sections.map((s) => (
             <Panel key={s.title} title={s.title}>
               <AgentChart spec={{ ...s.chart, title: '', data: s.table }} />

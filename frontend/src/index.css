@@ -17,9 +17,16 @@
 }
 
 @layer components {
+  .date-field-input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .spotlight-surface {
+    background-image: radial-gradient(ellipse at 100% 0%, rgb(113 159 218 / 0.12), transparent 65%);
+  }
   .spotlight-surface {
     background:
-      radial-gradient(ellipse at 100% 0%, rgb(185 116 227 / 0.29), transparent 67%), var(--color-spotlight);
+      radial-gradient(ellipse at 100% 0%, rgb(74 150 230 / 0.24), transparent 67%), var(--color-spotlight);
     color: var(--color-spotlight-ink);
   }
 
@@ -37,9 +44,9 @@
     position: absolute;
     z-index: -1;
     inset: 35% -15% -45% 22%;
-    border: 1px solid rgb(235 206 255 / 0.27);
+    border: 1px solid rgb(183 219 255 / 0.27);
     border-radius: 25%;
-    background: repeating-linear-gradient(90deg, transparent 0 31px, rgb(235 206 255 / 0.22) 31px 32px);
+    background: repeating-linear-gradient(90deg, transparent 0 31px, rgb(183 219 255 / 0.22) 31px 32px);
     transform: rotate(-31deg);
   }
 

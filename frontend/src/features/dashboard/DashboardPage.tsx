@@ -5,7 +5,7 @@ import { ApiError } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
 import { Button } from '@/components/ui/Button';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
-import { Input } from '@/components/ui/Input';
+import { DateField } from '@/components/ui/DateField';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { KpiCardsSkeleton } from '@/components/ui/Skeleton';
@@ -38,8 +38,8 @@ function diffDays(from: string, to: string): number {
 
 const pillClass = (active: boolean) =>
   cn(
-    'rounded-control text-label inline-flex h-7 shrink-0 items-center px-2.5 font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
-    active ? 'bg-accent-wash text-accent-strong' : 'bg-paper-3 text-ink-2 hover:text-ink',
+    'rounded-control text-label focus-visible:outline-focus inline-flex h-8 items-center px-2 font-medium whitespace-nowrap focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50',
+    active ? 'bg-paper-2 text-accent-strong shadow-lift' : 'text-ink-2 hover:text-ink',
   );
 
 /** Dashboard cố định (spec D5): bộ lọc lưu trên URL `?dataset=&from=&to=&region=`. */
@@ -191,7 +191,7 @@ export function DashboardPage() {
         <div className="border-rule mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <Database aria-hidden className="text-accent size-3.5" />
-            <span className="text-ink font-medium">{dataset.name}</span>
+            <h2 className="text-ink text-sm font-semibold">Bộ lọc dữ liệu</h2>
             <span className="text-muted">
               · {(dataset.rowCount ?? 0).toLocaleString('vi-VN')} dòng · Phạm vi {formatDateOnly(minDate)} –{' '}
               {formatDateOnly(maxDate)}
@@ -206,8 +206,8 @@ export function DashboardPage() {
             </Link>
           </Can>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex w-full min-w-0 flex-col gap-1 text-sm sm:w-64">
+        <div className="grid grid-cols-2 items-end gap-3 xl:grid-cols-[minmax(11rem,1.55fr)_minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(8rem,1fr)]">
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm xl:col-span-1">
             <span className="text-muted">Dữ liệu</span>
             <Select value={filter.datasetId} onChange={(e) => update({ dataset: e.target.value })}>
               {usable.map((d) => (
@@ -217,27 +217,35 @@ export function DashboardPage() {
               ))}
             </Select>
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-muted">Từ ngày</span>
-            <Input
+          <div className="flex flex-col gap-1 text-sm">
+            <label className="text-muted" htmlFor="dashboard-date-0">
+              Từ ngày
+            </label>
+            <DateField
+              id="dashboard-date-0"
+              pickerLabel={'Mở lịch từ ngày'}
               type="date"
               value={filter.from}
               min={minDate}
               max={filter.to}
               onChange={(e) => e.target.value && update({ from: e.target.value })}
             />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-muted">Đến ngày</span>
-            <Input
+          </div>
+          <div className="flex flex-col gap-1 text-sm">
+            <label className="text-muted" htmlFor="dashboard-date-1">
+              Đến ngày
+            </label>
+            <DateField
+              id="dashboard-date-1"
+              pickerLabel={'Mở lịch đến ngày'}
               type="date"
               value={filter.to}
               min={filter.from}
               max={maxDate}
               onChange={(e) => e.target.value && update({ to: e.target.value })}
             />
-          </label>
-          <label className="flex min-w-36 flex-col gap-1 text-sm">
+          </div>
+          <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm sm:col-span-1">
             <span className="text-muted">Khu vực</span>
             <Select value={filter.region ?? ''} onChange={(e) => update({ region: e.target.value })}>
               <option value="">Tất cả</option>
@@ -250,7 +258,11 @@ export function DashboardPage() {
                 ))}
             </Select>
           </label>
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <div
+            role="group"
+            aria-label="Kỳ nhanh"
+            className="col-span-2 flex flex-wrap items-center gap-1.5 sm:col-span-1 sm:justify-end xl:col-span-4"
+          >
             {presets.map((p) => {
               const active = filter.from === p.from && filter.to === p.to;
               return (
@@ -282,7 +294,10 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <div className="mb-5 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
+      <section
+        aria-label="Kết quả kinh doanh của kỳ"
+        className="mb-5 grid min-w-0 gap-3 xl:grid-cols-[minmax(0,0.72fr)_minmax(0,1.78fr)]"
+      >
         {summary.isError ? (
           <ErrorBanner
             message="Không tải được KPI. Thử tải lại trang."
@@ -305,7 +320,11 @@ export function DashboardPage() {
             granularity={effectiveGranularity}
             actions={
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <div role="group" aria-label="Chỉ số biểu đồ" className="flex flex-wrap items-center gap-1">
+                <div
+                  role="group"
+                  aria-label="Chỉ số biểu đồ"
+                  className="bg-paper-3 rounded-control flex flex-wrap items-center gap-0.5 p-1"
+                >
                   {(Object.keys(CHART_METRICS) as ChartMetric[]).map((m) => (
                     <button
                       key={m}
@@ -318,7 +337,11 @@ export function DashboardPage() {
                     </button>
                   ))}
                 </div>
-                <div role="group" aria-label="Độ chi tiết thời gian" className="flex items-center gap-1">
+                <div
+                  role="group"
+                  aria-label="Độ chi tiết thời gian"
+                  className="bg-paper-3 rounded-control flex items-center gap-0.5 p-1"
+                >
                   <button
                     type="button"
                     aria-pressed={effectiveGranularity === 'month'}
@@ -342,7 +365,7 @@ export function DashboardPage() {
             }
           />
         </div>
-      </div>
+      </section>
       {summary.data && <KpiCards summary={summary.data} />}
       <section aria-labelledby="dashboard-breakdown" className="mt-8">
         <h2
@@ -358,7 +381,11 @@ export function DashboardPage() {
             status={categories.status}
             metric={metric}
             actions={
-              <div role="group" aria-label="Chiều phân rã" className="flex items-center gap-1">
+              <div
+                role="group"
+                aria-label="Chiều phân rã"
+                className="bg-paper-3 rounded-control flex flex-wrap items-center gap-0.5 p-1"
+              >
                 <button
                   type="button"
                   aria-pressed={breakdownDim === 'category'}

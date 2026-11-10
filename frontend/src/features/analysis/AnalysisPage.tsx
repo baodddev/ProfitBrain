@@ -48,7 +48,7 @@ export function AnalysisPage() {
         description="Đặt câu hỏi về dữ liệu bán hàng và khám phá câu trả lời bằng bảng hoặc biểu đồ."
       />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,0.32fr)_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule bg-sidebar flex min-w-0 flex-col overflow-hidden border">
+        <aside className="rounded-panel border-rule bg-paper-3/65 flex min-w-0 flex-col overflow-hidden border">
           <div>
             <NewSessionForm />
             <div className="border-rule/70 border-t p-3">

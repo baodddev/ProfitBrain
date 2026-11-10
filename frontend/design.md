@@ -1,10 +1,10 @@
 # Thiết kế giao diện ProfitBrain
 
-ProfitBrain dùng bố cục cân đối giữa không gian làm việc có mật độ dữ liệu cao và vùng đọc rộng. Giao diện sáng dùng giấy ngà, thanh bên tím xám và điểm nhấn tím mận. Giao diện tối chuyển sang tím than, giữ nguyên ý nghĩa màu và thứ tự đọc.
+ProfitBrain dùng nền xanh xám nhạt, bề mặt sáng và xanh biển cho thao tác chính. Thanh bên xanh navy ở chế độ sáng và than đậm ở chế độ tối tạo ranh giới với nội dung. Giao diện tối dùng các bậc than trung tính cho nền, panel và vùng hover. Xanh biển nhận diện thao tác chính và dữ liệu.
 
 ## Khung ứng dụng
 
-- Thanh bên chứa thông tin tổ chức, điều hướng theo quyền và mục tài khoản. Mục đang chọn có nền tím nhạt và chữ đậm. Trên điện thoại, nút menu mở thanh bên và Escape đưa focus về nút mở.
+- Thanh bên chứa thông tin tổ chức, điều hướng theo quyền và mục tài khoản. Mục đang chọn có vạch xanh, nền xanh sáng hơn và chữ đậm. Trên điện thoại, nút menu mở thanh bên và Escape đưa focus về nút mở.
 - Thanh trên hiển thị vị trí hiện tại, nút đổi giao diện và thông báo. Trên điện thoại, thanh trên giữ logo và các thao tác ngắn gọn.
 - Vùng nội dung dùng chiều rộng linh hoạt với giới hạn `90rem`. Trang đọc và form có thể thu hẹp chiều rộng theo nhiệm vụ. Tiêu đề trang đặt cùng nút hành động chính, với dải thống kê liền khối khi có số liệu.
 
@@ -18,8 +18,9 @@ ProfitBrain dùng bố cục cân đối giữa không gian làm việc có mậ
 ## Thành phần và khả năng truy cập
 
 - [Token giao diện](src/styles/tokens.css) là nguồn cho màu, kiểu chữ, bo góc và chuyển động. Inter dùng cho nội dung, Space Grotesk cho tiêu đề và số nổi bật. Hai font được đóng gói cùng ứng dụng. Dùng màu trạng thái kèm nhãn hoặc biểu tượng.
-- Bề mặt dùng viền nhẹ và khoảng cách để nhóm nội dung. Vùng doanh thu chính, tiêu đề báo cáo và trang hệ thống dùng bề mặt tím đậm. Lớp nổi như dialog và thông báo có bóng rõ hơn.
+- Bề mặt dùng viền nhẹ và khoảng cách để nhóm nội dung. Vùng doanh thu chính, tiêu đề báo cáo và trang hệ thống dùng bề mặt xanh navy. Lớp nổi như dialog và thông báo có bóng rõ hơn.
 - Dùng focus nhìn thấy được, nhãn thật cho input và nút có icon. Bảng dài giữ vùng cuộn có thể focus. Dialog trả focus về nút mở và tôn trọng lựa chọn giảm chuyển động.
+- Các trường ngày và tháng dùng chung nút lịch có nhãn riêng, giữ thao tác bàn phím và bộ chọn của trình duyệt. Dashboard bảo toàn giới hạn ngày theo bộ dữ liệu.
 
 ## Đăng nhập
 

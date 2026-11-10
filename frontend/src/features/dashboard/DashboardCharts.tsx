@@ -107,7 +107,11 @@ function ChartPanel({
               Xem bảng số liệu
             </summary>
             <div className="mt-2">
-              <Table>
+              <Table
+                stickyHeader
+                scrollLabel={`Bảng số liệu: ${title}`}
+                maxHeightClassName="max-h-[min(20rem,50dvh)]"
+              >
                 <THead>
                   <Tr>
                     <Th>Nhóm</Th>
@@ -305,7 +309,7 @@ export function ChannelPieChart({
   const title = `${CHART_METRICS[metric].label} theo kênh`;
   return (
     <ChartPanel title={title} rows={rows} status={status} metric={metric}>
-      <div className="grid min-h-64 grid-cols-1 items-center gap-4 py-1 sm:h-64 sm:grid-cols-[140px_minmax(0,1fr)]">
+      <div className="grid min-h-56 grid-cols-1 items-center gap-4 py-1 sm:grid-cols-[140px_minmax(0,1fr)]">
         <div className="h-40 w-full sm:h-52">
           <ResponsiveContainer>
             <PieChart>

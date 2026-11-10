@@ -6,16 +6,22 @@ interface TableProps extends ComponentProps<'table'> {
   stickyHeader?: boolean;
   /** Class giới hạn chiều cao khung cuộn khi `stickyHeader` bật (mặc định `max-h-[32rem]`). */
   maxHeightClassName?: string;
+  scrollLabel?: string;
+  stickyFirstColumn?: boolean;
 }
 
 export const Table = ({
   className,
   stickyHeader = false,
   maxHeightClassName = 'max-h-[32rem]',
+  scrollLabel,
+  stickyFirstColumn = false,
   ...p
 }: TableProps) => (
   <div
     tabIndex={0}
+    role={scrollLabel ? 'region' : undefined}
+    aria-label={scrollLabel}
     className={cn(
       'rounded-panel border-rule bg-paper-2 focus-visible:outline-focus overflow-x-auto border focus-visible:outline-2',
       stickyHeader &&
@@ -23,6 +29,8 @@ export const Table = ({
           '[&_thead_th]:bg-paper-3 overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10',
           maxHeightClassName,
         ),
+      stickyFirstColumn &&
+        '[&_tr>:first-child]:border-rule [&_thead_tr>:first-child]:bg-paper-3 [&_tbody_tr>:first-child]:bg-paper-2 [&_tbody_tr>:first-child]:z-1 [&_thead_tr>:first-child]:z-20 [&_tr>:first-child]:sticky [&_tr>:first-child]:start-0 [&_tr>:first-child]:border-e',
     )}
   >
     <table className={cn('min-w-full text-sm', className)} {...p} />

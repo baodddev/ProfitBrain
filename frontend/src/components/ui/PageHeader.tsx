@@ -21,7 +21,7 @@ export function PageHeader({
   stats?: PageStat[];
 }) {
   return (
-    <header className="border-rule mb-6 border-b pb-5 sm:mb-7 sm:pb-6">
+    <header className="border-rule mb-5 border-b pb-4 sm:mb-6 sm:pb-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-title text-ink font-semibold [overflow-wrap:anywhere]">{title}</h1>
