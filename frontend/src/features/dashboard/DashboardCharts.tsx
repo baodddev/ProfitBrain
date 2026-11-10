@@ -7,7 +7,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -102,7 +101,7 @@ function ChartPanel({
               </div>
             )}
           </div>
-          <div className="h-64">{children}</div>
+          <div className="min-h-64">{children}</div>
           <details className="border-rule/60 mt-3 border-t pt-2.5">
             <summary className="text-muted hover:text-ink cursor-pointer text-xs font-medium">
               Xem bảng số liệu
@@ -152,46 +151,48 @@ export function RevenueTrendChart({
   const title = `${CHART_METRICS[metric].label} theo ${granularity === 'day' ? 'ngày' : 'tháng'}`;
   return (
     <ChartPanel title={title} rows={rows} status={status} metric={metric} actions={actions}>
-      <ResponsiveContainer>
-        <AreaChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id="pbTrendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={SERIES[0]} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={SERIES[0]} stopOpacity={0.0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="var(--color-rule)" strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="key"
-            tick={axisTick}
-            tickLine={false}
-            minTickGap={12}
-            axisLine={{ stroke: 'var(--color-rule-2)' }}
-          />
-          <YAxis
-            tick={axisTick}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(v) => compact.format(v)}
-            width={56}
-          />
-          <Tooltip {...makeTooltipStyle(metric)} cursor={{ stroke: 'var(--color-rule-2)' }} />
-          <Area
-            type="monotone"
-            dataKey={metric}
-            stroke={SERIES[0]}
-            strokeWidth={2.25}
-            fill="url(#pbTrendFill)"
-            dot={
-              rows.length <= 36
-                ? { r: 3.5, strokeWidth: 2, stroke: 'var(--color-paper-2)', fill: SERIES[0] }
-                : false
-            }
-            activeDot={{ r: 5 }}
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <div className="h-64">
+        <ResponsiveContainer>
+          <AreaChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id="pbTrendFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={SERIES[0]} stopOpacity={0.25} />
+                <stop offset="95%" stopColor={SERIES[0]} stopOpacity={0.0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="var(--color-rule)" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="key"
+              tick={axisTick}
+              tickLine={false}
+              minTickGap={12}
+              axisLine={{ stroke: 'var(--color-rule-2)' }}
+            />
+            <YAxis
+              tick={axisTick}
+              tickLine={false}
+              axisLine={false}
+              tickFormatter={(v) => compact.format(v)}
+              width={56}
+            />
+            <Tooltip {...makeTooltipStyle(metric)} cursor={{ stroke: 'var(--color-rule-2)' }} />
+            <Area
+              type="monotone"
+              dataKey={metric}
+              stroke={SERIES[0]}
+              strokeWidth={2.25}
+              fill="url(#pbTrendFill)"
+              dot={
+                rows.length <= 36
+                  ? { r: 3.5, strokeWidth: 2, stroke: 'var(--color-paper-2)', fill: SERIES[0] }
+                  : false
+              }
+              activeDot={{ r: 5 }}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
     </ChartPanel>
   );
 }
@@ -214,67 +215,70 @@ export function RevenueBarChart({
   const data = rows.map((r) => ({ ...r, name: label(r) }));
   return (
     <ChartPanel title={title} rows={rows} status={status} metric={metric} actions={actions}>
-      <ResponsiveContainer>
-        <BarChart
-          data={data}
-          layout={horizontal ? 'vertical' : 'horizontal'}
-          margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
-          barCategoryGap={4}
-        >
-          <CartesianGrid
-            stroke="var(--color-rule)"
-            strokeDasharray="3 3"
-            horizontal={!horizontal}
-            vertical={horizontal}
-          />
-          {horizontal ? (
-            <>
-              <XAxis
-                type="number"
-                tick={axisTick}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => compact.format(v)}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                tick={axisTick}
-                tickLine={false}
-                axisLine={false}
-                width={168}
-                interval={0}
-                // Tên sản phẩm dài: cắt một dòng thay vì xuống dòng chồng lên thanh bên cạnh
-                tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)}
-              />
-            </>
-          ) : (
-            <>
-              <XAxis
-                dataKey="name"
-                tick={axisTick}
-                tickLine={false}
-                axisLine={{ stroke: 'var(--color-rule-2)' }}
-              />
-              <YAxis
-                tick={axisTick}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => compact.format(v)}
-                width={56}
-              />
-            </>
-          )}
-          <Tooltip {...makeTooltipStyle(metric)} cursor={{ fill: 'var(--color-paper-3)' }} />
-          <Bar
-            dataKey={metric}
-            fill={SERIES[0]}
-            radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
-            maxBarSize={36}
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+      <div className="h-64">
+        <ResponsiveContainer>
+          <BarChart
+            data={data}
+            layout={horizontal ? 'vertical' : 'horizontal'}
+            margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
+            barCategoryGap={4}
+          >
+            <CartesianGrid
+              stroke="var(--color-rule)"
+              strokeDasharray="3 3"
+              horizontal={!horizontal}
+              vertical={horizontal}
+            />
+            {horizontal ? (
+              <>
+                <XAxis
+                  type="number"
+                  tick={axisTick}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => compact.format(v)}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  tick={axisTick}
+                  tickLine={false}
+                  axisLine={false}
+                  width={168}
+                  interval={0}
+                  // Tên sản phẩm dài: cắt một dòng thay vì xuống dòng chồng lên thanh bên cạnh
+                  tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)}
+                />
+              </>
+            ) : (
+              <>
+                <XAxis
+                  dataKey="name"
+                  tick={axisTick}
+                  tickLine={false}
+                  interval={data.length <= 6 ? 0 : 'preserveEnd'}
+                  axisLine={{ stroke: 'var(--color-rule-2)' }}
+                />
+                <YAxis
+                  tick={axisTick}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => compact.format(v)}
+                  width={56}
+                />
+              </>
+            )}
+            <Tooltip {...makeTooltipStyle(metric)} cursor={{ fill: 'var(--color-paper-3)' }} />
+            <Bar
+              dataKey={metric}
+              fill={SERIES[0]}
+              radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+              maxBarSize={36}
+              isAnimationActive={false}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </ChartPanel>
   );
 }
@@ -301,36 +305,58 @@ export function ChannelPieChart({
   const title = `${CHART_METRICS[metric].label} theo kênh`;
   return (
     <ChartPanel title={title} rows={rows} status={status} metric={metric}>
-      <ResponsiveContainer>
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            innerRadius="55%"
-            outerRadius="85%"
-            stroke="var(--color-paper-2)"
-            strokeWidth={2}
-            isAnimationActive={false}
-          >
-            {data.map((d) => (
-              <Cell key={d.name} fill={d.fill} />
-            ))}
-          </Pie>
-          <Tooltip {...makeTooltipStyle(metric)} />
-          <Legend
-            verticalAlign="middle"
-            align="right"
-            layout="vertical"
-            iconType="circle"
-            formatter={(name: string) => (
-              <span className="text-ink-2 text-sm">
-                {name} · {formatNumber(share[name])}%
-              </span>
-            )}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+      <div className="grid min-h-64 grid-cols-1 items-center gap-4 py-1 sm:h-64 sm:grid-cols-[140px_minmax(0,1fr)]">
+        <div className="h-40 w-full sm:h-52">
+          <ResponsiveContainer>
+            <PieChart>
+              <Pie
+                data={data}
+                dataKey="value"
+                nameKey="name"
+                innerRadius="58%"
+                outerRadius="88%"
+                stroke="var(--color-paper-2)"
+                strokeWidth={2}
+                isAnimationActive={false}
+              >
+                {data.map((d) => (
+                  <Cell key={d.name} fill={d.fill} />
+                ))}
+              </Pie>
+              <Tooltip {...makeTooltipStyle(metric)} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <ul aria-label="Tỷ trọng theo kênh" className="space-y-3 pr-1">
+          {data.map((d) => {
+            const pct = share[d.name] ?? 0;
+            return (
+              <li key={d.name} className="space-y-1 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: d.fill }}
+                    />
+                    <span className="text-ink truncate font-medium">{d.name}</span>
+                  </span>
+                  <span className="text-ink-2 shrink-0 font-semibold tabular-nums">
+                    {formatSummaryMetric(d.value, metric)}{' '}
+                    <span className="text-muted font-normal">({formatNumber(pct)}%)</span>
+                  </span>
+                </div>
+                <div aria-hidden className="bg-paper-3 h-1.5 w-full overflow-hidden rounded-full">
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${Math.min(100, Math.max(2, pct))}%`, backgroundColor: d.fill }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </ChartPanel>
   );
 }

@@ -9,13 +9,13 @@ interface ErrorBannerProps {
   className?: string;
 }
 
-/** Khối thông báo lỗi chuẩn Cobalt v2 (nền danger-wash, không viền) kèm nút Thử lại. */
+/** Khối thông báo lỗi chuẩn Cobalt v3 (nền danger-wash, viền mảnh danger/30) kèm nút Thử lại. */
 export function ErrorBanner({ message, onRetry, retryLabel = 'Thử lại', className }: ErrorBannerProps) {
   return (
     <div
       role="alert"
       className={cn(
-        'rounded-panel bg-danger-wash text-danger flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm',
+        'rounded-panel border-danger/30 bg-danger-wash text-danger shadow-lift flex flex-wrap items-center justify-between gap-3 border px-5 py-4 text-sm',
         className,
       )}
     >

@@ -76,17 +76,27 @@ function AssignRolesForm({ user, roles, onDone }: { user: UserItem; roles: Role[
       }}
       className="space-y-4"
     >
-      <fieldset className="space-y-3">
+      <fieldset className="space-y-2.5">
         <legend className="sr-only">Vai trò</legend>
-        {roles.map((r) => (
-          <div key={r.id} className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <Checkbox label={r.name} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
-              {r.isSystem && <Badge>Hệ thống</Badge>}
+        {roles.map((r) => {
+          const isChecked = selected.has(r.id);
+          return (
+            <div
+              key={r.id}
+              className={
+                isChecked
+                  ? 'rounded-control border-accent/40 bg-accent-wash/25 space-y-1 border p-3'
+                  : 'rounded-control border-rule/80 bg-paper/55 space-y-1 border p-3'
+              }
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Checkbox label={r.name} checked={isChecked} onChange={() => toggle(r.id)} />
+                {r.isSystem && <Badge>Hệ thống</Badge>}
+              </div>
+              {r.description && <p className="text-muted text-label pl-6">{r.description}</p>}
             </div>
-            {r.description && <p className="text-muted text-label pl-6">{r.description}</p>}
-          </div>
-        ))}
+          );
+        })}
       </fieldset>
       {error && (
         <p role="alert" className="text-danger text-sm">

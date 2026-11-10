@@ -36,56 +36,62 @@ export function ReportsPage() {
         title="Báo cáo"
         description="Báo cáo điều hành kinh doanh do AI Agent tổng hợp, phân tích xu hướng, cơ cấu và xuất bản sang PDF hoặc Excel."
       />
-      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift overflow-hidden border">
-          <Can permission={Permissions.ReportExport}>
-            <NewReportForm />
-          </Can>
-          <div className="border-rule/70 border-t p-3">
-            <p className="text-muted mb-2 px-2 text-[11px] font-semibold tracking-wider uppercase">
-              Danh mục báo cáo {reports.data ? `(${reports.data.length})` : ''}
-            </p>
-            {reports.isPending ? (
-              <div role="status" aria-label="Đang tải danh sách báo cáo…" className="space-y-2">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
-            ) : reports.isError ? (
-              <ErrorBanner
-                message="Không tải được danh sách báo cáo."
-                onRetry={() => void reports.refetch()}
-              />
-            ) : (
-              <nav aria-label="Danh sách báo cáo">
-                <ul className="space-y-1">
-                  {reports.data.map((r) => (
-                    <li key={r.id}>
-                      <NavLink
-                        to={`/reports/${r.id}`}
-                        className={({ isActive }) =>
-                          cn(
-                            'rounded-control relative block px-3 py-2.5 text-sm transition-colors duration-150',
-                            isActive
-                              ? 'bg-paper-3 text-ink before:bg-accent before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full'
-                              : 'text-ink-2 hover:bg-paper-3/65',
-                          )
-                        }
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="truncate font-medium">{r.datasetName}</span>
-                          <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
-                        </span>
-                        <span className="text-muted text-label mt-0.5 block truncate">
-                          {formatDateOnly(r.from)} – {formatDateOnly(r.to)}
-                          {r.region ? ` · ${r.region}` : ''}
-                        </span>
-                        <span className="text-muted text-label block">{formatDateTime(r.createdAt)}</span>
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
+      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-col justify-between overflow-hidden border">
+          <div>
+            <Can permission={Permissions.ReportExport}>
+              <NewReportForm />
+            </Can>
+            <div className="border-rule/70 border-t p-3">
+              <p className="text-muted mb-2 px-2 text-[11px] font-semibold tracking-wider uppercase">
+                Danh mục báo cáo {reports.data ? `(${reports.data.length})` : ''}
+              </p>
+              {reports.isPending ? (
+                <div role="status" aria-label="Đang tải danh sách báo cáo…" className="space-y-2">
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </div>
+              ) : reports.isError ? (
+                <ErrorBanner
+                  message="Không tải được danh sách báo cáo."
+                  onRetry={() => void reports.refetch()}
+                />
+              ) : (
+                <nav aria-label="Danh sách báo cáo">
+                  <ul className="space-y-1">
+                    {reports.data.map((r) => (
+                      <li key={r.id}>
+                        <NavLink
+                          to={`/reports/${r.id}`}
+                          className={({ isActive }) =>
+                            cn(
+                              'rounded-control relative block px-3 py-2.5 text-sm transition-colors duration-150',
+                              isActive
+                                ? 'bg-paper-3 text-ink before:bg-accent before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full'
+                                : 'text-ink-2 hover:bg-paper-3/65',
+                            )
+                          }
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate font-medium">{r.datasetName}</span>
+                            <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
+                          </span>
+                          <span className="text-muted text-label mt-0.5 block truncate">
+                            {formatDateOnly(r.from)} – {formatDateOnly(r.to)}
+                            {r.region ? ` · ${r.region}` : ''}
+                          </span>
+                          <span className="text-muted text-label block">{formatDateTime(r.createdAt)}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+            </div>
+          </div>
+          <div className="border-rule/60 bg-paper-3/35 text-muted border-t px-4 py-3 text-xs leading-relaxed">
+            Báo cáo hoàn tất có thể tải xuống dưới định dạng PDF trình bày điều hành hoặc bảng tính Excel đa
+            sheet.
           </div>
         </aside>
         {reportId ? (

@@ -285,6 +285,110 @@ async function installMockStack(page: Page) {
         ],
       });
     }
+    if (path === '/datasets/fields') {
+      return json([
+        { key: 'txn_date', label: 'Ngày giao dịch', required: true },
+        { key: 'revenue', label: 'Doanh thu', required: true },
+        { key: 'cost', label: 'Giá vốn', required: false },
+        { key: 'quantity', label: 'Số lượng', required: false },
+        { key: 'category', label: 'Danh mục sản phẩm', required: false },
+        { key: 'region', label: 'Khu vực', required: false },
+        { key: 'channel', label: 'Kênh bán hàng', required: false },
+      ]);
+    }
+    if (path === '/datasets/d1/versions/v-map') {
+      return json({
+        id: 'v-map',
+        status: 'AwaitingMapping',
+        originalFileName: 'ban-le-thang-10-2026.csv',
+        fileSize: 4821500,
+        format: 'Csv',
+        rowCount: null,
+        isCurrent: false,
+        createdAt: '2026-10-17T08:00:00Z',
+        completedAt: null,
+        detectedColumns: {
+          headers: [
+            'Ngày HĐ',
+            'Thành tiền',
+            'Giá vốn',
+            'Số lượng',
+            'Nhóm hàng',
+            'Vùng miền',
+            'Kênh bán',
+            'Mã cửa hàng',
+          ],
+          sampleRows: [
+            [
+              '15/10/2026',
+              '48.500.000',
+              '36.200.000',
+              '2',
+              'Thiết bị số',
+              'Miền Nam',
+              'Cửa hàng flagship',
+              'HCM-01',
+            ],
+            [
+              '16/10/2026',
+              '19.200.000',
+              '13.500.000',
+              '3',
+              'Phụ kiện & Màn hình',
+              'Miền Bắc',
+              'Thương mại điện tử',
+              'HN-03',
+            ],
+          ],
+          suggestedMapping: {
+            culture: 'vi-VN',
+            dateFormat: 'dd/MM/yyyy',
+            columns: {
+              txn_date: 'Ngày HĐ',
+              revenue: 'Thành tiền',
+              cost: 'Giá vốn',
+              quantity: 'Số lượng',
+              category: 'Nhóm hàng',
+              region: 'Vùng miền',
+              channel: 'Kênh bán',
+            },
+            extraColumns: ['Mã cửa hàng'],
+          },
+        },
+      });
+    }
+    if (path === '/datasets/d1/versions/v0') {
+      return json({
+        id: 'v0',
+        status: 'Failed',
+        originalFileName: 'ban-le-ban-nhap-loi.csv',
+        fileSize: 2048576,
+        format: 'Csv',
+        rowCount: null,
+        isCurrent: false,
+        createdAt: '2026-09-28T02:00:00Z',
+        completedAt: '2026-09-28T02:01:00Z',
+        errorReport: {
+          totalErrors: 3,
+          message: null,
+          errors: [
+            {
+              row: 14,
+              column: 'Ngày HĐ',
+              value: '32/09/2026',
+              message: 'Ngày tháng không hợp lệ theo định dạng dd/MM/yyyy',
+            },
+            {
+              row: 48,
+              column: 'Thành tiền',
+              value: 'N/A',
+              message: 'Giá trị doanh thu không phải là số hợp lệ',
+            },
+            { row: 109, column: 'Số lượng', value: '-5', message: 'Số lượng bán không được nhỏ hơn 0' },
+          ],
+        },
+      });
+    }
     if (path === '/datasets/d1/preview') {
       return json({
         versionId: 'v1',
@@ -645,6 +749,8 @@ const QA_ROUTES = [
   { slug: 'dashboard', path: '/dashboard', heading: 'Tổng quan' },
   { slug: 'datasets', path: '/datasets', heading: 'Dữ liệu' },
   { slug: 'dataset-detail', path: '/datasets/d1', heading: 'Doanh thu Bán lẻ Toàn quốc 2026' },
+  { slug: 'import-mapping', path: '/datasets/d1/versions/v-map', heading: 'ban-le-thang-10-2026.csv' },
+  { slug: 'import-errors', path: '/datasets/d1/versions/v0', heading: 'ban-le-ban-nhap-loi.csv' },
   { slug: 'analysis', path: '/analysis/s1', heading: 'Phân tích AI' },
   { slug: 'reports', path: '/reports/r1', heading: 'Báo cáo' },
   { slug: 'kpi-targets', path: '/kpi-targets', heading: 'Mục tiêu KPI' },
@@ -730,15 +836,19 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
             if (
               [
                 'dashboard',
+                'datasets',
                 'dataset-detail',
-                'import-version',
+                'import-mapping',
+                'import-errors',
                 'analysis',
                 'reports',
                 'kpi-targets',
                 'users',
+                'roles',
                 'role-form',
                 'audit',
                 'profile',
+                'sessions',
               ].includes(r.slug) &&
               (vp.name === 'desktop-1440' || vp.name === 'mobile-390' || r.slug === 'dashboard')
             ) {
@@ -752,8 +862,51 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
       });
     }
 
+    // Kiểm tra và chụp các trạng thái trống (Empty States) và Popup/Dialog thực tế
+    await test.step('Empty states, Notification Popover & AssignRolesDialog', async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate(() => {
+        const g = globalThis as unknown as {
+          localStorage: { setItem: (k: string, v: string) => void };
+          document: { documentElement: { dataset: Record<string, string> } };
+        };
+        g.localStorage.setItem('pb-theme', 'dark');
+        g.document.documentElement.dataset.theme = 'dark';
+      });
+
+      // 1. Trạng thái trống khi chưa chọn phiên ở /analysis
+      await navigateSpa('/analysis');
+      await expect(page.getByText('Chọn một phiên phân tích')).toBeVisible();
+      await page.screenshot({ path: `${OUT_DIR}/analysis-empty-desktop-1440-dark.png`, fullPage: true });
+
+      // 2. Popover chuông thông báo mở trên /dashboard
+      await navigateSpa('/dashboard');
+      await expect(page.getByRole('heading', { name: 'Tổng quan', level: 1 })).toBeVisible();
+      await page
+        .getByRole('button', { name: /Thông báo/ })
+        .first()
+        .click();
+      await expect(page.getByRole('dialog', { name: 'Thông báo' })).toBeVisible();
+      await page.screenshot({
+        path: `${OUT_DIR}/notification-popover-desktop-1440-dark.png`,
+        fullPage: false,
+      });
+      await page.keyboard.press('Escape');
+
+      // 3. Dialog Gán vai trò mở trên /admin/users
+      await navigateSpa('/admin/users');
+      await expect(page.getByRole('heading', { name: 'Thành viên', level: 1 })).toBeVisible();
+      await page.getByRole('button', { name: 'Gán vai trò' }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Gán vai trò' })).toBeVisible();
+      await page.screenshot({
+        path: `${OUT_DIR}/assign-roles-dialog-desktop-1440-dark.png`,
+        fullPage: false,
+      });
+      await page.keyboard.press('Escape');
+    });
+
     // Kiểm tra và chụp màn hình cổng xác thực OAuth 2.0 PKCE (/callback khi từ chối/lỗi xác thực)
-    await test.step('Auth Gateway /callback error screen', async () => {
+    await test.step('Auth Gateway /callback error screen & Identity Login Preview', async () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await navigateSpa('/callback?error=access_denied');
       await expect(page.getByRole('heading', { name: 'Đăng nhập không thành công', level: 1 })).toBeVisible();
@@ -773,6 +926,25 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
         allSerious.push(...serious);
         await page.screenshot({
           path: `${OUT_DIR}/auth-gateway-desktop-1440-${theme}.png`,
+          fullPage: true,
+        });
+      }
+
+      // Render bản thiết kế độc lập của trang Đăng nhập & Tạo tài khoản Identity (Cobalt v3)
+      const previewHtml = readFileSync(join(process.cwd(), 'docs/identity-cobalt-v3-preview.html'));
+      await page.route(`${APP_ORIGIN}/__identity-preview`, (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: previewHtml }),
+      );
+      await page.goto(`${APP_ORIGIN}/__identity-preview`);
+      for (const theme of THEMES) {
+        await page.evaluate((t) => {
+          const g = globalThis as unknown as {
+            document: { documentElement: { dataset: Record<string, string> } };
+          };
+          g.document.documentElement.dataset.theme = t;
+        }, theme);
+        await page.screenshot({
+          path: `${OUT_DIR}/identity-cobalt-v3-preview-${theme}.png`,
           fullPage: true,
         });
       }

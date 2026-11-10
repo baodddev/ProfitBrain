@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng nhập & Tạo tài khoản · ProfitBrain Identity (Cobalt v3 Preview)</title>
+    <style>
+      /* ==========================================================================
+       * ProfitBrain Identity — Cobalt v3 Presentation Stylesheet
+       * Drop-in replacement cho <style> trong backend/src/ProfitBrain.Identity/Pages/Shared/_Layout.cshtml
+       * Giữ nguyên 100% cơ chế Razor Pages, OpenIddict OAuth2/PKCE, Antiforgery & Validation tag helpers.
+       * ========================================================================== */
+      :root {
+        color-scheme: light;
+        --paper: oklch(96.4% 0.006 255);
+        --paper-2: oklch(99.7% 0.002 250);
+        --paper-3: oklch(93.6% 0.008 255);
+        --ink: oklch(24% 0.02 258);
+        --ink-2: oklch(34% 0.018 257);
+        --muted: oklch(50% 0.016 257);
+        --rule: oklch(91.5% 0.008 255);
+        --rule-2: oklch(84% 0.012 255);
+        --accent: oklch(53.5% 0.2 257);
+        --accent-strong: oklch(46% 0.18 258);
+        --accent-wash: oklch(95.5% 0.025 256);
+        --accent-ink: oklch(99% 0.004 250);
+        --danger: oklch(54% 0.19 27);
+        --danger-wash: oklch(96.5% 0.018 27);
+        --ok: oklch(50% 0.12 155);
+        --ok-wash: oklch(96.5% 0.03 155);
+        --shadow-card: 0 16px 40px -16px oklch(24% 0.02 258 / 0.14), 0 1px 2px oklch(24% 0.02 258 / 0.06);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          color-scheme: dark;
+          --paper: oklch(14.5% 0.013 260);
+          --paper-2: oklch(19.5% 0.015 260);
+          --paper-3: oklch(25% 0.017 260);
+          --ink: oklch(95% 0.006 255);
+          --ink-2: oklch(84.5% 0.012 255);
+          --muted: oklch(68% 0.016 257);
+          --rule: oklch(28.5% 0.016 260);
+          --rule-2: oklch(38% 0.018 258);
+          --accent: oklch(69% 0.16 256);
+          --accent-strong: oklch(77% 0.13 256);
+          --accent-wash: oklch(27% 0.055 257);
+          --accent-ink: oklch(17% 0.02 260);
+          --danger: oklch(69% 0.16 25);
+          --danger-wash: oklch(26% 0.05 25);
+          --ok: oklch(73% 0.13 155);
+          --ok-wash: oklch(26% 0.04 155);
+          --shadow-card: 0 20px 48px -16px oklch(5% 0.01 260 / 0.72), 0 1px 2px oklch(5% 0.01 260 / 0.45);
+        }
+      }
+
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+        --paper: oklch(14.5% 0.013 260);
+        --paper-2: oklch(19.5% 0.015 260);
+        --paper-3: oklch(25% 0.017 260);
+        --ink: oklch(95% 0.006 255);
+        --ink-2: oklch(84.5% 0.012 255);
+        --muted: oklch(68% 0.016 257);
+        --rule: oklch(28.5% 0.016 260);
+        --rule-2: oklch(38% 0.018 258);
+        --accent: oklch(69% 0.16 256);
+        --accent-strong: oklch(77% 0.13 256);
+        --accent-wash: oklch(27% 0.055 257);
+        --accent-ink: oklch(17% 0.02 260);
+        --danger: oklch(69% 0.16 25);
+        --danger-wash: oklch(26% 0.05 25);
+        --ok: oklch(73% 0.13 155);
+        --ok-wash: oklch(26% 0.04 155);
+        --shadow-card: 0 20px 48px -16px oklch(5% 0.01 260 / 0.72), 0 1px 2px oklch(5% 0.01 260 / 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background-color: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.5 'Inter Variable',
+          'Inter',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+
+      .preview-grid {
+        width: 100%;
+        max-width: 1280px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+        gap: 28px;
+        align-items: start;
+      }
+
+      .gateway-shell {
+        width: 100%;
+        max-width: 430px;
+        margin: 0 auto;
+      }
+
+      .gateway-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--ink);
+      }
+
+      .wordmark-bar {
+        width: 6px;
+        height: 15px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+
+      .security-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        background: var(--paper-2);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .security-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      main.auth-card {
+        position: relative;
+        width: 100%;
+        background: var(--paper-2);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 28px 28px 24px;
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+      }
+
+      main.auth-card::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 3px;
+        background: var(--accent);
+      }
+
+      .eyebrow {
+        margin: 0 0 4px;
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        margin: 0 0 6px;
+        color: var(--ink);
+      }
+
+      .subtitle {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .invite-banner {
+        margin: 0 0 18px;
+        padding: 12px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--rule);
+        background: var(--accent-wash);
+        color: var(--ink-2);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .invite-banner b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      label {
+        display: block;
+        color: var(--ink-2);
+        font-size: 13px;
+        font-weight: 500;
+        margin: 14px 0 6px;
+      }
+
+      input[type='email'],
+      input[type='password'],
+      input[type='text'] {
+        width: 100%;
+        height: 40px;
+        padding: 8px 12px;
+        border: 1px solid var(--rule-2);
+        border-radius: 6px;
+        background: var(--paper);
+        color: var(--ink);
+        font: inherit;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
+
+      input[disabled] {
+        opacity: 0.65;
+        cursor: not-allowed;
+        background: var(--paper-3);
+      }
+
+      input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: var(--accent);
+      }
+
+      .check {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 16px;
+        color: var(--ink-2);
+        font-size: 13px;
+        font-weight: 400;
+        cursor: pointer;
+      }
+
+      .check input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+      }
+
+      button[type='submit'] {
+        width: 100%;
+        height: 40px;
+        margin-top: 22px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms ease;
+      }
+
+      button[type='submit']:hover {
+        background: var(--accent-strong);
+      }
+
+      .error {
+        display: block;
+        color: var(--danger);
+        font-size: 12.5px;
+        margin-top: 5px;
+      }
+
+      .alert {
+        border: 1px solid color-mix(in oklch, var(--danger) 35%, transparent);
+        background: var(--danger-wash);
+        color: var(--danger);
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        font-size: 13px;
+      }
+
+      .alert.success {
+        border-color: color-mix(in oklch, var(--ok) 35%, transparent);
+        background: var(--ok-wash);
+        color: var(--ok);
+      }
+
+      .auth-footer {
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 1px solid var(--rule);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="preview-grid">
+      <!-- 1. Màn hình Đăng nhập chuẩn (Login.cshtml) -->
+      <div class="gateway-shell">
+        <div class="gateway-topbar">
+          <span class="wordmark"><span class="wordmark-bar"></span>ProfitBrain</span>
+          <span class="security-pill"><span class="security-dot"></span>OAuth 2.0 PKCE · SSO</span>
+        </div>
+        <main class="auth-card" aria-label="Đăng nhập tiêu chuẩn">
+          <p class="eyebrow">Cổng định danh doanh nghiệp</p>
+          <h1>Đăng nhập</h1>
+          <p class="subtitle">
+            Sử dụng tài khoản tổ chức của bạn để truy cập hệ thống phân tích dữ liệu và trí tuệ doanh nghiệp.
+          </p>
+          <form method="post" onsubmit="return false;">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" value="admin@profitbrain.local" autocomplete="username" />
+
+            <label for="login-password">Mật khẩu</label>
+            <input id="login-password" type="password" value="••••••••••••" autocomplete="current-password" />
+
+            <label class="check">
+              <input type="checkbox" checked />
+              Ghi nhớ đăng nhập trên thiết bị này
+            </label>
+
+            <button type="submit">Đăng nhập vào không gian làm việc</button>
+          </form>
+          <div class="auth-footer">
+            <span>Phiên bảo mật OpenIddict</span>
+            <span>Mã hóa TLS 1.3</span>
+          </div>
+        </main>
+      </div>
+
+      <!-- 2. Màn hình Đăng nhập khi nhập sai mật khẩu / khóa tài khoản (Login.cshtml Error State) -->
+      <div class="gateway-shell">
+        <div class="gateway-topbar">
+          <span class="wordmark"><span class="wordmark-bar"></span>ProfitBrain</span>
+          <span class="security-pill"><span class="security-dot"></span>Bảo vệ chống dò mật khẩu</span>
+        </div>
+        <main class="auth-card" aria-label="Đăng nhập báo lỗi">
+          <p class="eyebrow">Cổng định danh doanh nghiệp</p>
+          <h1>Đăng nhập</h1>
+          <p class="subtitle">
+            Sử dụng tài khoản tổ chức của bạn để truy cập hệ thống phân tích dữ liệu và trí tuệ doanh nghiệp.
+          </p>
+          <form method="post" onsubmit="return false;">
+            <div class="alert" role="alert">
+              Email hoặc mật khẩu không đúng. Tài khoản sẽ tạm khóa 15 phút sau 5 lần thử sai liên tiếp.
+            </div>
+
+            <label for="err-email">Email</label>
+            <input id="err-email" type="email" value="lan.tran@profitbrain.local" />
+
+            <label for="err-password">Mật khẩu</label>
+            <input id="err-password" type="password" value="wrong" />
+            <span class="error">Mật khẩu phải có ít nhất 10 ký tự.</span>
+
+            <label class="check">
+              <input type="checkbox" />
+              Ghi nhớ đăng nhập trên thiết bị này
+            </label>
+
+            <button type="submit">Đăng nhập vào không gian làm việc</button>
+          </form>
+          <div class="auth-footer">
+            <span>Phiên bảo mật OpenIddict</span>
+            <span>Mã hóa TLS 1.3</span>
+          </div>
+        </main>
+      </div>
+
+      <!-- 3. Màn hình Nhận lời mời & Tạo tài khoản (Register.cshtml) -->
+      <div class="gateway-shell">
+        <div class="gateway-topbar">
+          <span class="wordmark"><span class="wordmark-bar"></span>ProfitBrain</span>
+          <span class="security-pill"><span class="security-dot"></span>Lời mời thành viên</span>
+        </div>
+        <main class="auth-card" aria-label="Tạo tài khoản theo lời mời">
+          <p class="eyebrow">Kích hoạt tài khoản</p>
+          <h1>Tạo tài khoản</h1>
+          <div class="invite-banner">
+            Bạn được mời tham gia <b>Công ty Cổ phần Bán lẻ Việt</b> với vai trò <b>Analyst</b>.
+          </div>
+
+          <form method="post" onsubmit="return false;">
+            <label for="reg-email">Email</label>
+            <input id="reg-email" type="email" value="minh.le@profitbrain.local" disabled />
+
+            <label for="reg-name">Họ tên</label>
+            <input id="reg-name" type="text" value="Lê Hoàng Minh" />
+
+            <label for="reg-pass">Mật khẩu (tối thiểu 10 ký tự)</label>
+            <input id="reg-pass" type="password" value="••••••••••••" />
+
+            <label for="reg-confirm">Nhập lại mật khẩu</label>
+            <input id="reg-confirm" type="password" value="••••••••••••" />
+
+            <button type="submit">Tạo tài khoản & Tham gia tổ chức</button>
+          </form>
+          <div class="auth-footer">
+            <span>Hiệu lực lời mời: 72 giờ</span>
+            <span>Chuẩn phân quyền RBAC</span>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

@@ -38,6 +38,13 @@ export function SessionsPage() {
         ]}
         description="Mỗi lần đăng nhập (kể cả tải lại trang) tạo một phiên. Thu hồi phiên sẽ chặn làm mới token của phiên đó; token đang dùng còn hiệu lực tối đa 15 phút."
       />
+      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mb-5 flex items-center justify-between gap-3 border px-4 py-3 text-xs">
+        <span className="text-ink-2">
+          Bảo mật OAuth 2.0 PKCE: Access token chỉ lưu trong bộ nhớ RAM của tab trình duyệt, không lưu trong
+          localStorage hay sessionStorage.
+        </span>
+        <Badge tone="info">PKCE In-Memory</Badge>
+      </div>
       {sessions.isPending ? (
         <TableSkeleton rows={3} columns={3} label="Đang tải danh sách phiên đăng nhập…" />
       ) : sessions.isError ? (

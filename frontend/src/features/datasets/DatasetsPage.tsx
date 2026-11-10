@@ -51,8 +51,11 @@ export function DatasetsPage() {
             : undefined
         }
       />
-      <div className="mb-5">
+      <div className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mb-5 flex flex-wrap items-center justify-between gap-3 border px-4 py-3">
         <SearchInput value={search} onSearch={setSearch} label="Tìm dataset" placeholder="Tìm theo tên" />
+        <span className="text-muted text-xs">
+          Hỗ trợ định dạng CSV (UTF-8) và Excel (.xlsx) tối đa 50 MB mỗi lần nhập
+        </span>
       </div>
       {datasets.isPending ? (
         <TableSkeleton rows={5} columns={5} label="Đang tải danh sách dataset…" />

@@ -245,7 +245,12 @@ function TargetForm({
                       <Icon className="size-4" />
                     </span>
                     <div>
-                      <p className="text-ink text-sm font-semibold">{meta.label}</p>
+                      <label
+                        htmlFor={`target-${code}`}
+                        className="text-ink block cursor-pointer text-sm font-semibold"
+                      >
+                        {meta.label}
+                      </label>
                       <p className="text-muted text-xs">{TARGET_UNIT[code]}</p>
                     </div>
                   </div>
@@ -256,13 +261,7 @@ function TargetForm({
 
                 <p className="text-muted mb-3 text-xs leading-relaxed">{meta.description}</p>
 
-                <Field
-                  label={meta.label}
-                  htmlFor={`target-${code}`}
-                  error={errors[code]}
-                  // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
-                  hint={numVal > 0 ? `= ${formatShort(numVal)}` : undefined}
-                >
+                <div className="space-y-1.5">
                   <Input
                     id={`target-${code}`}
                     type="number"
@@ -270,13 +269,29 @@ function TargetForm({
                     step="any"
                     inputMode="decimal"
                     placeholder="Nhập định mức mục tiêu…"
+                    aria-invalid={!!errors[code]}
+                    aria-describedby={
+                      errors[code] ? `target-${code}-error` : numVal > 0 ? `target-${code}-hint` : undefined
+                    }
                     value={values[code]}
                     onChange={(e) => {
                       setValues((v) => ({ ...v, [code]: e.target.value }));
                       if (errors[code]) setErrors((prev) => ({ ...prev, [code]: undefined }));
                     }}
                   />
-                </Field>
+                  {errors[code] ? (
+                    <p id={`target-${code}-error`} role="alert" className="text-danger text-sm">
+                      {errors[code]}
+                    </p>
+                  ) : (
+                    // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
+                    numVal > 0 && (
+                      <p id={`target-${code}-hint`} className="text-accent text-xs font-medium">
+                        {`= ${formatShort(numVal)}`}
+                      </p>
+                    )
+                  )}
+                </div>
               </div>
 
               {actual != null ? (

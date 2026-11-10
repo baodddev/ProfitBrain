@@ -62,28 +62,28 @@ export function NotificationBell({ className }: { className?: string }) {
         <div
           role="dialog"
           aria-label="Thông báo"
-          className="bg-paper-2 shadow-overlay rounded-panel absolute top-10 right-0 z-40 w-80 max-w-[calc(100vw-2rem)] md:right-auto md:left-0"
+          className="border-rule bg-paper-2 shadow-overlay rounded-panel absolute top-10 right-0 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden border md:right-auto md:left-0"
         >
-          <div className="flex items-center justify-between px-3 pt-3 pb-1">
+          <div className="border-rule/70 flex items-center justify-between border-b px-3.5 py-2.5">
             <p className="text-ink text-sm font-semibold">Thông báo</p>
             {unreadItems.length > 0 && (
               <button
                 type="button"
-                className="text-accent text-label hover:underline"
+                className="text-accent text-label font-medium hover:underline"
                 onClick={() => markAll.mutate()}
               >
                 Đánh dấu đã đọc hết
               </button>
             )}
           </div>
-          <div className="flex gap-1 px-3 py-1.5">
+          <div className="border-rule/50 bg-paper-3/40 flex gap-1 border-b px-3 py-1.5">
             <button
               type="button"
               aria-pressed={tab === 'unread'}
               onClick={() => setTab('unread')}
               className={cn(
                 'rounded-tag text-label px-2.5 py-1 font-medium transition-colors duration-150',
-                tab === 'unread' ? 'bg-paper-3 text-ink' : 'text-muted hover:text-ink-2',
+                tab === 'unread' ? 'bg-paper-2 text-ink shadow-lift' : 'text-muted hover:text-ink-2',
               )}
             >
               Chưa đọc{unread > 0 ? ` (${unread})` : ''}
@@ -94,7 +94,7 @@ export function NotificationBell({ className }: { className?: string }) {
               onClick={() => setTab('recent')}
               className={cn(
                 'rounded-tag text-label px-2.5 py-1 font-medium transition-colors duration-150',
-                tab === 'recent' ? 'bg-paper-3 text-ink' : 'text-muted hover:text-ink-2',
+                tab === 'recent' ? 'bg-paper-2 text-ink shadow-lift' : 'text-muted hover:text-ink-2',
               )}
             >
               Gần đây

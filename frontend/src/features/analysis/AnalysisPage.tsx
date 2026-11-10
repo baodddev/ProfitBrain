@@ -47,63 +47,69 @@ export function AnalysisPage() {
         title="Phân tích AI"
         description="Hỏi đáp ngôn ngữ tự nhiên với AI Agent (Text-to-SQL & tự động dựng biểu đồ) trên bộ dữ liệu bán hàng của tổ chức."
       />
-      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift overflow-hidden border">
-          <NewSessionForm />
-          <div className="border-rule/70 border-t p-3">
-            <div className="mb-2 flex items-center justify-between px-2">
-              <p className="text-muted text-[11px] font-semibold tracking-wider uppercase">
-                Lịch sử phiên {sessions.data ? `(${sessions.data.length})` : ''}
-              </p>
-            </div>
-            {sessions.isPending ? (
-              <div role="status" aria-label="Đang tải danh sách phiên…" className="space-y-2">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
+      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <aside className="rounded-panel border-rule/80 bg-paper-2 shadow-lift flex flex-col justify-between overflow-hidden border">
+          <div>
+            <NewSessionForm />
+            <div className="border-rule/70 border-t p-3">
+              <div className="mb-2 flex items-center justify-between px-2">
+                <p className="text-muted text-[11px] font-semibold tracking-wider uppercase">
+                  Lịch sử phiên {sessions.data ? `(${sessions.data.length})` : ''}
+                </p>
               </div>
-            ) : sessions.isError ? (
-              <ErrorBanner
-                message="Không tải được danh sách phiên."
-                onRetry={() => void sessions.refetch()}
-              />
-            ) : sessions.data.length === 0 ? (
-              <p className="text-muted px-2 py-4 text-xs">
-                Chưa có phiên nào. Chọn dữ liệu phía trên để khởi tạo.
-              </p>
-            ) : (
-              <nav aria-label="Phiên phân tích">
-                <ul className="space-y-1">
-                  {sessions.data.map((s) => (
-                    <li key={s.id} className="group relative flex items-center">
-                      <NavLink
-                        to={`/analysis/${s.id}`}
-                        className={({ isActive }) =>
-                          cn(
-                            'rounded-control relative block min-w-0 flex-1 py-2.5 pr-9 pl-3 text-sm transition-colors duration-150',
-                            isActive
-                              ? 'bg-paper-3 text-ink before:bg-accent font-medium before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full'
-                              : 'text-ink-2 hover:bg-paper-3/65',
-                          )
-                        }
-                      >
-                        <span className="block truncate">{s.title}</span>
-                        <span className="text-muted text-label mt-0.5 block truncate">
-                          {formatDateTime(s.lastActivityAt)}
-                        </span>
-                      </NavLink>
-                      <button
-                        type="button"
-                        aria-label={`Xóa phiên ${s.title}`}
-                        onClick={() => setDeleting(s)}
-                        className="rounded-control text-muted hover:bg-paper-2 hover:text-danger focus-visible:outline-focus absolute right-1.5 grid size-7 place-items-center transition-colors duration-150 focus-visible:outline-2"
-                      >
-                        <Trash2 aria-hidden className="size-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
+              {sessions.isPending ? (
+                <div role="status" aria-label="Đang tải danh sách phiên…" className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : sessions.isError ? (
+                <ErrorBanner
+                  message="Không tải được danh sách phiên."
+                  onRetry={() => void sessions.refetch()}
+                />
+              ) : sessions.data.length === 0 ? (
+                <p className="text-muted px-2 py-4 text-xs">
+                  Chưa có phiên nào. Chọn dữ liệu phía trên để khởi tạo.
+                </p>
+              ) : (
+                <nav aria-label="Phiên phân tích">
+                  <ul className="space-y-1">
+                    {sessions.data.map((s) => (
+                      <li key={s.id} className="group relative flex items-center">
+                        <NavLink
+                          to={`/analysis/${s.id}`}
+                          className={({ isActive }) =>
+                            cn(
+                              'rounded-control relative block min-w-0 flex-1 py-2.5 pr-9 pl-3 text-sm transition-colors duration-150',
+                              isActive
+                                ? 'bg-paper-3 text-ink before:bg-accent font-medium before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full'
+                                : 'text-ink-2 hover:bg-paper-3/65',
+                            )
+                          }
+                        >
+                          <span className="block truncate">{s.title}</span>
+                          <span className="text-muted text-label mt-0.5 block truncate">
+                            {formatDateTime(s.lastActivityAt)}
+                          </span>
+                        </NavLink>
+                        <button
+                          type="button"
+                          aria-label={`Xóa phiên ${s.title}`}
+                          onClick={() => setDeleting(s)}
+                          className="rounded-control text-muted hover:bg-paper-2 hover:text-danger focus-visible:outline-focus absolute right-1.5 grid size-7 place-items-center transition-colors duration-150 focus-visible:outline-2"
+                        >
+                          <Trash2 aria-hidden className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+            </div>
+          </div>
+          <div className="border-rule/60 bg-paper-3/35 text-muted border-t px-4 py-3 text-xs leading-relaxed">
+            Mỗi phiên làm việc được gắn với phiên bản dữ liệu tại thời điểm hỏi và lưu trữ toàn bộ truy vấn
+            SQL cùng biểu đồ.
           </div>
         </aside>
         {sessionId ? (

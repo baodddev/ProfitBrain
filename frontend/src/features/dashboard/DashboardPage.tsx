@@ -39,7 +39,7 @@ function diffDays(from: string, to: string): number {
 
 const pillClass = (active: boolean) =>
   cn(
-    'rounded-control text-label h-7 px-2.5 font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+    'rounded-control text-label inline-flex h-7 shrink-0 items-center px-2.5 font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
     active ? 'bg-accent-wash text-accent-strong' : 'bg-paper-3 text-ink-2 hover:text-ink',
   );
 

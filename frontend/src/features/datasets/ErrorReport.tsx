@@ -20,8 +20,8 @@ export function ErrorReport({ report }: { report: ImportErrorReport }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">
+      <div className="rounded-panel border-danger/30 bg-danger-wash/45 flex flex-wrap items-center justify-between gap-3 border px-4 py-3">
+        <p className="text-ink text-sm font-medium">
           {report.totalErrors > report.errors.length
             ? `Hiển thị ${formatNumber(report.errors.length)}/${formatNumber(report.totalErrors)} lỗi đầu tiên. Sửa file rồi tải lên lại.`
             : `${formatNumber(report.totalErrors)} lỗi. Sửa file rồi tải lên lại.`}
