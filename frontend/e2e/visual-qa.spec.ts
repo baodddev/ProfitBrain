@@ -32,6 +32,34 @@ const VIEWPORTS = [
 
 const THEMES = ['light', 'dark'] as const;
 
+/** Axe phải đo màu cuối cùng sau khi browser chuyển theme và tải font. */
+async function waitForVisualSettling(page: Page) {
+  await page.evaluate(async () => {
+    const browser = globalThis as unknown as {
+      requestAnimationFrame: (callback: () => void) => void;
+      document: {
+        fonts: { ready: Promise<unknown> };
+        getAnimations: () => {
+          constructor: { name: string };
+          finished: Promise<unknown>;
+        }[];
+      };
+    };
+    const settling = async () => {
+      await browser.document.fonts.ready;
+      await new Promise<void>((resolve) => {
+        browser.requestAnimationFrame(() => browser.requestAnimationFrame(resolve));
+      });
+      const transitions = browser.document
+        .getAnimations()
+        .filter((a) => a.constructor.name === 'CSSTransition');
+      await Promise.allSettled(transitions.map((a) => a.finished));
+    };
+    // Sau khi đổi kích thước viewport, Chromium có thể giữ transition của một phần tử vừa ẩn ở trạng thái pending.
+    await Promise.race([settling(), new Promise<void>((resolve) => setTimeout(resolve, 350))]);
+  });
+}
+
 async function installMockStack(page: Page, emptyDatasets = false) {
   // Phục vụ trực tiếp bản build dist/ kèm đúng header CSP của nginx/vite preview qua CDP
   await page.route(`${APP_ORIGIN}/**`, async (route) => {
@@ -815,6 +843,7 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
 
           // Quét axe WCAG 2 A/AA trên desktop cho cả giao diện sáng và tối
           await page.setViewportSize({ width: 1440, height: 900 });
+          await waitForVisualSettling(page);
           const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
           const serious = violations
             .filter((v) => v.impact === 'serious' || v.impact === 'critical')
