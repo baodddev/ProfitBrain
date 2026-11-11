@@ -259,16 +259,20 @@ function TargetForm({
         {TARGETABLE_KPIS.map((code) => {
           const meta = KPI_CATALOG[code];
           const Icon = TARGET_ICON[code];
-          const numVal = Number(values[code]);
+          const raw = values[code].trim();
+          const numVal = Number(raw);
+          const savedTarget = saved.find((target) => target.kpiCode === code)?.target;
+          const isEdited = raw === '' ? savedTarget !== undefined : numVal !== savedTarget;
           const actual = actualValues.get(code);
           const pct = actual != null && numVal > 0 ? Math.round((actual / numVal) * 1000) / 10 : null;
+          const isReached = actual != null && actual >= numVal;
+          const fieldId = `target-${code}`;
           return (
             <div
               key={code}
-              className={cn(
-                'grid items-start gap-4 px-4 py-5 sm:px-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.8fr)_minmax(0,1.05fr)]',
-                code === 'revenue' && 'bg-accent-wash/35 shadow-[inset_3px_0_var(--color-accent)]',
-              )}
+              role="group"
+              aria-label={`Mục tiêu ${meta.label}`}
+              className="bg-paper-2 focus-within:bg-paper-3 hover:not-focus-within:bg-paper-3/45 grid items-start gap-4 px-4 py-5 motion-safe:transition-colors sm:px-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.8fr)_minmax(0,1.05fr)]"
             >
               <div>
                 <div className="mb-2 flex flex-wrap items-start gap-2.5">
@@ -280,32 +284,28 @@ function TargetForm({
                       <Icon className="size-4" />
                     </span>
                     <div>
-                      <label
-                        htmlFor={`target-${code}`}
-                        className="text-ink block cursor-pointer text-base font-bold"
-                      >
+                      <label htmlFor={fieldId} className="text-ink block cursor-pointer text-base font-bold">
                         {meta.label}
                       </label>
                       <p className="text-muted text-caption">{TARGET_UNIT[code]}</p>
                     </div>
                   </div>
-                  <Badge tone={pct != null ? (pct >= 100 ? 'success' : 'warning') : 'neutral'}>
-                    {pct != null
-                      ? pct >= 100
-                        ? 'Đạt mục tiêu'
-                        : 'Chưa đạt'
-                      : numVal > 0
-                        ? 'Đã nhập mục tiêu'
-                        : 'Chưa đặt'}
-                  </Badge>
+                  <Badge>{savedTarget !== undefined ? 'Đã đặt mục tiêu' : 'Chưa đặt'}</Badge>
                 </div>
 
                 <p className="text-muted text-caption leading-relaxed">{meta.description}</p>
               </div>
               <div className="min-w-0 space-y-1.5">
-                <span className="text-ink-2 text-caption block font-semibold">Định mức tháng</span>
+                <div className="text-caption flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="text-ink-2 font-semibold">Định mức tháng</span>
+                  {isEdited && (
+                    <span id={`${fieldId}-draft`} className="text-accent-strong font-semibold">
+                      {raw === '' ? 'Xóa khi lưu' : 'Chưa lưu'}
+                    </span>
+                  )}
+                </div>
                 <Input
-                  id={`target-${code}`}
+                  id={fieldId}
                   type="number"
                   min={1}
                   step="any"
@@ -313,7 +313,12 @@ function TargetForm({
                   placeholder="Nhập định mức mục tiêu…"
                   aria-invalid={!!errors[code]}
                   aria-describedby={
-                    errors[code] ? `target-${code}-error` : numVal > 0 ? `target-${code}-hint` : undefined
+                    [
+                      errors[code] ? `${fieldId}-error` : numVal > 0 ? `${fieldId}-hint` : null,
+                      isEdited ? `${fieldId}-draft` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
                   }
                   value={values[code]}
                   onChange={(e) => {
@@ -322,13 +327,13 @@ function TargetForm({
                   }}
                 />
                 {errors[code] ? (
-                  <p id={`target-${code}-error`} role="alert" className="text-danger text-sm">
+                  <p id={`${fieldId}-error`} role="alert" className="text-danger text-sm">
                     {errors[code]}
                   </p>
                 ) : (
                   // Đọc lại số vừa gõ ("= 24 tỷ") vì số tiền VND dài khó đếm chữ số
                   numVal > 0 && (
-                    <p id={`target-${code}-hint`} className="text-accent-strong text-caption font-medium">
+                    <p id={`${fieldId}-hint`} className="text-accent-strong text-caption font-medium">
                       {`= ${meta.format === 'currency' ? formatShort(numVal) : formatNumber(numVal)}`}
                     </p>
                   )
@@ -345,30 +350,34 @@ function TargetForm({
                       </strong>
                     </span>
                     {pct != null && (
-                      <span
-                        className={cn('font-semibold', pct >= 100 ? 'text-success' : 'text-accent-strong')}
-                      >
-                        Đạt {formatNumber(pct)}%
-                      </span>
+                      <Badge tone={isReached ? 'success' : 'warning'}>
+                        {isReached ? 'Đạt mục tiêu' : 'Chưa đạt'}
+                      </Badge>
                     )}
                   </div>
                   {pct != null && (
-                    <div
-                      role="progressbar"
-                      aria-label={`Tiến độ ${meta.label}`}
-                      aria-valuenow={Math.min(100, Math.max(0, Math.round(pct)))}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      className="bg-paper-2 h-1.5 overflow-hidden rounded-full"
-                    >
+                    <>
                       <div
-                        className={cn(
-                          'h-full transition-[width] duration-150',
-                          pct >= 100 ? 'bg-success' : 'bg-accent',
-                        )}
-                        style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-                      />
-                    </div>
+                        role="progressbar"
+                        aria-label={`Tiến độ ${meta.label}`}
+                        aria-valuenow={Math.min(100, Math.max(0, Math.round(pct)))}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="bg-paper-2 h-1.5 overflow-hidden rounded-full"
+                      >
+                        <div
+                          className={cn(
+                            'h-full transition-[width] duration-150',
+                            isReached ? 'bg-success' : 'bg-warning',
+                          )}
+                          style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+                        />
+                      </div>
+                      <p className="text-ink-2 text-caption">
+                        {pct === 100 && !isReached ? 'Gần đạt 100%' : `Đạt ${formatNumber(pct)}%`}
+                        {isEdited && <span className="text-muted"> · So với mục tiêu chưa lưu</span>}
+                      </p>
+                    </>
                   )}
                 </div>
               ) : (

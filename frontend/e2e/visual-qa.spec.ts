@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { build } from 'vite';
 import { contentSecurityPolicy } from '../csp.ts';
 import { collectCspViolations } from './login.ts';
@@ -1113,6 +1113,89 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
     await page.getByRole('button', { name: 'Thu hồi', exact: true }).first().click();
     await expect(page.getByRole('dialog', { name: 'Thu hồi phiên đăng nhập?' })).toBeVisible();
     await page.screenshot({ path: `${OUT_DIR}/session-revoke-dark.png` });
+  });
+
+  test('các hàng KPI chỉ đổi nền khi hover hoặc focus, tách bản nháp khỏi trạng thái mục tiêu', async ({
+    page,
+  }) => {
+    mkdirSync(OUT_DIR, { recursive: true });
+    await installMockStack(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const backgroundOf = (row: Locator) =>
+      row.evaluate((element) => {
+        const browser = globalThis as unknown as {
+          getComputedStyle: (element: unknown) => { backgroundColor: string };
+        };
+        return browser.getComputedStyle(element).backgroundColor;
+      });
+
+    for (const theme of THEMES) {
+      await test.step(theme, async () => {
+        await page.goto(`${APP_ORIGIN}/kpi-targets`);
+        await page.mouse.move(0, 0);
+        const revenue = page.getByRole('group', { name: 'Mục tiêu Doanh thu', exact: true });
+        const gross = page.getByRole('group', { name: 'Mục tiêu Lợi nhuận gộp', exact: true });
+        const orders = page.getByRole('group', { name: 'Mục tiêu Số đơn', exact: true });
+        const units = page.getByRole('group', { name: 'Mục tiêu Số lượng bán', exact: true });
+        const revenueInput = revenue.getByRole('spinbutton');
+        const grossInput = gross.getByRole('spinbutton');
+        await expect(revenueInput).toHaveValue('35000000000');
+        await page.evaluate((value) => {
+          const browser = globalThis as unknown as {
+            document: { documentElement: { dataset: Record<string, string> } };
+          };
+          browser.document.documentElement.dataset.theme = value;
+        }, theme);
+        await expect(revenueInput).not.toBeFocused();
+        await expect(units.getByText('Chưa đặt', { exact: true })).toBeVisible();
+        await expect(revenue.getByText('Đã đặt mục tiêu', { exact: true })).toBeVisible();
+        await waitForVisualSettling(page);
+        const base = await backgroundOf(units);
+        for (const row of [revenue, gross, orders]) {
+          await expect(row).toHaveCSS('background-color', base);
+          await expect(row).toHaveCSS('box-shadow', 'none');
+        }
+        await page.screenshot({ path: `${OUT_DIR}/kpi-idle-${theme}.png`, fullPage: true });
+
+        await gross.hover();
+        await waitForVisualSettling(page);
+        const hover = await backgroundOf(gross);
+        expect(hover).not.toBe(base);
+        await expect(revenue).toHaveCSS('background-color', base);
+        await expect(grossInput).not.toBeFocused();
+        await page.screenshot({ path: `${OUT_DIR}/kpi-hover-${theme}.png`, fullPage: true });
+
+        await page.getByRole('button', { name: 'Đối chiếu thực tế tháng' }).click();
+        await expect(revenue.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
+        await revenueInput.focus();
+        await page.keyboard.press('Tab');
+        await expect(grossInput).toBeFocused();
+        await waitForVisualSettling(page);
+        const focus = await backgroundOf(gross);
+        expect(focus).not.toBe(base);
+        expect(focus).not.toBe(hover);
+        await expect(gross.getByText('Chưa lưu', { exact: true })).toHaveCount(0);
+
+        await grossInput.clear();
+        await expect(gross.getByText('Xóa khi lưu', { exact: true })).toBeVisible();
+        await grossInput.fill('100000000000');
+        await expect(gross.getByText('Đã đặt mục tiêu', { exact: true })).toBeVisible();
+        await expect(gross.getByText('Chưa lưu', { exact: true })).toBeVisible();
+        await expect(gross.getByText('Chưa đạt', { exact: true })).toBeVisible();
+        await expect(gross.getByText('So với mục tiêu chưa lưu', { exact: false })).toBeVisible();
+        await waitForVisualSettling(page);
+        await page.screenshot({ path: `${OUT_DIR}/kpi-edit-${theme}.png`, fullPage: true });
+
+        await page.keyboard.press('Tab');
+        await expect(orders.getByRole('spinbutton')).toBeFocused();
+        await expect(gross).toHaveCSS('background-color', base);
+        await expect(gross.getByText('Chưa lưu', { exact: true })).toBeVisible();
+        await grossInput.fill('11500000000');
+        await expect(gross.getByText('Chưa lưu', { exact: true })).toHaveCount(0);
+        await expect(gross.getByText('Đạt mục tiêu', { exact: true })).toBeVisible();
+      });
+    }
   });
 
   test('lịch dùng được bằng bàn phím và bảng xu hướng không kéo giãn doanh thu', async ({ page }) => {
