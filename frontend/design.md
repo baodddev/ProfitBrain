@@ -5,8 +5,8 @@ ProfitBrain dùng nền xanh xám nhạt, bề mặt sáng và xanh biển cho t
 ## Khung ứng dụng
 
 - Thanh bên chứa thông tin tổ chức, điều hướng theo quyền và mục tài khoản. Mục đang chọn có vạch xanh, nền xanh sáng hơn và chữ đậm. Trên điện thoại, nút menu mở thanh bên và Escape đưa focus về nút mở.
-- Thanh trên hiển thị vị trí hiện tại, nút đổi giao diện và thông báo. Trên điện thoại, thanh trên giữ logo và các thao tác ngắn gọn.
-- Vùng nội dung dùng chiều rộng linh hoạt với giới hạn `90rem`. Trang đọc và form có thể thu hẹp chiều rộng theo nhiệm vụ. Tiêu đề trang đặt cùng nút hành động chính, với dải thống kê liền khối khi có số liệu.
+- Thanh trên hiển thị khu vực hiện tại, nút đổi giao diện và thông báo. Trang chi tiết dữ liệu và vai trò có liên kết về mục cha. Trên điện thoại, thanh trên giữ logo và nút mở menu.
+- Vùng nội dung dùng chiều rộng linh hoạt với giới hạn `90rem`. Mỗi trang giữ một tiêu đề `h1` gọn. Trang chi tiết nhấn vừa phải tên bộ dữ liệu, tệp hoặc vai trò. Các thao tác chính đặt cạnh tiêu đề khi đủ chỗ, dải thống kê nằm bên dưới.
 
 ## Trình bày dữ liệu
 
@@ -24,7 +24,11 @@ ProfitBrain dùng nền xanh xám nhạt, bề mặt sáng và xanh biển cho t
 
 ## Đăng nhập
 
-Ứng dụng React hiển thị quá trình chuyển hướng và lỗi xác thực. Màn nhập Email/Mật khẩu và đăng ký thật được dựng riêng bởi ASP.NET Core Identity. Bản mẫu trình bày dành cho duyệt thiết kế nằm trong [Identity preview](docs/identity-redesign-preview.html).
+Ứng dụng React hiển thị quá trình chuyển hướng và lỗi xác thực. Màn nhập Email/Mật khẩu và đăng ký thật được dựng riêng bởi ASP.NET Core Identity. Khi chạy Vite, mở `/docs/identity-redesign-preview.html` để xem [bản mẫu](docs/identity-redesign-preview.html) của màn đăng nhập, lỗi và lời mời. Bản mẫu dùng ảnh nền minh họa chung với cổng xác thực của SPA và các trường chỉ đọc để duyệt giao diện.
+
+[Ảnh nền](public/identity-art.jpg) được tạo bằng công cụ ImageGen tích hợp. Prompt tạo ảnh được lưu dưới đây để có thể tái tạo khi cần.
+
+> Create one polished background image for the left half of a Vietnamese enterprise business intelligence SaaS login. Portrait-oriented 4:5. A photorealistic high-end product studio rendering of four solid, layered optical glass monoliths rising gently left-to-right like a bar chart, standing on a single wide glossy navy plinth; refined deep blue edge lighting, thin cyan specular highlights, frosted dark glass and ambient reflections. Add a very subtle technical grid on the ground plane, dark ink/navy setting and a diagonal blade of soft cobalt light from the upper right. Compose the glass cluster in lower right quadrant with generous DARK negative space in upper half and at far left for HTML content overlay. Restrained near-black navy, indigo-free blue and pale cyan palette, crisp depth, no bloom overload. Technical yet understated, same feeling as editorial enterprise hardware photography. Full-bleed clean composition, no rounded image border, no text, no labels, no numbers, no letters, no logo, no people, no screens, no interface elements. Details stay readable on an otherwise strongly dark blue mood; leave top third dark and visually quiet.
 
 ## Kiểm tra trong trình duyệt
 

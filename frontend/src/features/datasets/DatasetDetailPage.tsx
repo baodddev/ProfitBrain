@@ -88,6 +88,7 @@ export function DatasetDetailPage() {
     <div className="space-y-7">
       <div>
         <PageHeader
+          detail
           title={dataset.data.name}
           description={dataset.data.description}
           stats={[

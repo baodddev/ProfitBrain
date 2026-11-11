@@ -23,10 +23,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (failed)
     return (
       <FullPageMessage
-        eyebrow="Lỗi kết nối định danh"
+        auth
+        eyebrow="Kết nối đăng nhập"
         title="Không thể đăng nhập"
         description="Không mở được trang đăng nhập. Kiểm tra kết nối tới máy chủ xác thực rồi thử lại."
-        hint="Đảm bảo dịch vụ ProfitBrain Identity đang hoạt động và trình duyệt không chặn kết nối OAuth 2.0."
         action={
           <Button
             onClick={() => {
@@ -42,16 +42,18 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status === 'signingOut')
     return (
       <FullPageSpinner
+        auth
         label="Đang đăng xuất…"
-        subtitle="Đang thu hồi token trong bộ nhớ và đóng phiên làm việc an toàn."
+        subtitle="ProfitBrain đang kết thúc phiên làm việc của bạn."
         activeStep={3}
       />
     );
   if (status !== 'authenticated')
     return (
       <FullPageSpinner
+        auth
         label="Đang chuyển tới trang đăng nhập…"
-        subtitle="Đang khởi tạo mã kiểm chứng PKCE và chuyển hướng tới cổng định danh ProfitBrain Identity."
+        subtitle="Bạn sẽ được chuyển sang trang xác thực tài khoản ProfitBrain."
         activeStep={1}
       />
     );

@@ -20,6 +20,7 @@ const MIME_TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
@@ -834,7 +835,8 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
     for (const r of QA_ROUTES) {
       await test.step(`Route ${r.path}`, async () => {
         await navigateSpa(r.path);
-        await expect(page.getByRole('heading', { name: r.heading, level: 1 })).toBeVisible();
+        const title = page.getByRole('heading', { name: r.heading, level: 1 });
+        await expect(title).toBeVisible();
 
         for (const theme of THEMES) {
           await page.evaluate((t) => {
@@ -849,6 +851,15 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
           // Quét axe WCAG 2 A/AA trên desktop cho cả giao diện sáng và tối
           await page.setViewportSize({ width: 1440, height: 900 });
           await waitForVisualSettling(page);
+          const fontSize = await title.evaluate((element) => {
+            const browser = globalThis as unknown as {
+              getComputedStyle: (element: unknown) => { fontSize: string };
+            };
+            return Number.parseFloat(browser.getComputedStyle(element).fontSize);
+          });
+          const detail = ['dataset-detail', 'import-mapping', 'import-errors', 'role-form'].includes(r.slug);
+          expect(fontSize).toBeLessThanOrEqual(detail ? 30 : 24);
+          await expect(page.getByRole('navigation', { name: 'Vị trí hiện tại' })).toHaveCount(detail ? 1 : 0);
           const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
           const serious = violations
             .filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -972,7 +983,13 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
       await page.route(`${APP_ORIGIN}/__identity-preview`, (route) =>
         route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: previewHtml }),
       );
-      await page.goto(`${APP_ORIGIN}/__identity-preview`);
+      const [art] = await Promise.all([
+        page.waitForResponse(`${APP_ORIGIN}/identity-art.jpg`),
+        page.goto(`${APP_ORIGIN}/__identity-preview`),
+      ]);
+      expect(art.ok()).toBe(true);
+      expect(art.headers()['content-type']).toBe('image/jpeg');
+      await expect(page.locator('form')).toHaveCount(0);
       for (const theme of THEMES) {
         await page.evaluate((t) => {
           const g = globalThis as unknown as {
@@ -983,14 +1000,36 @@ test.describe('Visual QA & Cross-Viewport Accessibility', () => {
         for (const fragment of ['login', 'invalid', 'invite']) {
           await page.goto(`${APP_ORIGIN}/__identity-preview#${fragment}`);
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+          await page.setViewportSize({ width: 1440, height: 900 });
+          const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+          allSerious.push(
+            ...violations
+              .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+              .map((v) => `Identity preview ${fragment} [${theme}] ${v.id}: ${v.help}`),
+          );
           for (const vp of VIEWPORTS) {
             await page.setViewportSize({ width: vp.width, height: vp.height });
+            const overflow = await page.evaluate(() => {
+              const browser = globalThis as unknown as {
+                document: { documentElement: { scrollWidth: number } };
+                innerWidth: number;
+              };
+              return browser.document.documentElement.scrollWidth > browser.innerWidth;
+            });
+            expect(overflow, `Tràn ngang ở bản mẫu ${fragment} (${vp.name}, ${theme})`).toBe(false);
             await page.screenshot({
               path: `${OUT_DIR}/identity-preview-${fragment}-${vp.name}-${theme}.png`,
               fullPage: true,
             });
           }
         }
+        await page.goto(`${APP_ORIGIN}/__identity-preview#login`);
+        await page.getByRole('link', { name: 'Lời mời' }).focus();
+        await page.keyboard.press('Tab');
+        const email = page.getByLabel('Email', { exact: true }).filter({ visible: true });
+        await expect(email).toBeFocused();
+        await expect(email).toHaveCSS('outline-style', 'solid');
+        await page.screenshot({ path: `${OUT_DIR}/identity-preview-focus-mobile-${theme}.png` });
       }
     });
 

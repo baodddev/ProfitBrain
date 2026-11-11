@@ -92,6 +92,7 @@ function RoleForm({ role, permissions }: { role?: Role; permissions: PermissionI
   return (
     <>
       <PageHeader
+        detail
         title={role ? role.name : 'Tạo vai trò'}
         description={
           readOnly

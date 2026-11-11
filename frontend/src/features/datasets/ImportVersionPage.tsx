@@ -123,6 +123,7 @@ export function ImportVersionPage() {
   return (
     <>
       <PageHeader
+        detail
         title={v.originalFileName}
         description={
           <span className="flex flex-wrap items-center gap-2">

@@ -43,7 +43,7 @@ export function DatasetsPage() {
     <>
       <PageHeader
         title="Dữ liệu"
-        description="Dataset bán hàng dùng cho tổng quan, báo cáo và phân tích AI. Tải file CSV hoặc Excel lên để nhập."
+        description="Quản lý các bộ dữ liệu dùng cho Tổng quan, Báo cáo và Phân tích AI."
         actions={createButton}
         stats={
           datasets.data

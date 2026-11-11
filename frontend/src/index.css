@@ -50,6 +50,21 @@
     transform: rotate(-31deg);
   }
 
+  .auth-view {
+    background-image: radial-gradient(
+      ellipse at 20% 40%,
+      color-mix(in srgb, var(--color-accent-wash) 55%, transparent),
+      transparent 60%
+    );
+  }
+
+  .system-view .auth-frame-visual,
+  :root[data-theme='dark'] .system-view .auth-frame-visual {
+    background:
+      linear-gradient(180deg, #07172bd4, #07182e7a 45%, #07182e0f 85%),
+      #091d36 url('/identity-art.jpg') center 60% / cover no-repeat;
+  }
+
   #main-content .system-view {
     min-height: calc(100dvh - 11rem);
     padding-inline: 0;

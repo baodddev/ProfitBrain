@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 
 export interface PageStat {
   label: string;
@@ -7,41 +8,42 @@ export interface PageStat {
 }
 
 /**
- * Đầu trang: tiêu đề lớn (+ hành động) → mô tả → dải chỉ số (số lớn, nhãn bên dưới).
- * Chỉ số chỉ dùng số liệu thật; chưa có thì truyền `—`.
+ * Đầu mỗi trang giữ một h1. Trang chi tiết nhấn tên bản ghi hoặc tác vụ.
  */
 export function PageHeader({
   title,
   description,
   actions,
   stats,
+  detail = false,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
   stats?: PageStat[];
+  detail?: boolean;
 }) {
   return (
-    <header className="mb-6 sm:mb-7">
-      <div className="border-rule flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-end sm:justify-between sm:pb-5">
-        <div className="min-w-0">
-          <h1 className="text-title text-ink font-sans font-bold [overflow-wrap:anywhere]">{title}</h1>
+    <header className="mb-5 md:mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-[min(100%,22rem)]">
+          <h1
+            className={cn(
+              'text-ink font-bold [overflow-wrap:anywhere]',
+              detail ? 'text-2xl leading-tight tracking-tight sm:text-3xl' : 'text-section',
+            )}
+          >
+            {title}
+          </h1>
           {description && (
-            <div className="text-ink-2 mt-2.5 max-w-prose text-sm leading-relaxed sm:text-base">
-              {description}
-            </div>
+            <div className="text-ink-2 mt-1 max-w-prose text-sm leading-relaxed">{description}</div>
           )}
         </div>
-        {actions && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:max-w-[44%] sm:justify-end">
-            {actions}
-          </div>
-        )}
+        {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {stats && stats.length > 0 && (
-        <dl className="rounded-panel border-rule bg-rule mt-4 grid grid-cols-2 gap-px overflow-hidden border lg:flex lg:flex-wrap">
+        <dl className="rounded-panel border-rule bg-rule mt-3 grid grid-cols-2 gap-px overflow-hidden border sm:mt-4 lg:flex lg:flex-wrap">
           {stats.map((s) => (
-            // dt đứng trước dd trong DOM, đảo thứ tự bằng flex để số nằm trên
             <div
               key={s.label}
               className="bg-paper-2 flex min-w-0 flex-1 flex-col px-4 py-3.5 last:odd:col-span-2 lg:px-5"

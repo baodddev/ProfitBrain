@@ -8,7 +8,7 @@ function describeSigninError(e: unknown): string {
   const code = (e as { error?: string } | null)?.error;
   const message = e instanceof Error ? e.message : String(e);
   if (code === 'access_denied') return 'Tài khoản không được phép đăng nhập hoặc bạn đã hủy đăng nhập.';
-  if (message.includes('No matching state'))
+  if (message.includes('No matching state') || message.includes('No state in response'))
     return 'Phiên đăng nhập đã hết hạn hoặc được mở ở tab khác. Vui lòng đăng nhập lại.';
   if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('timeout'))
     return 'Không kết nối được máy chủ xác thực. Kiểm tra mạng và thử lại.';
@@ -37,17 +37,18 @@ export function CallbackPage() {
   if (error)
     return (
       <FullPageMessage
-        eyebrow="Xác thực OAuth 2.0 thất bại"
+        auth
+        eyebrow="Xác thực tài khoản"
         title="Đăng nhập không thành công"
         description={error}
-        hint="Vì lý do bảo mật, mã xác thực PKCE chỉ có hiệu lực một lần trên cùng trình duyệt đã khởi tạo."
         action={<Button onClick={() => void signIn('/')}>Đăng nhập lại</Button>}
       />
     );
   return (
     <FullPageSpinner
+      auth
       label="Đang hoàn tất đăng nhập…"
-      subtitle="Đang trao đổi mã ủy quyền PKCE và nạp hồ sơ phân quyền của bạn."
+      subtitle="ProfitBrain đang xác thực và tải thông tin tài khoản của bạn."
       activeStep={2}
     />
   );

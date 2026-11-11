@@ -17,6 +17,7 @@ export interface NavItem {
   icon: LucideIcon;
   permission: Permission;
   group?: 'workspace' | 'admin';
+  breadcrumbOnDetail?: boolean;
 }
 
 /** Thứ tự = thứ tự hiển thị; mục đầu tiên được phép là trang chủ của người dùng. Mục quản trị ở cuối. */
@@ -34,6 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Database,
     permission: Permissions.DatasetRead,
     group: 'workspace',
+    breadcrumbOnDetail: true,
   },
   {
     to: '/analysis',
@@ -69,6 +71,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ShieldCheck,
     permission: Permissions.UserManage,
     group: 'admin',
+    breadcrumbOnDetail: true,
   },
   {
     to: '/admin/audit',

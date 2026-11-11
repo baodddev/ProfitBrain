@@ -6,15 +6,38 @@ import { Wordmark } from './Wordmark';
 
 const AUTH_STEPS = ['Kết nối', 'Xác thực', 'Vào ứng dụng'] as const;
 
-function SystemFrame({ children }: { children: ReactNode }) {
+function SystemFrame({ children, auth }: { children: ReactNode; auth?: boolean }) {
   return (
-    <div className="system-view bg-paper text-ink grid min-h-dvh items-center px-4 py-8 sm:px-7">
-      <div className="border-rule bg-paper-2 mx-auto grid w-full max-w-4xl overflow-hidden rounded-3xl border lg:grid-cols-[0.9fr_1fr]">
-        <div className="spotlight-surface flex min-h-20 items-center px-6 py-5 sm:px-8 lg:min-h-96 lg:items-start lg:p-9">
+    <div
+      className={cn(
+        'system-view bg-paper text-ink grid min-h-dvh items-center px-4 py-8 sm:px-7',
+        auth && 'auth-view',
+      )}
+    >
+      <div
+        className={cn(
+          'border-rule bg-paper-2 mx-auto grid w-full overflow-hidden rounded-3xl border',
+          auth ? 'shadow-overlay max-w-6xl md:grid-cols-[1.08fr_1fr]' : 'max-w-4xl lg:grid-cols-[0.9fr_1fr]',
+        )}
+      >
+        <div
+          className={cn(
+            'spotlight-surface flex min-h-20 px-6 py-5 sm:px-8',
+            auth
+              ? 'auth-frame-visual flex-col items-start justify-center gap-7 md:min-h-[30rem] md:justify-start md:p-10 lg:p-12'
+              : 'items-center lg:min-h-96 lg:items-start lg:p-9',
+          )}
+        >
           <Wordmark className="text-spotlight-ink [&>span]:text-spotlight-ink [&>span]:bg-white/15" />
-          <div aria-hidden className="system-frame-graphic hidden lg:block" />
+          {auth ? (
+            <p className="text-title hidden max-w-[11ch] font-bold md:block">Hiểu kết quả bán hàng.</p>
+          ) : (
+            <div aria-hidden className="system-frame-graphic hidden lg:block" />
+          )}
         </div>
-        <div className="flex flex-col justify-center px-6 py-8 sm:p-10">{children}</div>
+        <div className={cn('flex flex-col justify-center px-6 py-8 sm:p-10', auth && 'md:px-12')}>
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -24,13 +47,15 @@ export function FullPageSpinner({
   label,
   subtitle,
   activeStep = 1,
+  auth,
 }: {
   label: string;
   subtitle?: string;
   activeStep?: 1 | 2 | 3;
+  auth?: boolean;
 }) {
   return (
-    <SystemFrame>
+    <SystemFrame auth={auth}>
       <div role="status">
         <div className="flex items-start gap-4">
           <div className="bg-accent-wash border-accent/25 text-accent rounded-panel flex size-11 shrink-0 items-center justify-center border">
@@ -80,7 +105,7 @@ export function FullPageMessage({
   icon: Icon = AlertTriangle,
   eyebrow = 'Thông báo hệ thống',
   tone = 'danger',
-  hint,
+  auth,
 }: {
   title: string;
   description?: ReactNode;
@@ -88,7 +113,7 @@ export function FullPageMessage({
   icon?: LucideIcon;
   eyebrow?: string;
   tone?: 'danger' | 'warning' | 'accent';
-  hint?: ReactNode;
+  auth?: boolean;
 }) {
   const toneClasses =
     tone === 'danger'
@@ -98,7 +123,7 @@ export function FullPageMessage({
         : 'bg-accent-wash text-accent border-accent/25';
 
   return (
-    <SystemFrame>
+    <SystemFrame auth={auth}>
       <div className="flex items-start gap-4">
         <div
           className={cn(
@@ -121,8 +146,6 @@ export function FullPageMessage({
           {description}
         </div>
       )}
-
-      {hint && <div className="text-muted mt-3 text-xs leading-relaxed">{hint}</div>}
 
       {action && <div className="mt-6 flex flex-wrap items-center gap-3">{action}</div>}
     </SystemFrame>

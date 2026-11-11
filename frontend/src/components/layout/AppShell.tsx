@@ -1,6 +1,6 @@
 import { Building2, ChevronRight, KeyRound, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
 import { useAuth } from '@/auth/authContext';
@@ -56,13 +56,18 @@ export function AppShell() {
   const adminNav = nav.filter((item) => item.group === 'admin');
   const activeSection = nav.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
   const accountSection = pathname.startsWith('/me/');
-  const locationLabel =
-    activeSection?.label ?? (pathname.endsWith('/sessions') ? 'Phiên đăng nhập' : 'Hồ sơ');
+  const areaLabel = accountSection
+    ? 'Tài khoản'
+    : activeSection?.group === 'admin'
+      ? 'Quản trị'
+      : 'Không gian làm việc';
+  const parentSection =
+    activeSection?.breadcrumbOnDetail && pathname.startsWith(`${activeSection.to}/`) ? activeSection : null;
   const closeMenu = () => setMenuOpen(false);
   const handleSignOut = () => signOut().catch(() => toast.error('Không đăng xuất được. Vui lòng thử lại.'));
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-[4rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-[3.5rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a
         href="#main-content"
         className="bg-accent text-accent-ink rounded-control sr-only fixed top-3 left-3 z-50 px-4 py-2 text-sm font-medium focus:not-sr-only focus:outline-none"
@@ -70,7 +75,7 @@ export function AppShell() {
         Chuyển tới nội dung chính
       </a>
 
-      <header className="border-rule bg-paper-2 sticky top-0 z-30 flex h-16 min-w-0 items-center justify-between gap-3 border-b px-4 md:col-start-2 md:row-start-1 md:px-7 lg:px-9">
+      <header className="border-rule bg-paper-2 sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-3 border-b px-4 md:col-start-2 md:row-start-1 md:px-7 lg:px-9">
         <div className="flex min-w-0 items-center gap-3">
           <button
             ref={menuButton}
@@ -84,18 +89,22 @@ export function AppShell() {
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
           <Wordmark className="md:hidden" />
-          {(activeSection || accountSection) && (
-            <div className="text-muted hidden min-w-0 items-center gap-2.5 text-sm md:flex">
-              <span className="truncate">
-                {accountSection
-                  ? 'Tài khoản'
-                  : activeSection?.group === 'admin'
-                    ? 'Quản trị'
-                    : 'Không gian làm việc'}
-              </span>
+          {parentSection ? (
+            <nav
+              aria-label="Vị trí hiện tại"
+              className="text-muted hidden items-center gap-2 text-sm md:flex"
+            >
+              <span>{areaLabel}</span>
               <ChevronRight aria-hidden className="size-3.5 shrink-0" />
-              <span className="text-ink truncate font-semibold">{locationLabel}</span>
-            </div>
+              <Link
+                to={parentSection.to}
+                className="text-ink hover:text-accent-strong font-medium hover:underline"
+              >
+                {parentSection.label}
+              </Link>
+            </nav>
+          ) : (
+            <span className="text-muted hidden text-sm font-medium md:inline">{areaLabel}</span>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -107,7 +116,7 @@ export function AppShell() {
       {menuOpen && (
         <div
           aria-hidden
-          className="bg-scrim animate-fade-in fixed inset-0 top-16 z-30 md:hidden"
+          className="bg-scrim animate-fade-in fixed inset-0 top-14 z-30 md:hidden"
           onClick={closeMenu}
         />
       )}
@@ -117,11 +126,11 @@ export function AppShell() {
         className={cn(
           'workspace-sidebar bg-sidebar border-rule text-ink-2 flex-col border-r md:sticky md:top-0 md:col-start-1 md:row-span-2 md:row-start-1 md:flex md:h-dvh md:shadow-none',
           menuOpen
-            ? 'shadow-overlay fixed top-16 bottom-0 left-0 z-40 flex w-[min(17rem,calc(100vw-3rem))] overflow-y-auto'
+            ? 'shadow-overlay fixed top-14 bottom-0 left-0 z-40 flex w-[min(17rem,calc(100vw-3rem))] overflow-y-auto'
             : 'hidden',
         )}
       >
-        <div className="hidden h-16 shrink-0 items-center px-5 md:flex">
+        <div className="hidden h-14 shrink-0 items-center px-5 md:flex">
           <Wordmark className="text-xl" />
         </div>
 
@@ -211,7 +220,7 @@ export function AppShell() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="min-w-0 px-4 pt-7 pb-10 focus:outline-none sm:px-6 md:col-start-2 md:row-start-2 md:px-7 md:pt-9 lg:px-9"
+        className="min-w-0 px-4 pt-5 pb-10 focus:outline-none sm:px-6 md:col-start-2 md:row-start-2 md:px-7 md:pt-6 lg:px-9"
       >
         <div className="mx-auto max-w-[90rem]">
           <Outlet />
