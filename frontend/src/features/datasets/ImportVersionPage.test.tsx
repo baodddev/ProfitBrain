@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { API } from '@/test/msw/handlers';
@@ -108,5 +109,26 @@ describe('ImportVersionPage', () => {
     expect(await screen.findByText("Không tìm thấy dataset 'd1'.")).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 150));
     expect(counter.calls).toBe(1);
+  });
+
+  it('lọc bảng lỗi theo cột khi có nhiều cột bị lỗi', async () => {
+    serveSequence({
+      status: 'Failed',
+      errorReport: {
+        totalErrors: 2,
+        message: null,
+        errors: [
+          { row: 2, column: 'Doanh thu', value: 'abc', message: 'Doanh thu không hợp lệ' },
+          { row: 3, column: 'Ngày', value: '99/99', message: 'Ngày không hợp lệ' },
+        ],
+      },
+    });
+    renderApp(<ImportVersionPage />, route);
+    expect(await screen.findByText('Doanh thu không hợp lệ')).toBeInTheDocument();
+    expect(screen.getByText('Ngày không hợp lệ')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Lọc theo cột lỗi'), 'Ngày');
+    expect(screen.getByText('Ngày không hợp lệ')).toBeInTheDocument();
+    expect(screen.queryByText('Doanh thu không hợp lệ')).not.toBeInTheDocument();
   });
 });

@@ -1,16 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Panel } from '@/components/ui/Panel';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { Can } from '@/features/me/Can';
+import { cn } from '@/lib/cn';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { datasetKeys, deleteDataset, getDataset, getPreview, listVersions } from './api';
 import { PreviewTable } from './PreviewTable';
 import { isBusy } from './types';
@@ -20,7 +26,7 @@ import { VersionHistory } from './VersionHistory';
 const linkClass = 'text-accent hover:text-accent-strong font-medium hover:underline underline-offset-4';
 
 function SectionTitle({ children }: { children: string }) {
-  return <h2 className="font-display text-ink mb-4 text-xl font-semibold tracking-tight">{children}</h2>;
+  return <h2 className="text-section text-ink mb-3 font-bold">{children}</h2>;
 }
 
 /** `/datasets/:id` — tải file lên, nhắc lần nhập đang dở, xem trước 100 dòng, lịch sử, xóa. */
@@ -74,13 +80,31 @@ export function DatasetDetailPage() {
     );
 
   const pending = latest.data?.items.find((v) => v.status === 'AwaitingMapping' || isBusy(v.status));
+  const currentVersion = latest.data?.items.find((v) => v.isCurrent);
+  const schema = dataset.data.schema;
+  const mappedEntries = schema ? Object.entries(schema.columns).filter(([, col]) => col) : [];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-7">
       <div>
         <PageHeader
+          detail
           title={dataset.data.name}
           description={dataset.data.description}
+          stats={[
+            {
+              label: 'Số dòng hiện hành',
+              value: currentVersion?.rowCount != null ? formatNumber(currentVersion.rowCount) : '—',
+            },
+            {
+              label: 'Cột chuẩn đã ghép',
+              value: schema ? formatNumber(mappedEntries.length) : '—',
+            },
+            {
+              label: 'Cập nhật gần nhất',
+              value: formatDateTime(dataset.data.updatedAt),
+            },
+          ]}
           actions={
             <>
               <Link
@@ -90,6 +114,28 @@ export function DatasetDetailPage() {
                 <ArrowLeft aria-hidden className="size-4" />
                 Danh sách
               </Link>
+              {dataset.data.currentVersionId && (
+                <>
+                  <Can permission={Permissions.KpiRead}>
+                    <Link
+                      to={`/dashboard?dataset=${id}`}
+                      className="bg-paper-3 text-ink hover:bg-rule rounded-control inline-flex h-10 items-center gap-2 px-4 text-sm font-medium transition-colors duration-150"
+                    >
+                      <BarChart3 aria-hidden className="size-4" />
+                      Tổng quan
+                    </Link>
+                  </Can>
+                  <Can permission={Permissions.AnalysisUse}>
+                    <Link
+                      to={`/analysis?dataset=${id}`}
+                      className="bg-paper-3 text-ink hover:bg-rule rounded-control inline-flex h-10 items-center gap-2 px-4 text-sm font-medium transition-colors duration-150"
+                    >
+                      <MessageSquareText aria-hidden className="size-4" />
+                      Phân tích AI
+                    </Link>
+                  </Can>
+                </>
+              )}
               <Can permission={Permissions.DatasetWrite}>
                 <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
                   Xóa dataset
@@ -113,23 +159,27 @@ export function DatasetDetailPage() {
       </div>
 
       <Can permission={Permissions.DatasetWrite}>
-        <section>
-          <SectionTitle>Tải dữ liệu lên</SectionTitle>
-          <UploadDropzone
-            datasetId={id}
-            onUploaded={(versionId) => void navigate(`/datasets/${id}/versions/${versionId}`)}
-          />
-        </section>
+        <details
+          id="dataset-upload"
+          open={!dataset.data.currentVersionId}
+          className="border-rule bg-paper-2 rounded-panel border px-4 py-3 sm:px-5"
+        >
+          <summary className="text-ink cursor-pointer py-1 text-sm font-semibold">Tải dữ liệu lên</summary>
+          <div className="mt-3">
+            <UploadDropzone
+              datasetId={id}
+              onUploaded={(versionId) => void navigate(`/datasets/${id}/versions/${versionId}`)}
+            />
+          </div>
+        </details>
       </Can>
 
       <section>
         <SectionTitle>Xem trước 100 dòng đầu</SectionTitle>
         {preview.isPending ? (
-          <Spinner />
+          <TableSkeleton rows={4} columns={6} label="Đang tải dữ liệu xem trước…" />
         ) : preview.isError ? (
-          <p role="alert" className="text-danger text-sm">
-            {errorMessage(preview.error)}
-          </p>
+          <ErrorBanner message={errorMessage(preview.error)} onRetry={() => void preview.refetch()} />
         ) : preview.data.rows.length === 0 ? (
           <EmptyState title="Chưa có dữ liệu" description="Tải một file lên và chờ nhập xong để xem trước." />
         ) : (
@@ -137,10 +187,41 @@ export function DatasetDetailPage() {
         )}
       </section>
 
-      <section>
-        <SectionTitle>Lịch sử tải lên</SectionTitle>
-        <VersionHistory datasetId={id} />
-      </section>
+      <div
+        className={cn(
+          'grid items-start gap-5',
+          schema && mappedEntries.length > 0 && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+        )}
+      >
+        <section className="min-w-0">
+          <SectionTitle>Lịch sử tải lên</SectionTitle>
+          <VersionHistory datasetId={id} />
+        </section>
+        {schema && mappedEntries.length > 0 && (
+          <Panel
+            title="Cấu hình ghép cột mặc định"
+            description={`Kiểu số & ngày: ${schema.culture} · Định dạng ngày: ${schema.dateFormat || 'Tự nhận'}. File có cùng tiêu đề sẽ tự động dùng cấu hình này.`}
+          >
+            <ul className="divide-rule divide-y text-sm">
+              {mappedEntries.map(([fieldKey, header]) => (
+                <li key={fieldKey} className="grid grid-cols-2 gap-2 py-2.5 first:pt-0">
+                  <span className="text-muted [overflow-wrap:anywhere]">{fieldKey}</span>
+                  <span className="text-ink font-medium [overflow-wrap:anywhere]">{header}</span>
+                </li>
+              ))}
+            </ul>
+            {schema.extraColumns.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {schema.extraColumns.map((extra) => (
+                  <Badge key={extra} tone="info">
+                    + {extra}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </Panel>
+        )}
+      </div>
 
       <ConfirmDialog
         open={confirmDelete}

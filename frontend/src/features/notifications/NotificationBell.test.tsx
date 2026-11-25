@@ -86,4 +86,25 @@ describe('NotificationBell', () => {
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     await waitFor(() => expect(list.calls()).toBe(2));
   });
+
+  it('switches to recent tab to view read notifications', async () => {
+    server.use(
+      http.get(`${API}/notifications`, ({ request }) => {
+        const unread = new URL(request.url).searchParams.get('unread');
+        return HttpResponse.json(
+          unread === 'true'
+            ? { items: [], unreadCount: 0 }
+            : {
+                items: [item({ id: 'n-read', title: 'Đã đọc hôm qua', readAt: '2025-03-01T09:00:00Z' })],
+                unreadCount: 0,
+              },
+        );
+      }),
+    );
+    renderApp(<NotificationBell />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Thông báo' }));
+    expect(screen.getByText('Không có thông báo mới')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Gần đây' }));
+    expect(await screen.findByText('Đã đọc hôm qua')).toBeInTheDocument();
+  });
 });

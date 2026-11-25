@@ -179,4 +179,18 @@ describe('ReportsPage', () => {
     renderApp(null, { routes, route: '/reports/r1' });
     expect(await screen.findByRole('alert')).toHaveTextContent('Không tạo được báo cáo, vui lòng thử lại.');
   });
+
+  it('fills dataset date range when Theo kỳ dữ liệu is clicked and blocks invalid date order', async () => {
+    mockBase();
+    renderApp(null, { routes, route: '/reports' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Theo kỳ dữ liệu' }));
+    expect(screen.getByLabelText('Từ ngày')).toHaveValue('2025-01-01');
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue('2025-12-31');
+
+    const from = screen.getByLabelText('Từ ngày');
+    await userEvent.clear(from);
+    await userEvent.type(from, '2026-06-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo báo cáo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ngày bắt đầu phải trước ngày kết thúc.');
+  });
 });

@@ -31,7 +31,7 @@ describe('AuditLogsPage', () => {
     server.use(http.get(`${API}/audit-logs`, () => page([query])));
     renderApp(<AuditLogsPage />);
     expect(await screen.findByText('Doanh thu tháng 9?')).toBeInTheDocument();
-    expect(screen.getByText('Hỏi AI')).toBeInTheDocument();
+    expect(screen.getAllByText('Hỏi AI').length).toBeGreaterThan(0);
     expect(screen.getByText('lan@demo.vn')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Xem SQL'));
     expect(screen.getByText('SELECT sum(revenue) FROM current_sales')).toBeVisible();
@@ -68,5 +68,19 @@ describe('AuditLogsPage', () => {
     server.use(http.get(`${API}/audit-logs`, () => page([])));
     renderApp(<AuditLogsPage />);
     expect(await screen.findByText('Chưa có hoạt động nào')).toBeInTheDocument();
+  });
+
+  it('lọc theo hoạt động gửi ?action= lên API', async () => {
+    const actions: (string | null)[] = [];
+    server.use(
+      http.get(`${API}/audit-logs`, ({ request }) => {
+        actions.push(new URL(request.url).searchParams.get('action'));
+        return page([query]);
+      }),
+    );
+    renderApp(<AuditLogsPage />);
+    await screen.findByText('Doanh thu tháng 9?');
+    await userEvent.selectOptions(screen.getByLabelText('Lọc theo hoạt động'), 'analysis.query');
+    await waitFor(() => expect(actions).toContain('analysis.query'));
   });
 });

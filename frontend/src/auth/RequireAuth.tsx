@@ -23,6 +23,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (failed)
     return (
       <FullPageMessage
+        auth
+        eyebrow="Kết nối đăng nhập"
         title="Không thể đăng nhập"
         description="Không mở được trang đăng nhập. Kiểm tra kết nối tới máy chủ xác thực rồi thử lại."
         action={
@@ -37,7 +39,23 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         }
       />
     );
-  if (status === 'signingOut') return <FullPageSpinner label="Đang đăng xuất…" />;
-  if (status !== 'authenticated') return <FullPageSpinner label="Đang chuyển tới trang đăng nhập…" />;
+  if (status === 'signingOut')
+    return (
+      <FullPageSpinner
+        auth
+        label="Đang đăng xuất…"
+        subtitle="ProfitBrain đang kết thúc phiên làm việc của bạn."
+        activeStep={3}
+      />
+    );
+  if (status !== 'authenticated')
+    return (
+      <FullPageSpinner
+        auth
+        label="Đang chuyển tới trang đăng nhập…"
+        subtitle="Bạn sẽ được chuyển sang trang xác thực tài khoản ProfitBrain."
+        activeStep={1}
+      />
+    );
   return children;
 }

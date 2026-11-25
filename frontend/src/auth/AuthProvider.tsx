@@ -9,7 +9,8 @@ type AuthUserManager = Pick<
 >;
 
 // StrictMode chạy effect 2 lần: code chỉ đổi được một lần nên cùng URL phải dùng chung một promise.
-const pendingCallbacks = new Map<string, Promise<User>>();
+// Chỉ giữ chuỗi returnTo đã làm sạch để không giữ đối tượng User (kèm token) trong bộ nhớ.
+const pendingCallbacks = new Map<string, Promise<string>>();
 
 interface AuthProviderProps {
   userManager: AuthUserManager;
@@ -56,10 +57,14 @@ export function AuthProvider({ userManager, onAccessTokenExpiring, children }: A
     () => ({
       status,
       user,
-      signIn: (returnTo = currentPath()) => userManager.signinRedirect({ state: { returnTo } }),
+      signIn: (returnTo = currentPath()) => {
+        pendingCallbacks.clear();
+        return userManager.signinRedirect({ state: { returnTo } });
+      },
       signOut: async () => {
         signingOutRef.current = true;
         setStatus('signingOut');
+        pendingCallbacks.clear();
         try {
           const idToken = (await userManager.getUser())?.id_token;
           // Thu hồi refresh token trước để phiên biến mất khỏi /me/sessions kể cả khi endsession lỗi.
@@ -78,11 +83,18 @@ export function AuthProvider({ userManager, onAccessTokenExpiring, children }: A
       completeSignin: async (url) => {
         let pending = pendingCallbacks.get(url);
         if (!pending) {
-          pending = userManager.signinRedirectCallback(url);
+          pending = userManager
+            .signinRedirectCallback(url)
+            .then((signedIn) =>
+              safeReturnTo((signedIn.state as { returnTo?: unknown } | undefined)?.returnTo),
+            )
+            .catch((e: unknown) => {
+              pendingCallbacks.delete(url);
+              throw e;
+            });
           pendingCallbacks.set(url, pending);
         }
-        const signedIn = await pending;
-        return safeReturnTo((signedIn.state as { returnTo?: unknown } | undefined)?.returnTo);
+        return pending;
       },
     }),
     [status, user, userManager],

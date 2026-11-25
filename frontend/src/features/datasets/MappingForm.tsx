@@ -5,6 +5,7 @@ import { ApiError, errorMessage } from '@/api/errors';
 import { Permissions } from '@/auth/permissions';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Panel } from '@/components/ui/Panel';
@@ -32,11 +33,7 @@ export function MappingForm({ datasetId, version }: { datasetId: string; version
 
   if (fields.isPending || me.isPending) return <Spinner />;
   if (fields.isError)
-    return (
-      <p role="alert" className="text-danger text-sm">
-        {errorMessage(fields.error)}
-      </p>
-    );
+    return <ErrorBanner message={errorMessage(fields.error)} onRetry={() => void fields.refetch()} />;
   if (!canWrite)
     return (
       <p className="bg-warning-wash text-warning rounded-panel px-5 py-4">
@@ -137,7 +134,7 @@ function MappingEditor({ datasetId, versionId, detected, fields }: EditorProps) 
         title="Ghép cột trong file với trường chuẩn"
         description="Mapping được lưu lại; lần sau tải file cùng tiêu đề sẽ nhập tự động."
       >
-        <div className="space-y-5">
+        <div className="space-y-3">
           {fields.map((f) => {
             const column = values.columns[f.key] ?? '';
             const samples = column ? sampleValues(detected, column) : [];
@@ -146,7 +143,7 @@ function MappingEditor({ datasetId, versionId, detected, fields }: EditorProps) 
               <div
                 key={f.key}
                 data-testid={`field-${f.key}`}
-                className="grid gap-2 sm:grid-cols-2 sm:items-start sm:gap-6"
+                className="rounded-control border-rule/70 bg-paper/50 grid gap-3 border p-3.5 sm:grid-cols-2 sm:items-start sm:gap-6"
               >
                 <Field label={f.label} htmlFor={`map-${f.key}`} required={f.required} error={error}>
                   <Select
@@ -167,7 +164,10 @@ function MappingEditor({ datasetId, versionId, detected, fields }: EditorProps) 
                   <div className="flex flex-wrap items-center gap-1.5 sm:pt-7">
                     <span className="text-muted text-label">Ví dụ</span>
                     {samples.map((s, i) => (
-                      <span key={i} className="bg-paper-3 text-ink-2 rounded-tag text-label px-2 py-0.5">
+                      <span
+                        key={i}
+                        className="border-rule bg-paper-3 text-ink-2 rounded-tag text-label border px-2 py-0.5"
+                      >
                         {s}
                       </span>
                     ))}

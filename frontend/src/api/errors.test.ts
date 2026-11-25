@@ -21,6 +21,12 @@ describe('errorMessage', () => {
       'File vượt quá giới hạn 50 MB.',
     );
   });
+  it('429 có title dùng title; không có title thì dùng Retry-After', () => {
+    expect(errorMessage(new ApiError(429, { title: 'Đã hết hạn mức token AI hôm nay.' }))).toBe(
+      'Đã hết hạn mức token AI hôm nay.',
+    );
+    expect(errorMessage(new ApiError(429, {}, 15))).toBe('Thao tác quá nhanh. Vui lòng thử lại sau 15 giây.');
+  });
   it('503 dùng Retry-After', () => {
     expect(errorMessage(new ApiError(503, {}, 30))).toBe(
       'Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau 30 giây.',

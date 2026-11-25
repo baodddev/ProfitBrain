@@ -39,4 +39,17 @@ describe('AppShell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('Demo Company')).toBeInTheDocument();
   });
+
+  it('có link chuyển tới nội dung chính và đóng menu mobile bằng phím Escape', async () => {
+    renderApp(null, { routes });
+    expect(await screen.findByRole('link', { name: 'Chuyển tới nội dung chính' })).toHaveAttribute(
+      'href',
+      '#main-content',
+    );
+    const openBtn = screen.getByRole('button', { name: 'Mở menu' });
+    await userEvent.click(openBtn);
+    expect(screen.getByRole('button', { name: 'Đóng menu' })).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Mở menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
 });

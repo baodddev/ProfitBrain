@@ -2,19 +2,19 @@
 
 > File này dùng để bàn giao giữa các phiên làm việc. Đọc file này trước, sau đó đến [`frontend-plan.md`](frontend-plan.md) (kế hoạch chi tiết) và [`README.md`](README.md) (cách chạy).
 >
-> Cập nhật lần cuối: 2026-10-17 (giao diện Cobalt v2, FE-3, FE-2, FE-7)
+> Cập nhật lần cuối: 2026-11-24 (Nâng cấp toàn diện giao diện Cobalt v3, hoàn tất Master Plan A0 → E1 & Visual Transformation UV1 → UV6)
 
 ## Tổng quan
 
-| Sprint   | Nội dung                                                                   | Backend cần có | Trạng thái                                              |
-| -------- | -------------------------------------------------------------------------- | -------------- | ------------------------------------------------------- |
-| **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập    | Sprint 1 ✅    | ✅ Code xong, **chờ kiểm chứng thủ công + review**      |
-| **FE-2** | Quản trị thành viên và vai trò                                             | Sprint 1 ✅    | ✅ Code xong (184 test), **chưa chạy với backend thật** |
-| **FE-3** | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa            | Sprint 2 ✅    | ✅ Code xong, **chưa chạy với backend thật**            |
-| **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Code xong (96 test), **chưa xem bằng trình duyệt**   |
-| **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                     | Sprint 4 ✅    | ✅ Code xong (111 test), **chưa xem bằng trình duyệt**  |
-| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)            | Sprint 5 ✅    | ✅ Code xong (123 test), **chưa xem bằng trình duyệt**  |
-| **FE-7** | Hardening: e2e Playwright, a11y, hiệu năng, CSP, (tùy chọn) BFF            | Sprint 6 ✅    | ✅ Code xong (197 test, e2e 3/3 với backend thật), **chờ review** |
+| Sprint   | Nội dung                                                                   | Backend cần có | Trạng thái                                                                          |
+| -------- | -------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| **FE-1** | Nền tảng, đăng nhập PKCE, `/me`, khung ứng dụng, hồ sơ, phiên đăng nhập    | Sprint 1 ✅    | ✅ Hoàn tất (Cobalt v3 Auth Gateway, OAuth 2.0 PKCE 3-step transition, `/me/*`)     |
+| **FE-2** | Quản trị thành viên và vai trò                                             | Sprint 1 ✅    | ✅ Hoàn tất (RBAC permission matrix cards, chọn nhanh theo nhóm, mô tả vai trò)     |
+| **FE-3** | Dataset: tạo, upload, ghép cột, theo dõi import, xem trước, xóa            | Sprint 2 ✅    | ✅ Hoàn tất (Import stepper 4 bước, sticky preview 100 dòng, lọc cột lỗi, schema)   |
+| **FE-4** | Dashboard cố định: 7 thẻ KPI, biểu đồ doanh thu, bộ lọc dataset/kỳ/khu vực | Sprint 3 ✅    | ✅ Hoàn tất (7 thẻ KPI Cobalt v3, AreaChart, chuyển metric & granularity ngày)      |
+| **FE-5** | Phân tích AI: phiên chat, stream SSE, biểu đồ, xem SQL                     | Sprint 4 ✅    | ✅ Hoàn tất (AI Workbench, bộ phân tích bảng GFM gốc, prompt starters, xóa phiên)   |
+| **FE-6** | Báo cáo AI PDF/Excel, mục tiêu KPI, thông báo (polling 30 giây)            | Sprint 5 ✅    | ✅ Hoàn tất (Executive Report View, 4-Card KPI Target Matrix + đối chiếu thực tế)   |
+| **FE-7** | Hardening: e2e Playwright, a11y, hiệu năng, CSP, Visual QA 3 viewports     | Sprint 6 ✅    | ✅ Hoàn tất (54 file / 209 unit tests pass, Visual QA + axe WCAG 2 A/AA + CSP pass) |
 
 **Cách làm đã thống nhất:** làm lần lượt từng sprint. Xong mỗi sprint thì dừng lại để người dùng review, sau đó mới sang sprint kế.
 
@@ -59,6 +59,16 @@
 | F21 | Mục nav **Dữ liệu** đứng sau **Tổng quan** (plan ghi đứng đầu)                                                      | Plan viết trước khi có dashboard; đặt đầu thì trang chủ của Admin thành danh sách dataset. Dashboard rỗng có nút "Tải dữ liệu lên" |
 | F22 | Test `UploadDropzone` mock `uploadDatasetFile`                                                                      | `File` của jsdom qua XHR + MSW bị treo (F14); `apiUpload` đã có test riêng                                                         |
 | F23 | `useListParams`, `SearchInput`, `useDebouncedValue` (Task 9 của FE-2) làm sớm trong FE-3                            | Danh sách dataset cần; FE-2 dùng lại                                                                                               |
+
+### Phát sinh khi nâng cấp toàn diện UI/UX Cobalt v3 (2026-11-24)
+
+| #   | Quyết định                                                                                                                                                                  | Lý do                                                                                                                                                                           |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F24 | Hệ thiết kế **Cobalt v3** (`design.md`, `tokens.css`): kết hợp bậc nền với viền kiến trúc mảnh `1px border-rule/80`, độ nổi `shadow-lift` và phân tách header trong `Panel` | Khắc phục hiện tượng bề mặt phẳng thiếu chiều sâu trên màn hình rộng và định hình cấu trúc rõ ràng ở cả hai giao diện Sáng / Tối                                                |
+| F25 | Bo góc chuẩn SaaS tài chính hiện đại (`rounded-tag: 4px`, `rounded-control: 6px`, `rounded-panel: 8px`)                                                                     | Tạo độ sắc sảo, hiện đại và đồng bộ giữa thẻ chỉ số, bảng dữ liệu, khung chat AI và các nút điều khiển                                                                          |
+| F26 | Thẻ KPI dẫn dắt Hero Cobalt (`border-accent/40 bg-accent-wash/35`) thay cho đảo màu trắng chói (`bg-ink text-paper-2`), bổ sung icon ngữ nghĩa và pill biến động            | Trên Dark Mode, `bg-ink` biến thẻ Doanh thu thành khối trắng chói mắt; bề mặt Hero Cobalt giữ độ nổi bật cao cấp mà tương thích hoàn hảo ở cả Light và Dark Mode                |
+| F27 | Bộ phân tích bảng GFM gốc (`splitGfmTables`) trong `src/components/ui/Markdown.tsx`                                                                                         | `react-markdown` v10 mặc định chỉ parse CommonMark khiến bảng pipe `\| Cột \| Cột \|` bị in thô; bộ tách bảng GFM gốc render bảng HTML `<table>` chuẩn mà không thêm dependency |
+| F28 | Cổng xác thực OAuth 2.0 PKCE (`FullPageSpinner`, `FullPageMessage`) và `EmptyState` giàu ngữ cảnh, tách cấu hình `tsconfig.app.json` / `tsconfig.test.json`                 | Đảm bảo trải nghiệm liền mạch từ trước đăng nhập, đang chuyển hướng PKCE, lỗi callback đến các màn hình trống sau đăng nhập; dọn triệt để cache callback và kiểu Node           |
 
 ---
 

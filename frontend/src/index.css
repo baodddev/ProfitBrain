@@ -15,3 +15,58 @@
     @apply bg-accent-wash text-ink;
   }
 }
+
+@layer components {
+  .date-field-input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .spotlight-surface {
+    background-image: radial-gradient(ellipse at 100% 0%, rgb(113 159 218 / 0.12), transparent 65%);
+  }
+  .spotlight-surface {
+    background:
+      radial-gradient(ellipse at 100% 0%, rgb(74 150 230 / 0.24), transparent 67%), var(--color-spotlight);
+    color: var(--color-spotlight-ink);
+  }
+
+  .empty-surface {
+    background-image: radial-gradient(ellipse at 100% 0%, var(--color-accent-wash), transparent 57%);
+  }
+
+  .system-view .spotlight-surface {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .system-frame-graphic {
+    position: absolute;
+    z-index: -1;
+    inset: 35% -15% -45% 22%;
+    border: 1px solid rgb(183 219 255 / 0.27);
+    border-radius: 25%;
+    background: repeating-linear-gradient(90deg, transparent 0 31px, rgb(183 219 255 / 0.22) 31px 32px);
+    transform: rotate(-31deg);
+  }
+
+  .auth-view {
+    background-image: radial-gradient(
+      ellipse at 20% 40%,
+      color-mix(in srgb, var(--color-accent-wash) 55%, transparent),
+      transparent 60%
+    );
+  }
+
+  .system-view .auth-frame-visual,
+  :root[data-theme='dark'] .system-view .auth-frame-visual {
+    background:
+      linear-gradient(180deg, #07172bd4, #07182e7a 45%, #07182e0f 85%),
+      #091d36 url('/identity-art.jpg') center 60% / cover no-repeat;
+  }
+
+  #main-content .system-view {
+    min-height: calc(100dvh - 11rem);
+    padding-inline: 0;
+  }
+}

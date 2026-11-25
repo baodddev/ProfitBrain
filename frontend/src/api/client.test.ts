@@ -1,4 +1,3 @@
-/// <reference types="node" />
 import { http, HttpResponse } from 'msw';
 // jsdom's File/Blob không tương thích với cách @mswjs/interceptors đọc FormData trên Node hiện tại
 // (request treo vô thời hạn, xem mswjs/msw#2415) — dùng File gốc của Node để test upload multipart.

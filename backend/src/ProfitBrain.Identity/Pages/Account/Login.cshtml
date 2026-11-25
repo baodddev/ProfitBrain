@@ -3,21 +3,58 @@
 @{
     ViewData["Title"] = "Đăng nhập";
 }
+<p class="auth-eyebrow">Không gian làm việc doanh nghiệp</p>
 <h1>Đăng nhập</h1>
+<p class="auth-lead">Nhập thông tin tài khoản tổ chức của bạn để tiếp tục vào hệ thống ProfitBrain.</p>
 
 <form method="post">
     <div asp-validation-summary="ModelOnly" class="alert" role="alert"></div>
     <input type="hidden" asp-for="ReturnUrl" />
 
-    <label asp-for="Input.Email">Email</label>
-    <input asp-for="Input.Email" type="email" autocomplete="username" autofocus />
-    <span asp-validation-for="Input.Email" class="error"></span>
+    <div class="field-group">
+        <label asp-for="Input.Email">Email</label>
+        <div class="input-shell">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                <path d="m3.5 7 8.5 6 8.5-6" />
+            </svg>
+            <input asp-for="Input.Email" type="email" placeholder="ten.ban@congty.vn" autocomplete="username" autofocus />
+        </div>
+        <span asp-validation-for="Input.Email" class="error"></span>
+    </div>
 
-    <label asp-for="Input.Password">Mật khẩu</label>
-    <input asp-for="Input.Password" type="password" autocomplete="current-password" />
-    <span asp-validation-for="Input.Password" class="error"></span>
+    <div class="field-group">
+        <label asp-for="Input.Password">Mật khẩu</label>
+        <div class="input-shell has-toggle">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            <input asp-for="Input.Password" type="password" placeholder="Nhập mật khẩu của bạn" autocomplete="current-password" />
+            <button type="button" class="pw-toggle" data-pw-toggle="Input_Password" aria-label="Hiện ký tự" title="Hiện hoặc ẩn ký tự">
+                <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a16.8 16.8 0 0 1-3.2 4.3" />
+                    <path d="M6.6 6.6A16.5 16.5 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                </svg>
+            </button>
+        </div>
+        <span asp-validation-for="Input.Password" class="error"></span>
+    </div>
 
-    <label class="check"><input asp-for="Input.RememberMe" /> Ghi nhớ đăng nhập</label>
+    <div class="form-options">
+        <label class="check">
+            <input asp-for="Input.RememberMe" />
+            <span>Ghi nhớ đăng nhập</span>
+        </label>
+    </div>
 
-    <button type="submit">Đăng nhập</button>
+    <button type="submit" class="btn-submit">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span>Đăng nhập</span>
+    </button>
 </form>

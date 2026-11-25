@@ -1,13 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ScrollText } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { errorMessage } from '@/api/errors';
+import { Badge } from '@/components/ui/Badge';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
-import { Spinner } from '@/components/ui/Spinner';
+import { Select } from '@/components/ui/Select';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
-import { formatDateTime } from '@/lib/format';
-import { useListParams } from '@/lib/useListParams';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { AUDIT_PAGE_SIZE, auditKeys, listAuditLogs } from './api';
 import type { AuditLog } from './types';
 
@@ -20,24 +24,69 @@ function sqlOf(log: AuditLog): string[] {
   return list.filter((q): q is string => typeof q === 'string' && q.length > 0);
 }
 
-/** `/admin/audit` — nhật ký thao tác của tổ chức, mới nhất trước, phân trang trên URL. */
+/** `/admin/audit` — nhật ký thao tác của tổ chức, mới nhất trước, lọc theo hoạt động và phân trang trên URL. */
 export function AuditLogsPage() {
-  const { page, setPage } = useListParams();
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
+  const action = params.get('action') ?? '';
+
+  const setPage = (nextPage: number) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (nextPage > 1) p.set('page', String(nextPage));
+        else p.delete('page');
+        return p;
+      },
+      { replace: true },
+    );
+
+  const setAction = (nextAction: string) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (nextAction) p.set('action', nextAction);
+        else p.delete('action');
+        p.delete('page');
+        return p;
+      },
+      { replace: true },
+    );
+
   const logs = useQuery({
-    queryKey: auditKeys.list(page),
-    queryFn: ({ signal }) => listAuditLogs(page, signal),
+    queryKey: auditKeys.list(page, action),
+    queryFn: ({ signal }) => listAuditLogs(page, signal, action),
     placeholderData: keepPreviousData,
   });
 
   return (
     <>
-      <PageHeader title="Nhật ký" description="Các câu hỏi AI đã chạy trên dữ liệu của tổ chức, kèm SQL." />
+      <PageHeader
+        title="Nhật ký"
+        description="Các câu hỏi AI đã chạy trên dữ liệu của tổ chức, kèm SQL."
+        stats={
+          logs.data ? [{ label: 'Tổng số bản ghi', value: formatNumber(logs.data.totalCount) }] : undefined
+        }
+      />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-ink text-xl font-semibold tracking-tight">Hoạt động gần đây</h2>
+        <label className="flex items-center gap-2.5 text-sm">
+          <span className="text-muted font-medium">Hoạt động</span>
+          <Select
+            aria-label="Lọc theo hoạt động"
+            value={action}
+            onChange={(e) => setAction(e.target.value)}
+            className="w-48"
+          >
+            <option value="">Tất cả hoạt động</option>
+            <option value="analysis.query">Hỏi AI</option>
+          </Select>
+        </label>
+      </div>
       {logs.isPending ? (
-        <Spinner />
+        <TableSkeleton rows={5} columns={4} label="Đang tải nhật ký…" />
       ) : logs.isError ? (
-        <p role="alert" className="bg-danger-wash text-danger rounded-panel px-4 py-3 text-sm">
-          {errorMessage(logs.error)}
-        </p>
+        <ErrorBanner message={errorMessage(logs.error)} onRetry={() => void logs.refetch()} />
       ) : logs.data.items.length === 0 ? (
         <EmptyState icon={ScrollText} title="Chưa có hoạt động nào" />
       ) : (
@@ -59,7 +108,11 @@ export function AuditLogsPage() {
                   <Tr key={log.id}>
                     <Td className="whitespace-nowrap">{formatDateTime(log.createdAt)}</Td>
                     <Td>{log.userEmail ?? <span className="text-muted">Người dùng đã xoá</span>}</Td>
-                    <Td className="whitespace-nowrap">{ACTION_LABELS[log.action] ?? log.action}</Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge tone={log.action === 'analysis.query' ? 'info' : 'neutral'}>
+                        {ACTION_LABELS[log.action] ?? log.action}
+                      </Badge>
+                    </Td>
                     <Td className="max-w-xl">
                       <p className="text-ink line-clamp-2">
                         {typeof question === 'string' && question ? question : '—'}
@@ -68,12 +121,18 @@ export function AuditLogsPage() {
                         <details className="mt-1">
                           <summary className="text-muted cursor-pointer text-sm">Xem SQL</summary>
                           {sql.map((q, k) => (
-                            <pre
-                              key={k}
-                              className="bg-paper-3 text-ink-2 rounded-control mt-2 overflow-x-auto p-3 font-mono text-[13px]"
-                            >
-                              {q}
-                            </pre>
+                            <div key={k} className="bg-paper-3 rounded-control mt-2 overflow-hidden">
+                              <div className="flex items-center justify-between px-3 pt-1.5">
+                                <span className="text-muted text-label">SQL</span>
+                                <CopyButton text={q} label="Sao chép SQL" />
+                              </div>
+                              <pre
+                                tabIndex={0}
+                                className="text-ink-2 overflow-x-auto px-3 pb-3 font-mono text-[13px]"
+                              >
+                                {q}
+                              </pre>
+                            </div>
                           ))}
                         </details>
                       )}

@@ -132,4 +132,31 @@ describe('DashboardPage', () => {
     await screen.findByText('3.000');
     expect(regions).toContain('Nam');
   });
+
+  it('chuyển xem theo ngày và phân rã theo phân khúc khách hàng', async () => {
+    const granularities: (string | null)[] = [];
+    const dimensions: (string | null)[] = [];
+    server.use(http.get(`${API}/datasets`, () => HttpResponse.json(paged([dataset()]))));
+    mockAnalytics();
+    server.use(
+      http.get(`${API}/metrics/timeseries`, ({ request }) => {
+        granularities.push(new URL(request.url).searchParams.get('granularity'));
+        return HttpResponse.json([{ key: '2025-01-01', revenue: 1500, grossProfit: 900, orders: 2 }]);
+      }),
+      http.get(`${API}/metrics/breakdown`, ({ request }) => {
+        dimensions.push(new URL(request.url).searchParams.get('dimension'));
+        return HttpResponse.json([{ key: 'VIP', revenue: 2000, grossProfit: 1100, orders: 2 }]);
+      }),
+    );
+    renderApp(<DashboardPage />, { route: '/dashboard', path: '/dashboard' });
+
+    await screen.findByText('3.000');
+    await userEvent.click(screen.getByRole('button', { name: 'Theo ngày' }));
+    expect(await screen.findByRole('heading', { name: 'Doanh thu theo ngày' })).toBeInTheDocument();
+    expect(granularities).toContain('day');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Theo phân khúc' }));
+    expect(await screen.findByRole('heading', { name: 'Doanh thu theo phân khúc' })).toBeInTheDocument();
+    expect(dimensions).toContain('customer_segment');
+  });
 });

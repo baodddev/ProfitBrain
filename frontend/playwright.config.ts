@@ -15,12 +15,14 @@ export default defineConfig({
     channel: process.env.PW_CHANNEL ?? 'chrome',
     trace: 'retain-on-failure',
   },
-  webServer: {
-    // Chỉ có .env.development; bản build e2e dùng chính các URL dev đó.
-    command: 'npx vite build --mode development && npx vite preview --mode development',
-    url: 'http://localhost:5173',
-    // Không dùng lại server đang chạy: dev server (npm run dev) không có CSP nên kiểm tra CSP sẽ vô nghĩa.
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  webServer: process.env.VISUAL_QA
+    ? undefined
+    : {
+        // Chỉ có .env.development; bản build e2e dùng chính các URL dev đó.
+        command: 'npx vite build --mode development && npx vite preview --mode development',
+        url: 'http://localhost:5173',
+        // Không dùng lại server đang chạy: dev server (npm run dev) không có CSP nên kiểm tra CSP sẽ vô nghĩa.
+        reuseExistingServer: false,
+        timeout: 180_000,
+      },
 });

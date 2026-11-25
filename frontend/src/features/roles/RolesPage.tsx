@@ -1,19 +1,31 @@
 import { Link } from 'react-router';
 import { errorMessage } from '@/api/errors';
 import { Badge } from '@/components/ui/Badge';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Spinner } from '@/components/ui/Spinner';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/Table';
+import { formatNumber } from '@/lib/format';
 import { useRoles } from './api';
 
 /** `/admin/roles` — vai trò hệ thống (chỉ xem) và vai trò riêng của tổ chức. */
 export function RolesPage() {
   const roles = useRoles();
+  const customCount = roles.data?.filter((r) => !r.isSystem).length ?? 0;
+
   return (
     <>
       <PageHeader
         title="Vai trò"
         description="Vai trò gom một tập quyền. Vai trò hệ thống cố định; tổ chức có thể tạo vai trò riêng."
+        stats={
+          roles.data
+            ? [
+                { label: 'Tổng số vai trò', value: formatNumber(roles.data.length) },
+                { label: 'Vai trò tùy chỉnh', value: formatNumber(customCount) },
+              ]
+            : undefined
+        }
         actions={
           <Link
             to="/admin/roles/new"
@@ -24,11 +36,9 @@ export function RolesPage() {
         }
       />
       {roles.isPending ? (
-        <Spinner />
+        <TableSkeleton rows={4} columns={3} label="Đang tải danh sách vai trò…" />
       ) : roles.isError ? (
-        <p role="alert" className="bg-danger-wash text-danger rounded-panel px-4 py-3 text-sm">
-          {errorMessage(roles.error)}
-        </p>
+        <ErrorBanner message={errorMessage(roles.error)} onRetry={() => void roles.refetch()} />
       ) : (
         <Table>
           <THead>

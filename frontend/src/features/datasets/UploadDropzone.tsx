@@ -89,15 +89,32 @@ export function UploadDropzone({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          'rounded-panel has-focus-visible:outline-focus flex cursor-pointer flex-col items-start px-6 py-8 transition-colors duration-150 has-focus-visible:outline-2 sm:flex-row sm:items-center sm:gap-5',
-          dragging ? 'bg-accent-wash' : 'bg-paper-3 hover:bg-accent-wash',
+          'rounded-panel shadow-lift has-focus-visible:outline-focus flex cursor-pointer flex-col items-start border-2 border-dashed px-6 py-7 transition-colors duration-150 has-focus-visible:outline-2 sm:flex-row sm:items-center sm:justify-between sm:gap-5',
+          dragging
+            ? 'border-accent bg-accent-wash'
+            : 'border-rule-2 bg-paper-2 hover:border-accent/60 hover:bg-accent-wash/40',
         )}
       >
-        <UploadCloud aria-hidden className="text-accent mb-3 size-8 shrink-0 sm:mb-0" strokeWidth={1.75} />
-        <span>
-          <span className="text-ink block font-medium">Kéo thả file vào đây hoặc bấm để chọn</span>
-          <span className="text-muted mt-1 block text-sm">
-            .csv (UTF-8) hoặc .xlsx, tối đa 50 MB. Dữ liệu mới thay thế toàn bộ dữ liệu cũ.
+        <span className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <span
+            aria-hidden
+            className="bg-accent-wash border-accent/25 text-accent rounded-panel flex size-12 shrink-0 items-center justify-center border"
+          >
+            <UploadCloud className="size-6" strokeWidth={1.85} />
+          </span>
+          <span>
+            <span className="text-ink block font-semibold">Kéo thả file vào đây hoặc bấm để chọn</span>
+            <span className="text-muted mt-1 block text-sm">
+              .csv (UTF-8) hoặc .xlsx, tối đa 50 MB. Dữ liệu mới thay thế toàn bộ dữ liệu cũ.
+            </span>
+          </span>
+        </span>
+        <span aria-hidden className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-0">
+          <span className="border-rule bg-paper-3 text-ink-2 rounded-tag border px-2 py-1 text-xs font-medium">
+            CSV UTF-8
+          </span>
+          <span className="border-rule bg-paper-3 text-ink-2 rounded-tag border px-2 py-1 text-xs font-medium">
+            XLSX ≤ 50 MB
           </span>
         </span>
         <input

@@ -26,6 +26,18 @@ export function useCreateSession() {
   });
 }
 
+export function useDeleteSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) =>
+      apiFetch<void>(`/analysis/sessions/${sessionId}`, { method: 'DELETE' }),
+    onSuccess: (_, sessionId) => {
+      qc.removeQueries({ queryKey: analysisKeys.messages(sessionId) });
+      return qc.invalidateQueries({ queryKey: analysisKeys.sessions });
+    },
+  });
+}
+
 export function useMessages(sessionId: string) {
   return useQuery({
     queryKey: analysisKeys.messages(sessionId),

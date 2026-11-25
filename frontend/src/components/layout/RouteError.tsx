@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FullPageMessage } from '@/components/ui/FullPage';
 
@@ -5,6 +6,9 @@ import { FullPageMessage } from '@/components/ui/FullPage';
 export function RouteError() {
   return (
     <FullPageMessage
+      icon={RefreshCw}
+      tone="warning"
+      eyebrow="Cập nhật phiên bản"
       title="Không tải được trang"
       description="Có thể ứng dụng vừa được cập nhật. Tải lại trang để dùng phiên bản mới nhất."
       action={<Button onClick={() => window.location.reload()}>Tải lại trang</Button>}

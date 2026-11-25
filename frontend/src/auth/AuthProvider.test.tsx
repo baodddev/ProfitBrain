@@ -109,7 +109,7 @@ describe('AuthProvider', () => {
     expect(await screen.findByText('status: authenticated')).toBeInTheDocument();
   });
 
-  it('StrictMode: completeSignin cùng URL chỉ đổi code một lần', async () => {
+  it('StrictMode: completeSignin cùng URL chỉ đổi code một lần; lỗi thì xóa cache để thử lại được', async () => {
     const um = createFakeUserManager();
     const url = 'http://localhost:5173/callback?code=strict&state=s1';
     render(
@@ -121,6 +121,39 @@ describe('AuthProvider', () => {
     );
     expect(await screen.findByText('returnTo: /')).toBeInTheDocument();
     expect(um.signinRedirectCallback).toHaveBeenCalledTimes(1);
+
+    const failUrl = 'http://localhost:5173/callback?code=fail&state=s2';
+    um.signinRedirectCallback
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({ state: { returnTo: '/datasets' } });
+    let firstErr: unknown;
+    function RetryProbe() {
+      const { completeSignin } = useAuth();
+      const [to, setTo] = useState<string | null>(null);
+      return (
+        <>
+          <p>retryTo: {to ?? '…'}</p>
+          <button
+            onClick={() => {
+              completeSignin(failUrl).then(setTo, (e: unknown) => {
+                firstErr = e;
+              });
+            }}
+          >
+            try
+          </button>
+        </>
+      );
+    }
+    render(
+      <AuthProvider userManager={um as never}>
+        <RetryProbe />
+      </AuthProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'try' }));
+    await waitFor(() => expect(firstErr).toBeInstanceOf(Error));
+    await userEvent.click(screen.getByRole('button', { name: 'try' }));
+    expect(await screen.findByText('retryTo: /datasets')).toBeInTheDocument();
   });
 
   it.each([

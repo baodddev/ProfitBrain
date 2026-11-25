@@ -38,13 +38,19 @@ const tooltipStyle = {
 export function AgentChart({ spec }: { spec: AgentChartSpec }) {
   const rows = spec.data.map((r) => ({ name: String(r[spec.x] ?? ''), value: Number(r[spec.y]) || 0 }));
   return (
-    <figure className="rounded-panel bg-paper mt-3 p-4">
+    <figure className="rounded-panel border-rule/80 bg-paper-2 shadow-lift mt-3 border p-4">
       {spec.title && <figcaption className="text-ink text-sm font-semibold">{spec.title}</figcaption>}
       {rows.length > 0 && <div className="mt-2 h-56">{chart(spec.type, rows, spec.y)}</div>}
-      <details className="mt-2">
-        <summary className="text-muted cursor-pointer text-sm">Xem bảng số liệu</summary>
+      <details className="border-rule/60 mt-2.5 border-t pt-2">
+        <summary className="text-muted hover:text-ink cursor-pointer text-xs font-medium">
+          Xem bảng số liệu
+        </summary>
         <div className="mt-2">
-          <Table>
+          <Table
+            stickyHeader
+            scrollLabel={spec.title || 'Bảng số liệu biểu đồ'}
+            maxHeightClassName="max-h-[min(20rem,50dvh)]"
+          >
             <THead>
               <Tr>
                 <Th>{spec.x}</Th>
@@ -132,7 +138,11 @@ function chart(type: AgentChartSpec['type'], rows: { name: string; value: number
             name={seriesName}
             stroke={SERIES[0]}
             strokeWidth={2}
-            dot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-paper)', fill: SERIES[0] }}
+            dot={
+              rows.length <= 36
+                ? { r: 4, strokeWidth: 2, stroke: 'var(--color-paper)', fill: SERIES[0] }
+                : false
+            }
             isAnimationActive={false}
           />
         </LineChart>

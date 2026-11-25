@@ -30,7 +30,7 @@ export function ProfilePage() {
     : [];
   const total = PERMISSION_GROUPS.reduce((n, g) => n + g.items.length, 0);
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-6xl">
       <PageHeader
         title="Hồ sơ"
         stats={
@@ -49,16 +49,19 @@ export function ProfilePage() {
 
 function ProfileContent({ me }: { me: Me }) {
   return (
-    <div className="space-y-6">
-      <IdentityCard me={me} />
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
+      <div className="min-w-0 space-y-5">
+        <IdentityCard me={me} />
+        <ProfileForm me={me} />
+      </div>
       <Panel
         title="Quyền truy cập"
         description="Tổng hợp từ các vai trò của bạn. Chỉ Admin của tổ chức thay đổi được."
       >
-        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {PERMISSION_GROUPS.map((group) => (
-            <div key={group.title}>
-              <h3 className="text-ink mb-2 font-semibold">{group.title}</h3>
+            <div key={group.title} className="rounded-panel border-rule/80 bg-paper/55 border p-4">
+              <h3 className="text-ink border-rule/60 mb-2.5 border-b pb-2 font-semibold">{group.title}</h3>
               <ul className="space-y-1">
                 {group.items.map((item) => (
                   <PermissionRow
@@ -73,7 +76,6 @@ function ProfileContent({ me }: { me: Me }) {
           ))}
         </div>
       </Panel>
-      <ProfileForm me={me} />
     </div>
   );
 }
@@ -82,7 +84,7 @@ function IdentityCard({ me }: { me: Me }) {
   return (
     <section
       aria-label="Thông tin tài khoản"
-      className="rounded-panel bg-paper-2 grid gap-5 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
+      className="rounded-panel border-rule/80 bg-paper-2 shadow-lift grid gap-5 border p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-6"
     >
       <span
         aria-hidden
