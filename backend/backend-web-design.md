@@ -8,7 +8,7 @@
 >
 > Đã chốt: **PostgreSQL** · **OAuth 2.0 / OpenID Connect** cho xác thực · **RBAC + Permission + Resource-based** cho phân quyền.
 >
-> **Cập nhật 2026-10-17:** phần tích hợp AI Agent (mục 3, 6, 7.2, 7.3, 8, 10.2, 10.5, 10.8, 15, 16) đã được thay bằng [`docs/superpowers/specs/2026-10-16-agent-integration-design.md`](../docs/superpowers/specs/2026-10-16-agent-integration-design.md) (gọi tắt "spec agent"). Khi hai tài liệu khác nhau, spec agent thắng.
+> **Cập nhật 2026-10-17:** phần tích hợp AI Agent (mục 3, 6, 7.2, 7.3, 8, 10.2, 10.5, 10.8, 15, 16) đã được thay bằng [`docs/architecture/agent-integration.md`](../docs/architecture/agent-integration.md) (gọi tắt "spec agent"). Khi hai tài liệu khác nhau, spec agent thắng.
 
 ---
 
@@ -251,7 +251,7 @@ Index: `(tenant_id, txn_date)`, `(tenant_id, product_code)`, `(tenant_id, region
 
 **current_sales** (view, Sprint 3) — dữ liệu version hiện hành của dataset chưa xoá, `security_invoker = true` nên RLS vẫn áp dụng; dùng chung cho dashboard và AI Agent (spec agent D3, mục 4.1).
 
-**kpi_targets** (Sprint 5) — `id, tenant_id, dataset_id, kpi_code, month date, target numeric, created_by, last_alerted_on`; chỉ `revenue/gross_profit/orders/units` (PROGRESS quyết định 40–41). Bộ KPI cố định (spec agent D5), **bỏ** `kpi_definitions` và `kpi_snapshots`.
+**kpi_targets** (Sprint 5) — `id, tenant_id, dataset_id, kpi_code, month date, target numeric, created_by, last_alerted_on`; chỉ `revenue/gross_profit/orders/units`. Bộ KPI cố định (spec agent D5), **bỏ** `kpi_definitions` và `kpi_snapshots`.
 
 **analysis_sessions**, **analysis_messages** — xem spec agent mục 7 (bỏ `status` của session, bỏ role `tool` và `agent_run_id`).
 
@@ -674,7 +674,6 @@ flowchart TB
 | **Sprint 5** | Báo cáo AI (`POST /report` của agent) xuất PDF/Excel, thông báo polling, `kpi_targets` + alert |
 | **Sprint 6** | Hardening: quota, rate limit, audit, OpenTelemetry + `traceparent`, load test; (tuỳ chọn) MFA, đăng nhập ngoài |
 
-Chi tiết từng sprint: spec agent mục 9.
 
 ---
 

@@ -1,6 +1,6 @@
 # ProfitBrain Frontend
 
-SPA React + Tailwind cho ProfitBrain. Kế hoạch và quyết định: [`frontend-plan.md`](frontend-plan.md); tiến độ: [`PROGRESS.md`](PROGRESS.md).
+SPA React + Tailwind cho ProfitBrain. Hệ thiết kế (token, màu, layout): [`design.md`](design.md).
 
 ## Chạy trên máy dev
 
