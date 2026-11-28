@@ -55,6 +55,16 @@ if (Test-PortBusy 5173) {
 $env:AGENT_PORT = "$AgentPort"
 $env:Agent__BaseUrl = "http://localhost:$AgentPort"
 
+# agent/ là git submodule: clone thiếu --recurse-submodules thì thư mục rỗng.
+if (-not $NoAgent -and -not (Test-Path (Join-Path $PSScriptRoot 'agent/Dockerfile'))) {
+    Write-Host 'Lấy mã AI Agent (git submodule update --init agent)...' -ForegroundColor Cyan
+    git -C $PSScriptRoot submodule update --init agent
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Không lấy được agent/ (bản ZIP không có .git?). Clone bằng git hoặc chạy với -NoAgent.' -ForegroundColor Red
+        exit 1
+    }
+}
+
 $profileArgs = if ($NoAgent) { @() } else { @('--profile', 'agent') }
 Write-Host 'Khởi động container (chờ healthy)...' -ForegroundColor Cyan
 docker compose -f (Join-Path $backend 'docker-compose.yml') @profileArgs up -d --wait

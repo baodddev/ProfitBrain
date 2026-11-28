@@ -25,7 +25,9 @@ public class AgentParityTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
         if (!AgentContainer.IsAvailable)
             return;
 
-        var csv = await File.ReadAllBytesAsync(Path.Combine(AgentContainer.RepoPath, "data", "sales.csv"));
+        _agent = await AgentContainer.StartAsync(factory.AgentConnectionString);
+        // agent/data/ bị gitignore; Dockerfile của agent sinh sales.csv lúc build (RUN python setup_db.py, seed cố định).
+        var csv = await _agent.ReadFileAsync("/srv/data/sales.csv");
         var columns = new[]
         {
             "txn_date", "product_code", "product_name", "category", "region", "channel", "customer_segment",
@@ -39,7 +41,6 @@ public class AgentParityTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
             extraColumns = Array.Empty<string>()
         };
         (_datasetId, _) = await DatasetApi.ImportReadyAsync(Admin, csv, mapping, timeout: TimeSpan.FromMinutes(3));
-        _agent = await AgentContainer.StartAsync(factory.AgentConnectionString);
     }
 
     public async Task DisposeAsync()

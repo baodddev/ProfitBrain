@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ProfitBrain.Application.Abstractions;
 
-/// <summary>AI Agent (repo business-analytics-agent), gọi bằng X-API-Key qua mạng nội bộ (spec agent-integration mục 5).</summary>
+/// <summary>AI Agent (thư mục agent/), gọi bằng X-API-Key qua mạng nội bộ (spec agent-integration mục 5).</summary>
 public interface IAiAgentClient
 {
     /// <summary>

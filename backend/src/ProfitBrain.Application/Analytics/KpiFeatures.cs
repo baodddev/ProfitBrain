@@ -12,7 +12,7 @@ public sealed record KpiValueDto(string Code, decimal Value, decimal Previous);
 public sealed record KpiSummaryDto(DateOnly From, DateOnly To, DateOnly PreviousFrom, DateOnly PreviousTo,
     IReadOnlyList<KpiValueDto> Kpis);
 
-/// <summary>7 KPI cố định, đúng công thức của AI Agent (business-analytics-agent/app/report.py).</summary>
+/// <summary>7 KPI cố định, đúng công thức của AI Agent (agent/app/report.py).</summary>
 public static class KpiMath
 {
     public static IReadOnlyList<(string Code, decimal Value)> Compute(KpiTotals t) =>
