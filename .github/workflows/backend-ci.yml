@@ -3,9 +3,9 @@ name: backend-ci
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "agent/**", ".github/workflows/backend-ci.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "agent/**", ".github/workflows/backend-ci.yml"]
 
 defaults:
   run:
@@ -35,7 +35,7 @@ jobs:
       - name: Kiểm tra migration khớp model
         run: dotnet ef migrations has-pending-model-changes -p src/ProfitBrain.Infrastructure -s src/ProfitBrain.Infrastructure --no-build --configuration Release
 
-      # Integration test dùng Testcontainers (Docker có sẵn trên runner ubuntu).
+      # Integration test dùng Testcontainers (Docker có sẵn trên runner ubuntu); test [AgentFact] build và chạy agent/ thật.
       - name: Test
         run: dotnet test -c Release --no-build --logger trx --results-directory TestResults
 

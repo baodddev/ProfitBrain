@@ -1,6 +1,6 @@
 # Thiết kế: Tích hợp AI Agent
 
-> Ngày: 2026-10-16 · Áp dụng cho: `ProfitBrain/backend` (+ `ProfitBrain/frontend`) và repo `business-analytics-agent`
+> Ngày: 2026-10-16 · Áp dụng cho: `ProfitBrain/backend` (+ `ProfitBrain/frontend`) và AI Agent (thư mục `agent/`, trước đây là repo riêng `business-analytics-agent`)
 >
 > Tài liệu này **thay thế** các phần tương ứng trong [`backend/backend-web-design.md`](../../backend/backend-web-design.md) (mục 7.2 *Analysis* + *Internal Data API*, 7.3, 8, 10.2 client `profitbrain-ai-agent`, 10.5, 15). Phần nào không nhắc tới ở đây thì giữ nguyên.
 

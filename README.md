@@ -38,7 +38,7 @@ flowchart LR
     AS --> PG
 ```
 
-AI Agent là một service Python riêng (repo `business-analytics-agent`), không nằm trong repo này.
+AI Agent là một service Python riêng, nằm ở thư mục [`agent/`](agent/) (FastAPI + LangGraph, có README riêng).
 Chi tiết thiết kế: [`backend/backend-web-design.md`](backend/backend-web-design.md) và
 [`docs/architecture/agent-integration.md`](docs/architecture/agent-integration.md).
 
@@ -57,6 +57,7 @@ Chi tiết thiết kế: [`backend/backend-web-design.md`](backend/backend-web-d
 
 ```
 backend/    Solution .NET: Domain, Application, Infrastructure, Identity, Api, Worker, Contracts + tests
+agent/      AI Agent Python: FastAPI + LangGraph, text-to-SQL có SQL guard, test pytest
 frontend/   SPA React + Tailwind, unit test (Vitest) và e2e (Playwright)
 loadtest/   Load test k6: 20 phiên chat AI song song
 docs/       Tài liệu kiến trúc
@@ -74,8 +75,7 @@ cp backend/.env.example backend/.env   # điền secret (xem backend/README.md)
 .\run-all.ps1 -Stop                     # tắt hết, giữ dữ liệu trong volume
 ```
 
-Container AI Agent được build từ repo `business-analytics-agent` đặt cạnh thư mục repo này (hoặc chỉ định bằng
-`AGENT_REPO_PATH`). Mặc định agent dùng LLM giả.
+Container AI Agent được build từ thư mục `agent/` (đổi bằng `AGENT_REPO_PATH`). Mặc định agent dùng LLM giả.
 
 | Dịch vụ | Địa chỉ |
 | --- | --- |

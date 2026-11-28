@@ -52,11 +52,11 @@ services:
     ports: ["5341:5341", "5380:80"]
     volumes: [seq-data:/data]
 
-  # AI Agent (repo business-analytics-agent). Chạy: docker compose --profile agent up -d --build
+  # AI Agent (thư mục agent/ của repo). Chạy: docker compose --profile agent up -d --build
   # Cần chạy Identity một lần trước để có role profitbrain_agent. Chỉ mở cổng trên loopback: ở dev API chạy trên host.
   agent:
     profiles: [agent]
-    build: ${AGENT_REPO_PATH:-../../business-analytics-agent}
+    build: ${AGENT_REPO_PATH:-../agent}
     environment:
       # ":-" thay vì ":?": compose nội suy cả service của profile chưa bật, .env cũ không có các biến này vẫn chạy được
       # hạ tầng. Thiếu key thì agent từ chối mọi request (fail closed), thiếu role thì /health báo lỗi DB.
@@ -67,7 +67,7 @@ services:
     # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_BASE_URL cho LLM thật, không commit. Đọc thẳng .env của repo agent;
     # .env.agent (nếu có) ghi đè. Các biến ở "environment" phía trên luôn thắng cả hai file.
     env_file:
-      - path: ${AGENT_REPO_PATH:-../../business-analytics-agent}/.env
+      - path: ${AGENT_REPO_PATH:-../agent}/.env
         required: false
       - path: .env.agent
         required: false

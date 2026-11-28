@@ -19,7 +19,7 @@ dotnet run --project src/ProfitBrain.Identity  # https://localhost:5001  (chạy
 dotnet run --project src/ProfitBrain.Api       # https://localhost:5002  (Swagger UI: /swagger, Scalar: /scalar)
 dotnet run --project src/ProfitBrain.Worker    # consumer import dataset
 
-# AI Agent (repo business-analytics-agent nằm cạnh ProfitBrain, hoặc đặt AGENT_REPO_PATH). Chạy sau khi Identity
+# AI Agent (thư mục agent/ của repo, hoặc đặt AGENT_REPO_PATH). Chạy sau khi Identity
 # đã chạy một lần (để có role profitbrain_agent). Mặc định LLM giả; LLM thật: AGENT_LLM_PROVIDER=openai + .env.agent.
 docker compose --profile agent up -d --build  # http://127.0.0.1:8000 (đổi bằng AGENT_PORT), chỉ mở trên loopback
 ```
