@@ -389,7 +389,7 @@ Không dùng SignalR. Chat stream bằng SSE ngay trên response của `POST /an
 
 ## 8. Tích hợp AI Agent
 
-Đã thay bằng spec agent mục 5 (hợp đồng `POST /chat/stream`, `POST /report`, mã lỗi) và mục 6 (luồng chat, huỷ, history, scope). Agent là service Python riêng (repo `business-analytics-agent`), stateless; backend gọi bằng `X-API-Key` trong mạng nội bộ.
+Đã thay bằng spec agent mục 5 (hợp đồng `POST /chat/stream`, `POST /report`, mã lỗi) và mục 6 (luồng chat, huỷ, history, scope). Agent là service Python riêng (thư mục `agent/`), stateless; backend gọi bằng `X-API-Key` trong mạng nội bộ.
 
 ---
 

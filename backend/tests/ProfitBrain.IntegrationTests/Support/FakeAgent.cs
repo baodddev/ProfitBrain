@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace ProfitBrain.IntegrationTests.Support;
 
 /// <summary>
-/// AI Agent giả ở mức HttpMessageHandler: trả SSE mẫu theo hợp đồng của business-analytics-agent.
+/// AI Agent giả ở mức HttpMessageHandler: trả SSE mẫu theo hợp đồng của agent (thư mục agent/).
 /// Kịch bản đăng ký theo dataset (scope.dataset_ids[0]) để các test chạy song song không giẫm nhau.
 /// </summary>
 public sealed class FakeAgent : HttpMessageHandler

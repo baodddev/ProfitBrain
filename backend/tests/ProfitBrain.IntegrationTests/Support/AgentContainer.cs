@@ -5,17 +5,16 @@ using Npgsql;
 namespace ProfitBrain.IntegrationTests.Support;
 
 /// <summary>
-/// AI Agent thật (repo business-analytics-agent) chạy bằng LLM giả, kết nối Postgres của test bằng role agent.
+/// AI Agent thật (thư mục agent/ của repo) chạy bằng LLM giả, kết nối Postgres của test bằng role agent.
 /// Image build từ Dockerfile của repo agent; lần đầu mất vài phút, các lần sau Docker dùng cache.
 /// </summary>
 public sealed class AgentContainer : IAsyncDisposable
 {
     public const string ApiKey = "test-key";
 
-    /// <summary>Mặc định repo agent nằm cạnh repo ProfitBrain; đổi bằng biến môi trường PROFITBRAIN_AGENT_REPO.</summary>
+    /// <summary>Mặc định là thư mục agent/ cạnh backend/; đổi bằng biến môi trường PROFITBRAIN_AGENT_REPO.</summary>
     public static string RepoPath { get; } = Environment.GetEnvironmentVariable("PROFITBRAIN_AGENT_REPO")
-        ?? Path.GetFullPath(Path.Combine(CommonDirectoryPath.GetSolutionDirectory().DirectoryPath, "..", "..",
-            "business-analytics-agent"));
+        ?? Path.GetFullPath(Path.Combine(CommonDirectoryPath.GetSolutionDirectory().DirectoryPath, "..", "agent"));
 
     public static bool IsAvailable => Docker.IsAvailable && File.Exists(Path.Combine(RepoPath, "Dockerfile"));
 
@@ -75,13 +74,13 @@ public sealed class AgentContainer : IAsyncDisposable
     }
 }
 
-/// <summary>Bỏ qua khi không có Docker hoặc không có repo agent (CI không checkout repo agent).</summary>
+/// <summary>Bỏ qua khi không có Docker hoặc chưa init submodule agent/ (không thấy agent/Dockerfile).</summary>
 public sealed class AgentFactAttribute : FactAttribute
 {
     public AgentFactAttribute()
     {
         if (!AgentContainer.IsAvailable)
-            Skip = "Cần Docker và repo business-analytics-agent cạnh ProfitBrain (hoặc PROFITBRAIN_AGENT_REPO).";
+            Skip = "Cần Docker và submodule agent/ (git submodule update --init), hoặc PROFITBRAIN_AGENT_REPO.";
     }
 }
 
@@ -90,6 +89,6 @@ public sealed class AgentTheoryAttribute : TheoryAttribute
     public AgentTheoryAttribute()
     {
         if (!AgentContainer.IsAvailable)
-            Skip = "Cần Docker và repo business-analytics-agent cạnh ProfitBrain (hoặc PROFITBRAIN_AGENT_REPO).";
+            Skip = "Cần Docker và submodule agent/ (git submodule update --init), hoặc PROFITBRAIN_AGENT_REPO.";
     }
 }

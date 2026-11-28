@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ProfitBrain.Infrastructure.Reports;
 
-/// <summary>Kết quả <c>POST /report</c> của agent (business-analytics-agent/app/report.py), đọc để render file.</summary>
+/// <summary>Kết quả <c>POST /report</c> của agent (agent/app/report.py), đọc để render file.</summary>
 internal sealed record AgentReport(
     ReportPeriod Period,
     IReadOnlyDictionary<string, decimal> Kpis,
