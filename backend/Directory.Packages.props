@@ -12,6 +12,10 @@
     <PackageVersion Include="OpenIddict.AspNetCore" Version="$(OpenIddictVersion)" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="$(OpenIddictVersion)" />
     <PackageVersion Include="OpenIddict.Core" Version="$(OpenIddictVersion)" />
+    <!-- OpenIddict kéo Microsoft.AspNetCore.DataProtection 9.0.19 -> System.Security.Cryptography.Xml/Pkcs 9.0.19,
+         dính GHSA-846f-f764-76mx, GHSA-r955-8q5j-3h83 và 3 advisory khác. Ghim lên bản vá 9.0.21. -->
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="9.0.21" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
   </ItemGroup>
   <ItemGroup Label="Persistence and caching">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
