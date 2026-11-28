@@ -67,6 +67,9 @@ public sealed class AgentContainer : IAsyncDisposable
         return new AgentContainer(container, client);
     }
 
+    /// <summary>Đọc một file trong container agent (thư mục làm việc của image là /srv).</summary>
+    public Task<byte[]> ReadFileAsync(string path) => _container.ReadFileAsync(path);
+
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
