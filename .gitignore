@@ -70,5 +70,14 @@ pnpm-debug.log*
 # Test output
 TestResults/
 
-# Scratch của agent (ledger khi thực thi plan)
+# File làm việc của AI agent (chỉ giữ ở máy local)
 .superpowers/
+docs/superpowers/
+.hallmark/
+.taste-skill/
+.claude/
+CLAUDE.md
+AGENTS.md
+PROGRESS.md
+MASTER-PLAN.md
+frontend/frontend-plan.md

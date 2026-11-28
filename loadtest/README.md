@@ -1,6 +1,6 @@
 # Load test: 20 phiên chat song song
 
-Theo spec agent-integration, Sprint 6 mục 4: 20 phiên chat song song với agent ở chế độ LLM giả, đo p95 và kiểm tra
+20 phiên chat song song với agent ở chế độ LLM giả, đo p95 và kiểm tra
 pool kết nối Postgres của agent.
 
 ## Chuẩn bị

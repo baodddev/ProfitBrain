@@ -1,10 +1,6 @@
 # ProfitBrain Backend
 
-Backend .NET cho ProfitBrain, triển khai theo [`backend-web-design.md`](backend-web-design.md).
-
-> Tiến độ các sprint, quyết định đã chốt và việc còn dở: xem [`PROGRESS.md`](PROGRESS.md).
-
-**Trạng thái: Sprint 2.** Ngoài phần Sprint 1 (Authorization Server, user/role/permission, tenant, CI, logging), đã có upload dataset CSV/XLSX, mapping cột, Worker import vào `fact_sales` (MassTransit + RabbitMQ + Outbox) và PostgreSQL RLS.
+Backend .NET cho ProfitBrain. Thiết kế: [`backend-web-design.md`](backend-web-design.md) và [`docs/architecture/agent-integration.md`](../docs/architecture/agent-integration.md) (tích hợp AI Agent).
 
 ## Yêu cầu
 
@@ -64,7 +60,7 @@ Không có secret nào trong `appsettings*.json`. Mọi secret nằm trong **`ba
 - Tên biến theo quy ước .NET: `ConnectionStrings__Postgres` tương ứng với `ConnectionStrings:Postgres`.
 - Production và staging không dùng `.env`: truyền biến môi trường cùng tên qua Key Vault/Vault/Docker secrets. `.dockerignore` đã loại `.env` khỏi image.
 
-### Quota, rate limit, tracing (Sprint 6)
+### Quota, rate limit, tracing
 
 | Khoá | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -89,7 +85,7 @@ Nhật ký "AI đã đọc dữ liệu gì": `GET /api/v1/audit-logs?action=anal
 
 Gọi API với `Authorization: Bearer <access_token>`. Gọi `GET /api/v1/me` để lấy danh sách permission, dùng để ẩn/hiện UI.
 
-## Import dữ liệu (Sprint 2)
+## Import dữ liệu
 
 1. `POST /api/v1/datasets` tạo dataset.
 2. `POST /api/v1/datasets/{id}/uploads` (multipart `file`, `.csv` UTF-8 hoặc `.xlsx`, ≤ 50MB) → `202` + `versionId`.
@@ -137,9 +133,6 @@ dotnet ef migrations add <Tên> -p src/ProfitBrain.Infrastructure -s src/ProfitB
 dotnet ef migrations bundle -p src/ProfitBrain.Infrastructure -s src/ProfitBrain.Infrastructure   # production: chạy bundle trước khi deploy
 ```
 
-## Để lại cho các sprint sau
+## Chưa làm
 
-| Hạng mục | Sprint |
-|---|---|
-| Report, alert, notification | 5 |
-| MFA TOTP (bắt buộc cho Admin), Google/Microsoft, rate limit `/connect/token` + login, forgot/reset password, gửi email qua SMTP, Data Protection key ring dùng chung (khi chạy Identity nhiều pod), partition `fact_sales`, dọn blob mồ côi | sau 6 |
+MFA TOTP (bắt buộc cho Admin), đăng nhập Google/Microsoft, rate limit `/connect/token` + login, quên/đặt lại mật khẩu, gửi email qua SMTP, Data Protection key ring dùng chung (khi chạy Identity nhiều pod), partition `fact_sales`, dọn blob mồ côi.
